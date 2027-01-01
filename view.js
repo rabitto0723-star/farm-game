@@ -1124,8 +1124,8 @@ function atmosphere(dt){ const p=walking?me.position:{x:0,y:0,z:0}; if((fresh-=d
   floats.forEach((o,i)=>{ o.position.y=SEA+.25+Math.sin(tick*.8+i*2)*.12; o.rotation.z=Math.sin(tick*.6+i)*.025; }); dome.position.copy(cam.position); water.position.x=cam.position.x; water.position.z=cam.position.z; }
 // ---- 안내: 찾을 것의 작은 그림과 그 위에 띄우는 표시 ----
 // 작은 그림은 게임 속 물건을 화면 한구석에 잠깐 그려서 뜬다. 같은 frame의 본 그림이 그 자리를 덮으므로 눈에 보이지 않는다
-const shots={}, shotQ=[], wants=[]; let kid, shotScene, shotCam, shotCan, shotS=-1, wantList=[];
-function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]||pick.find(o=>o.userData.job===id)):nodeModel(id,0); shots[key]=''; if(!o) return;
+const shots={}, shotKind={}, shotQ=[], wants=[]; let kid, shotScene, shotCam, shotCan, shotS=-1, wantList=[];
+function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]||pick.find(o=>o.userData.job===id)):(shotKind[id]=shotKind[id]||nodeModel(id,0)); // 들의 것은 한 번 만든 모형을 다시 쓴다 shots[key]=''; if(!o) return;
   if(!shotScene){ shotScene=new T.Scene(); shotScene.background=new T.Color('#fff6cf'); shotScene.add(new T.HemisphereLight('#fffaf0','#a89878',2.4)); const d=new T.DirectionalLight('#fff2d8',2.2); d.position.set(4,7,5); shotScene.add(d); shotCam=new T.PerspectiveCamera(28,1,.1,400); shotCan=document.createElement('canvas'); shotCan.width=shotCan.height=128; }
   const par=o.parent, p=o.position.clone(), r=o.rotation.clone(), s=o.scale.clone(), v=o.visible; shotScene.add(o); o.position.set(0,0,0); o.rotation.set(0,.6,0); o.scale.setScalar(o.userData.full||1); o.visible=true; o.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(o), c=box.getCenter(new T.Vector3()), rad=box.getSize(new T.Vector3()).length()/2; shotCam.position.set(.5,.42,1).normalize().multiplyScalar(rad/Math.sin(.244)).add(c); shotCam.lookAt(c); shotCam.updateMatrixWorld();

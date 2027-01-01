@@ -72,6 +72,7 @@ const S={
   sheep:[()=>{ const T=R(.7,.95),f=R(300,380),v=tone(T,t=>f*(1-.12*t)+9*Math.sin(TAU*8*t),saw(14),t=>Math.min(1,t/.05)*Math.min(1,(T-t)/.2)*(.68+.32*Math.sin(TAU*8*t))); const a=filt(v,'bp',780,1.6); add(a,filt(v,'bp',1650,3),0,.8); add(a,filt(v,'bp',2700,4),0,.35); return room(a,.3,.12); },.32,3],
   boar:[()=>{ const a=buf(.8); for(const t of [0,.24,.42]) add(a,filt(tone(.2,x=>95-90*x+18*Math.sin(x*260),saw(16),x=>Math.sin(Math.PI*Math.min(1,x/.2))),'bp',520,.9),t,R(.6,1)); return add(a,hiss(.7,'bp',700,.8,t=>Math.max(0,Math.sin(t*15))*.25)); },.36,2],
   duck:[()=>{ const a=buf(.8); for(let i=0;i<3;i++) add(a,filt(tone(.15,t=>430-700*t,saw(12),t=>Math.sin(Math.PI*t/.15)**.6),'bp',1350,1.8),i*.2,1-i*.2); return a; },.24,3],
+  sob:[()=>{ const a=buf(1.5),k=R(.94,1.08); for(const [t,f,d,g] of [[0,610,.15,.8],[.26,660,.13,.7],[.5,720,.55,1]]) add(a,filt(tone(d,x=>k*f*(1-.3*x/d)+16*Math.sin(TAU*6.5*x),saw(9),x=>Math.sin(Math.PI*Math.min(1,x/d))**.8),'bp',1150,1.3),t,g); return a; },.3,2], // 길 잃은 아이의 훌쩍임
   // 알림
   click:[()=>modal(.09,[[950,.012,1],[1900,.006,.4]]),.16,1],
   bad:[()=>seqs(.6,[[0,kal(55,.12)],[.12,kal(52,.16)]]),.32,1],
