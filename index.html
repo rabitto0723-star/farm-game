@@ -4,7 +4,7 @@
 <meta name="claude:search" content="움막 한 채에서 시작해 밭을 일구고 일곱 시대를 거쳐 미래까지 발전하는 3D 오픈월드 농장 게임. 숲, 호수, 동굴, 화산, 설원, 섬을 걸어서 밝히고 거점을 세우며, 낚시와 사냥과 채집을 하고, 지역마다 다른 작물을 찾고 동물을 길들여 타고 시대마다 수레나 증기차 같은 탈것을 만든다. 지도를 찍으면 저절로 걸어간다. 휴대폰에서도 되고 진행은 계정에 저장된다. 낮과 밤, 날씨, 계절이 바뀐다. Open-world farming, exploration and civilization-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="움막에서 미래까지"><meta name="theme-color" content="#f5dca6">
-<link rel="manifest" href="manifest.webmanifest?v=2701012238"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2701012309"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#2b2a35;--soft:#6a6070;--paper:#fff5dc;--rose:#f5dca6;--line:#ead2a0;--leaf:#3d6b43;--sun:#f4b53f;--bad:#a8323a;--pw:372px}
@@ -154,9 +154,9 @@ html.low{--sb:4px}html.low body.fold #panel{background:var(--paper)}
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="dot"></div><div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button class="go" id="codecopy">저장 코드 복사</button> <button id="codeclose">닫기</button></div></div>
 <div id="own" role="dialog" aria-label="가진 것"><div><h2>가진 것<small id="ownc"></small></h2><div id="ownl"></div><button id="ownclose">닫기</button></div></div>
-<div id="gph" role="dialog" aria-label="컨트롤러 단추 안내"><div><h2>컨트롤러 단추</h2><dl><dt>왼쪽 스틱</dt><dd>걷기 (끝까지 밀면 달리기), 메뉴가 열리면 단추 고르기</dd><dt>오른쪽 스틱</dt><dd>둘러보기, 탭이 열리면 글 넘기기</dd><dt>○</dt><dd>행동하기, 고른 단추 누르기</dd><dt>✕</dt><dd>닫기, 그만두기 (닫으면 다시 걷기)</dd><dt>□</dt><dd>점프</dd><dt>△</dt><dd>지도</dd><dt>방향키</dt><dd>단추 고르기 (스틱과 같음)</dd><dt>L1 R1</dt><dd>탭 넘기기</dd><dt>OPTIONS</dt><dd>메뉴 (가진 것 보기), 화면의 단추 고르기</dd><dt>L2</dt><dd>내려다보기</dd><dt>L3</dt><dd>지금 할 일로 가기</dd><dt>R3</dt><dd>시점 거리 <span id="gpcam"></span></dd><dt>R2</dt><dd>이 안내 열고 닫기</dd></dl><p>탭이나 메뉴, 창이 열려 있으면 왼쪽 스틱으로 단추를 고르고 ○, ✕로 닫으면 다시 걷습니다. 짓거나 옮길 때는 스틱으로 칸을 고르고 ○. 지도에서는 스틱으로 표시를 옮기고 ○, L1 R1로 줄이고 키우기.</p></div></div>
+<div id="gph" role="dialog" aria-label="컨트롤러 단추 안내"><div><h2>컨트롤러 단추</h2><dl><dt>왼쪽 스틱</dt><dd>걷기 (끝까지 밀면 달리기), 메뉴가 열리면 단추 고르기</dd><dt>오른쪽 스틱</dt><dd>둘러보기, 탭이 열리면 글 넘기기</dd><dt>○</dt><dd>행동하기, 고른 단추 누르기 (만들기와 캐기는 누르고 있으면 이어서)</dd><dt>✕</dt><dd>닫기, 그만두기 (닫으면 다시 걷기)</dd><dt>□</dt><dd>점프</dd><dt>△</dt><dd>지도</dd><dt>방향키</dt><dd>단추 고르기 (스틱과 같음)</dd><dt>L1 R1</dt><dd>탭 넘기기</dd><dt>OPTIONS</dt><dd>메뉴 (가진 것 보기), 화면의 단추 고르기</dd><dt>L2</dt><dd>내려다보기</dd><dt>L3</dt><dd>지금 할 일로 가기</dd><dt>R3</dt><dd>시점 거리 <span id="gpcam"></span></dd><dt>R2</dt><dd>이 안내 열고 닫기</dd></dl><p>탭이나 메뉴, 창이 열려 있으면 왼쪽 스틱으로 단추를 고르고 ○, ✕로 닫으면 다시 걷습니다. 짓거나 옮길 때는 스틱으로 칸을 고르고 ○. 지도에서는 스틱으로 표시를 옮기고 ○, L1 R1로 줄이고 키우기.</p></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button></div></div>
-<script src="three.global.js?v=2701012238"></script><script src="places.js?v=2701012238"></script><script src="world.js?v=2701012238"></script><script src="game.js?v=2701012238"></script><script src="hero_data.js?v=2701012238"></script><script src="animal_data.js?v=2701012238"></script><script src="model_data.js?v=2701012238"></script><script src="view.js?v=2701012238"></script><script src="sfx.js?v=2701012238"></script>
+<script src="three.global.js?v=2701012309"></script><script src="places.js?v=2701012309"></script><script src="world.js?v=2701012309"></script><script src="game.js?v=2701012309"></script><script src="hero_data.js?v=2701012309"></script><script src="animal_data.js?v=2701012309"></script><script src="model_data.js?v=2701012309"></script><script src="view.js?v=2701012309"></script><script src="sfx.js?v=2701012309"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
@@ -440,8 +440,8 @@ const A={
   meet:v=>{ const p=View.folkAt(v); if(!p) return toast('지금은 집에서 쉬고 있어요. 아침에 다시 찾아가 보세요'); if(!View.walking) look(true); if(phone()&&!fold){ fold=true; layout(); } View.travel(p.x,p.z+1.2); toast(F.FOLK[v].name+'에게 걸어가요. 다가가서 말을 걸어 보세요'); },
   gift:v=>did(F.present(G,v),'get'), sayx:()=>{ sayId=null; $('say').style.display='none'; },
   tool:v=>did(F.makeTool(G,v),'craft'), craft:v=>did(F.craft(G,v),'craft'), build:v=>{ if(tell(F.buildLock(G,v))) setMode(v); },
-  more:v=>tell(F.assign(G,v,1)), less:v=>F.assign(G,v,-1), advance:()=>tell(F.advance(G)), crop:v=>G.crop=v, speed:v=>speed=+v,
-  view:()=>{ look(!View.walking); back=false; }, turn:v=>{ const y=View.eye?View.eye[2]:0; View.turn(+v?v*Math.PI/4:-Math.atan2(Math.sin(y),Math.cos(y))); }, use:()=>{ if(near){ tapped=true; try{ doHit(near); }finally{ tapped=false; } } },
+  more:v=>tell(F.assign(G,v,1)), less:v=>!F.assign(G,v,-1), advance:()=>tell(F.advance(G)), crop:v=>G.crop=v, speed:v=>speed=+v,
+  view:()=>{ look(!View.walking); back=false; }, turn:v=>{ const y=View.eye?View.eye[2]:0; View.turn(+v?v*Math.PI/4:-Math.atan2(Math.sin(y),Math.cos(y))); }, use:()=>{ if(near){ tapped=true; try{ return doHit(near); }finally{ tapped=false; } } },
   map:()=>{ $('map').style.display=mapOpen()?'none':'grid'; }, travel:v=>{ const [x,z]=v==='home'?[1.2,13.5]:World.SITES[v]; setMode(null); if(!View.walking) look(true); if(cast) endCast(); View.teleport(x,v==='home'?z:z+4); $('map').style.display='none'; banner(v==='home'?'우리 농장':F.SITE[v].name); },
   evmin:()=>{ evMin=!evMin; if(!evMin) etc=false; }, evgo:()=>{ const e=G.evt; if(e&&e.x!==undefined){ if(!View.walking) look(true); evMin=true; View.travel(e.x,e.z); toast('깃발이 선 곳으로 걸어가요. 직접 움직이면 멈춰요'); } }, seedx:()=>{ seedTile=null; }, sow:v=>{ const i=seedTile; seedTile=null; if(i!==null){ G.crop=v; did(F.plant(G,i,v),'plant'); } },
   todo:()=>{ const t=tgt, p=t&&t.o&&t.o.position; // 할 일을 누르면 그것이 있는 곳으로 데려다준다
@@ -458,11 +458,18 @@ const A={
   all:v=>{ let n=0,m=null; G.tiles.forEach((t,i)=>{ if(!m&&t&&t.b==='plot'&&(v==='plant'?!t.crop:t.g>=1&&t.crop)){ m=v==='plant'?F.plant(G,i):F.harvest(G,i); if(!m) n++; } }); if(n&&v==='plant') hear('plant'); if(m) tell(m); else if(!n) tell(v==='plant'?'빈 밭이 없어요':'다 자란 작물이 없어요'); },
   reset:()=>{ if(!sure){ sure=true; return; } sure=false; start(F.create()); save(); cloudT=-1; cloudPush(); },
 };
-addEventListener('pointerdown',e=>{ if(cast&&(e.target===$('c')||$('fish').contains(e.target))) pull(true); down=true; px=e.clientX; py=e.clientY; },true);
-for(const n of ['pointerup','pointercancel','blur']) addEventListener(n,()=>{ if(cast) pull(false); setTimeout(()=>down=false); },true);
+// 누르고 있으면 이어서 한다: 만들기, 먹기, 먹이 주기, 일손 늘리고 줄이기, 들에서 캐고 베기. 놓거나, 손가락이 벗어나거나, 더 할 수 없으면 멈춘다. 짓기, 허물기, 시대 넘어가기처럼 되돌리기 어려운 것은 넣지 않는다
+const REP=['craft','eat','more','less','feed','use']; let rpt=null, repOK=false, repUsed=false, gpOK=false;
+const repStart=(b,gp)=>{ rpt=b&&REP.includes(b.dataset.a)&&b.getAttribute('aria-disabled')!=='true'?{a:b.dataset.a,v:b.dataset.v,t:.45,gap:.22,gp,x:px,y:py}:null; }, repStop=()=>{ rpt=null; };
+function repTick(dt){ if(rpt&&rpt.gp&&!gpOK) repStop(); if(!rpt||(rpt.t-=dt)>0) return; const use=rpt.a==='use', b=use?$('prompt'):[...document.querySelectorAll('[data-a="'+rpt.a+'"]')].find(e=>e.dataset.v===rpt.v&&e.getClientRects().length);
+  if(!b||use&&!(near&&(near.job||near.node!==undefined))) return repStop(); // 다시 그려져 단추가 바뀌어도 같은 것만 누른다. 들에서는 캐고 베는 것만 잇는다
+  repOK=false; b.click(); if(!rpt||!repOK) return repStop(); repUsed=true; rpt.gap=use?.3:Math.max(.06,rpt.gap*.88); rpt.t=rpt.gap; }
+addEventListener('pointerdown',e=>{ if(cast&&(e.target===$('c')||$('fish').contains(e.target))) pull(true); down=true; px=e.clientX; py=e.clientY; repUsed=false; repStart(e.target.closest&&e.target.closest('[data-a]'),false); },true);
+addEventListener('pointermove',e=>{ if(rpt&&!rpt.gp&&Math.hypot(e.clientX-rpt.x,e.clientY-rpt.y)>14) repStop(); },true);
+for(const n of ['pointerup','pointercancel','blur']) addEventListener(n,e=>{ if(cast) pull(false); if(rpt&&!rpt.gp&&(n!=='blur'||e.target===window)) repStop(); setTimeout(()=>down=false); },true);
 let fastT=0; // 조이스틱을 누른 채 다른 손가락으로 누르면 click이 오지 않는다. 점프와 행동 단추는 손가락이 닿는 순간에 바로 한다
 for(const id of ['jump','prompt']) $(id).addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; fastT=performance.now(); $(id).dispatchEvent(new MouseEvent('click',{bubbles:true,detail:2})); });
-addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||!A[b.dataset.a]) return; if(e.isTrusted&&(b.id==='jump'||b.id==='prompt')&&performance.now()-fastT<700) return; if(!e.detail){ const r=b.getBoundingClientRect(); px=r.x; py=r.y; } down=false; if(['tab','map','crop','speed','view','more','less','aim','way','pway','ride','code','cancel','raze','sound','build','travel','etc','evmin','todo','sow','seedx','mapz','turn','evgo','shut','update','own','dig'].includes(b.dataset.a)) hear('click'); A[b.dataset.a](b.dataset.v); View.sync(); flush(); draw(); });
+addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||!A[b.dataset.a]) return; if(e.isTrusted&&(b.id==='jump'||b.id==='prompt')&&performance.now()-fastT<700) return; if(e.isTrusted&&repUsed){ repUsed=false; return; } if(!e.detail){ const r=b.getBoundingClientRect(); px=r.x; py=r.y; } down=false; if(['tab','map','crop','speed','view','more','less','aim','way','pway','ride','code','cancel','raze','sound','build','travel','etc','evmin','todo','sow','seedx','mapz','turn','evgo','shut','update','own','dig'].includes(b.dataset.a)) hear('click'); repOK=!!A[b.dataset.a](b.dataset.v); View.sync(); flush(); draw(); });
 addEventListener('keydown',e=>{ if(e.target.matches?.('textarea,input')) return; if(cast&&(e.code==='Space'||e.code==='KeyE'||e.code==='KeyF')){ e.preventDefault(); if(!e.repeat) pull(true); return; }
   if(e.code==='KeyM'){ A.map(); draw(); return; }
   if(e.key==='Escape'){ if(cast) endCast(); seedTile=null; $('code').style.display='none'; $('map').style.display='none'; setMode(null); $('big').style.display='none'; draw(); }
@@ -506,8 +513,9 @@ const gpAll=()=>Array.from(navigator.getGamepads()).filter(p=>p&&p.connected!==f
 function gpInfo(){ if(!navigator.getGamepads) return '이 브라우저는 컨트롤러를 지원하지 않아요'; let L; try{ L=gpAll(); }catch(e){ return '이 화면에서는 막혀 있어요 ('+e.name+')'; }
   return (L.length?L.map(p=>`${p.id.slice(0,44)} · ${p.mapping||'표준 배치 아님'} · 단추 ${p.buttons.length}개 축 ${p.axes.length}개 · 누름 [${p.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0).join(',')}] · 축 [${p.axes.map(v=>v.toFixed(1)).join(',')}]`).join(' / '):(navigator.standalone?'안 잡힘. 홈 화면 앱에서는 잡히지 않아요. Safari에서 열어 주세요':'안 잡힘. 컨트롤러 단추를 하나 눌러 보세요'))+(gpErr?' · 오류 '+gpErr:''); }
 const gpShow=()=>{ if(infoOpen()){ const t=$('codet'); t.value=t.value.replace(/^컨트롤러 .*$/m,'컨트롤러 '+gpInfo()); } };
-function pad(dt){ let g; try{ const L=gpAll(); g=L.find(p=>p.mapping==='standard')||L[0]; }catch{} if(!g||infoOpen()) return;
+function pad(dt){ gpOK=false; let g; try{ const L=gpAll(); g=L.find(p=>p.mapping==='standard')||L[0]; }catch{} if(!g||infoOpen()) return;
   const b=g.buttons.map(x=>x.pressed||x.value>.5), ax=i=>{ const v=g.axes[i]||0; return Math.abs(v)<.18?0:v; }, hit=i=>b[i]&&!gpWas[i], now=performance.now(), lim=(v,a,z)=>Math.max(a,Math.min(z,v));
+  gpOK=!!b[OK];
   const rep=(k,on)=>{ if(!on){ gpRep[k]=0; return false; } if(!gpRep[k]){ gpRep[k]=now+380; return true; } if(now>gpRep[k]){ gpRep[k]=now+140; return true; } return false; };
   const lx=ax(0), ly=ax(1), rx=ax(2), ry=ax(3), n=Math.hypot(lx,ly);
   if(!gpOn&&(b.some(Boolean)||n||rx||ry)){ gpOn=true; document.body.classList.add('gp'); Sfx.wake(); awake(); if(!gpHi){ gpHi=true; toast('컨트롤러가 연결됐어요. ○ 행동, ✕ 닫기. R2를 누르면 단추 안내가 나와요','sign'); } }
@@ -522,9 +530,9 @@ function pad(dt){ let g; try{ const L=gpAll(); g=L.find(p=>p.mapping==='standard
   if(rep('d',dpx||dpy)) gpNav(dpx,dpx?0:dpy);
   if(cast){ if(hit(OK)) pull(true); if(!b[OK]&&gpWas[OK]) pull(false); if(hit(NO)){ endCast(); draw(); } }
   else {
-    if(hit(OK)){ if(gpEl){ const ex=gpEl.id==='evmin-x'&&evMin; gpEl.click(); if(ex){ shown(); gpFirst('#evt'); } } else if(inMap){ const c=M.querySelector('canvas'), r=c.getBoundingClientRect(); c.moved=0; c.onclick({target:c,clientX:r.x+gpMap[0]*r.width,clientY:r.y+gpMap[1]*r.height}); }
-      else if(!M){ if(View.walking) A.use(); else if(gpT!==null){ tapped=true; try{ spot=gpT; doHit({tile:gpT}); }finally{ tapped=false; } } shown(); } }
-    if(hit(NO)){ if(M){ M.id==='seeds'?A.seedx():M.id==='code'?$('codeclose').click():M.style.display='none'; } else if(mode){ gpFocus(null); setMode(null); } else if(gpPop()){ const P=gpPop(); gpFocus(null); P.id==='evt'?A.evmin():A.sayx(); } else if(etc){ gpFocus(null); A.etc(); } else if(!fold){ gpFocus(null); A.shut(); } else if(gpEl) gpFocus(null); else if(View.auto) A.halt(); shown(); }
+    if(hit(OK)){ if(gpEl){ const ex=gpEl.id==='evmin-x'&&evMin; repStart(gpEl,true); gpEl.click(); if(ex){ shown(); gpFirst('#evt'); } } else if(inMap){ const c=M.querySelector('canvas'), r=c.getBoundingClientRect(); c.moved=0; c.onclick({target:c,clientX:r.x+gpMap[0]*r.width,clientY:r.y+gpMap[1]*r.height}); }
+      else if(!M){ if(View.walking){ repStart($('prompt'),true); A.use(); } else if(gpT!==null){ tapped=true; try{ spot=gpT; doHit({tile:gpT}); }finally{ tapped=false; } } shown(); } }
+    if(hit(NO)){ if(M){ M.id==='seeds'?A.seedx():M.id==='code'?$('codeclose').click():M.style.display='none'; } else if(mode){ gpFocus(null); setMode(null); } else if(gpPop()){ const P=gpPop(); gpFocus(null); P.id==='evt'?A.evmin():A.sayx(); } else if($('say').style.display==='block'){ gpFocus(null); A.sayx(); } else if(etc){ gpFocus(null); A.etc(); } else if(!fold){ gpFocus(null); A.shut(); } else if(gpEl) gpFocus(null); else if(View.auto) A.halt(); shown(); }
     if(hit(2)&&!M) A.jump();
     if(hit(3)&&(!M||inMap)){ A.map(); draw(); }
     for(const [i,s] of [[4,-1],[5,1]]) if(hit(i)){ if(inMap) A.mapz(s>0?'in':'out'); else if(!M){ const K=Object.keys(TABS); A.tab(fold?tab:K[(K.indexOf(tab)+s+K.length)%K.length]); hear('click'); shown(); gpFirst('#body'); } }
@@ -533,7 +541,7 @@ function pad(dt){ let g; try{ const L=gpAll(); g=L.find(p=>p.mapping==='standard
   if(mode!==gpMode&&gpEl) gpFocus(null); // 짓기나 옮기기에 들어가면 ○가 단추가 아니라 칸을 누르게 한다
   // 스틱 하나로: 메뉴, 탭, 창이 열려 있거나 단추를 고르는 중이면 스틱이 단추를 고르고, 아무것도 없으면 걷는다. 내려다볼 때는 단추를 고르는 중이 아니면 칸을 고른다
   if(!gpPop()) gpArm=false; else if(n<.3) gpArm=true; // 걷는 중에 알림이 떠도 스틱을 놓기 전까지는 그대로 걷는다. 놓은 뒤부터 스틱이 알림 안의 단추를 고른다
-  const pick=!inMap&&!cast&&!!(M||gpEl||gpArm||((!fold||etc)&&View.walking)), wide=Math.abs(lx)>Math.abs(ly);
+  const pick=!inMap&&!cast&&!!(M||gpEl||gpArm||((!fold||etc)&&(View.walking||!mode))), wide=Math.abs(lx)>Math.abs(ly);
   if(pick!==gpPick){ gpPick=pick; gpHold=n>.3; } if(n<.3) gpHold=false; // 열거나 닫는 순간 밀고 있던 스틱은 한 번 놓아야 먹는다
   if(pick&&!gpHold&&rep('n',n>.5)) gpNav(wide?Math.sign(lx):0,wide?0:Math.sign(ly));
   const walk=!M&&!cast&&!pick&&!gpHold&&View.walking&&n>0;
@@ -566,7 +574,7 @@ function doHit(h){ if(h.water) return startCast(h.water); if(h.poi!==undefined) 
   if(h.sign!==undefined) return F.readSign(G,h.sign);
   if(h.node!==undefined){ const m=F.gatherNode(G,h.node); if(!m){ View.struck(h); View.swingArm(); } return tell(m); }
   if(h.site){ if(!F.siteLock(G,h.site)) return tell(F.raise(G,h.site)); if((G.site[h.site]||0)<F.SITE[h.site].cost.length){ tab='trip'; if(fold){ fold=false; layout(); } toast(F.siteLock(G,h.site),'bad'); } return; }
-  if(h.job){ View.struck(h); View.swingArm(h.job); tell(F.gather(G,h.job,'me',h.job,h.o&&h.o.userData.spot)); } else tapTile(h.tile); }
+  if(h.job){ View.struck(h); View.swingArm(h.job); return tell(F.gather(G,h.job,'me',h.job,h.o&&h.o.userData.spot)); } else tapTile(h.tile); }
 const on={
   route(why,full){ if(why==='done'){ if(full) way=null; toast(full?'찍은 곳에 도착했어요':'여기서부터는 지금 갈 수 있는 길이 없어요. 가장 가까운 곳까지 왔습니다',full?'good':''); } else if(why==='hand') toast('자동 이동을 멈췄어요'); else toast(why==='none'?'여기서는 걸어갈 길이 없어요. 조금 옮겨서 다시 찍어 보세요':'길이 막혀 멈췄어요. 지도에서 다시 찍어 주세요','bad'); },
   jump(up){ Sfx.play(View.afloat?'splash':ground(),{g:up?.8:1.5}); },
@@ -629,7 +637,7 @@ try{
     if($('big').style.display!=='grid'&&$('code').style.display!=='grid'&&!mapOpen()) for(let i=0;i<speed;i++) F.tick(G,dt);
     fishing(dt);
     if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos){ F.visit(G,...View.pos); gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); View.sync(); flush(); draw(); tip(); gpShow(); }
-    try{ pad(dt); }catch(e){ gpErr=String(e&&e.message||e).slice(0,80); } View.frame(dt); steps(dt); if(loading){ loading=false; $('load').remove(); } requestAnimationFrame(loop); };
+    repTick(dt); try{ pad(dt); }catch(e){ gpErr=String(e&&e.message||e).slice(0,80); } View.frame(dt); steps(dt); if(loading){ loading=false; $('load').remove(); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }catch(e){ console.error(e); $('load')&&$('load').remove(); big('화면을 띄우지 못했어요','이 브라우저에서 3D(WebGL)를 켤 수 없습니다. 크롬이나 사파리 최신 버전에서 열어 주세요.','닫기'); }
 }</script></body></html>
