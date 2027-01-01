@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 글꼴을 내려받을 때만 쓴다. 인터넷이 없어도 게임은 된다 -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 인터넷 권한이 없다. 게임과 글꼴이 모두 앱 안에 있다 -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <!-- 백업을 켜 두어 폰을 바꿔도 놀이 기록이 따라간다 -->
     <application

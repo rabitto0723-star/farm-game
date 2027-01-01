@@ -10,7 +10,7 @@ ask() { adb forward tcp:9222 localabstract:webview_devtools_remote_"$(adb shell 
 adb shell settings put secure immersive_mode_confirmations confirmed
 open 50
 adb exec-out screencap -p > smoke/1.png
-ask 'JSON.stringify({url:location.href,size:[innerWidth,innerHeight],load:!!document.getElementById("load"),t:JSON.parse(localStorage["farm-game-v1"]).t,ua:navigator.userAgent})' | tee smoke/log.txt
+ask 'JSON.stringify({url:location.href,size:[innerWidth,innerHeight],load:!!document.getElementById("load"),font:[...document.fonts].filter(f=>f.status=="loaded").map(f=>f.family+f.weight),t:JSON.parse(localStorage["farm-game-v1"]).t,ua:navigator.userAgent})' | tee smoke/log.txt
 adb shell input keyevent KEYCODE_HOME; sleep 4
 adb shell am force-stop $APP
 adb shell cmd connectivity airplane-mode enable; sleep 5
@@ -25,5 +25,5 @@ for n in 1 2; do python3 -c "from PIL import Image; i=Image.open('smoke/$n.png')
 python3 - <<'PY'
 import json
 a, b = [json.loads(l) for l in open('smoke/log.txt') if l.startswith('{')][:2]
-assert not a['load'] and a['t'] > 0 and b['t'] > a['t'] and not b['online'], (a, b)
+assert not a['load'] and len(a['font']) >= 2 and a['t'] > 0 and b['t'] > a['t'] and not b['online'], (a, b)
 PY

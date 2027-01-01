@@ -3,6 +3,10 @@ plugins { id 'com.android.application' }
 // 저장소 맨 위의 게임 파일을 앱 안에 통째로 담는다. 게임이 바뀌면 versionCode를 늘려 새로 올린다.
 def game = tasks.register('copyGame', Sync) {
     from(rootProject.file('..')) { include '*.js', 'index.html', 'manifest.webmanifest', 'icon-*.png' }
+    from(rootProject.file('fonts')) { into 'fonts' }
+    // 글꼴도 앱 안의 것을 쓴다. 구글 글꼴을 쓰면 기기의 구글 서비스가 다시 켜질 때 앱이 함께 꺼진다
+    filteringCharset = 'UTF-8'
+    filesMatching('index.html') { filter { it.replaceAll('https://fonts\\.googleapis\\.com/[^"]*', 'fonts/fonts.css') } }
     into layout.buildDirectory.dir('game/assets')
 }
 android {
