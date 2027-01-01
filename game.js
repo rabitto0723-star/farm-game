@@ -346,6 +346,12 @@ function demolish(G,i){
   const c=BUILD[t.b].cost; for(const k in c) gain(G,k,Math.floor(c[k]/2),'t'+i);
   G.tiles[i]=null; trim(G); return null;
 }
+// 지은 것을 재료 없이 옮긴다. 놓을 칸에 다른 것이 있으면 자리를 바꾼다. 칸의 상태(작물, 자람, 땅의 힘, 쌓인 것)가 통째로 따라간다
+function move(G,a,b){
+  if(!G.tiles[a]) return '빈 땅이에요'; if(a===b) return '같은 자리예요';
+  if(!open(G).includes(b)) return '아직 넓히지 못한 땅이에요';
+  [G.tiles[a],G.tiles[b]]=[G.tiles[b],G.tiles[a]]; return null;
+}
 function trim(G){ let over=busy(G)-hands(G); for(const k in G.work) while(over>0&&G.work[k]>0){ G.work[k]--; over--; } }
 function makeTool(G,id){
   const T=TOOLS[id]; if(G.tools[id]) return '이미 있어요'; if(T.era>G.era) return ERAS[T.era].name+'에 열려요';
@@ -515,7 +521,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();

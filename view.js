@@ -1,7 +1,7 @@
 // 3D 풍경과 농장. 규칙은 모두 Farm(game.js)에 있고, 여기서는 상태를 보고 그리기만 한다.
 const View = (() => {
 const T=THREE, W=2, {SEA,lerp,ss,hash,noise,fbm,height,trail}=World, B=World.B;
-let seedN=7; const rnd=()=>{ seedN=(seedN*16807)%2147483647; return seedN/2147483647; }; // 늘 같은 풍경
+let seedN=7, auraAt=null; const rnd=()=>{ seedN=(seedN*16807)%2147483647; return seedN/2147483647; }; // 늘 같은 풍경
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- 화면 ----
@@ -1081,9 +1081,9 @@ function sync(){
   lastHit=null;
   for(const k in vein){ const R=(Farm.JOBS[k].era||0)<=G.era?G.vein[k].r:[]; for(const o of vein[k]){ const u=o.userData, r=R.find(r=>r[0]===u.spot); u.on=!!r; if(r){ u.left=r[1]; u.full=(.5+.08*r[2])*(.5+.5*r[1]/r[2]); } } } // 큰 무더기는 오래 캐고, 캘수록 작아진다
   for(const [i,o] of wild) o.userData.on=!Farm.cool(G,i); if(me) settle(walking?me.position.x:0,walking?me.position.z:0);
-  const op=new Set(Farm.open(G));
+  const op=new Set(Farm.open(G)), reach=new Set(auraAt==null?[]:Farm.near(auraAt));
   G.tiles.forEach((t,i)=>{ const V=tiles[i], key=!t?'':t.b==='plot'?'p'+(t.crop||''):t.b;
-    ground[i].visible=op.has(i)&&!!(ghost||!walking); uni.tile.value[i]=t?1:0; ground[i].material.opacity=ghost&&!t?.75:t&&t.b!=='plot'?.55:.22; ground[i].material.color.set(ghost&&!t?'#fff0b8':'#b7a066');
+    ground[i].visible=op.has(i)&&!!(ghost||!walking); uni.tile.value[i]=t?1:0; ground[i].material.opacity=ghost&&!t?.75:t&&t.b!=='plot'?.55:.22; ground[i].material.color.set(ghost&&!t?'#fff0b8':'#b7a066'); ground[i].position.y=.03; if(reach.has(i)){ ground[i].material.opacity=t?.5:.9; ground[i].material.color.set('#7fd47a'); if(t&&t.b==='plot') ground[i].position.y=.37; } // 밭 위에도 보이게 살짝 띄운다 // 놓으려는 건물의 힘이 닿는 칸
     if(V.key!==key){ if(V.o){ scene.remove(V.o); for(const a of V.o.children){ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); } } V.key=key; V.o=null; V.crop=null; V.pad=null; V.padEra=-1;
       if(t){ if(t.b==='plot'){ V.o=new T.Group(); V.soil=model('soil',[['box','#ffffff',0,.1,0,1.72,.2,1.72],...[-.56,0,.56].map(z=>['cyl','#ffffff',0,.19,z,.3,1.68,.3,0,1.571])]); V.soil.children[0].material=new T.MeshLambertMaterial({vertexColors:true}); V.o.add(V.soil);
           V.o.add(model('bed',[...[-1,1].flatMap(e=>[['box','#ecd6a4',0,.15,e*.9,1.92,.3,.12],['box','#e2c88e',e*.9,.15,0,.12,.3,1.7],['box','#f6e6bc',0,.31,e*.9,1.96,.04,.16],['box','#f6e6bc',e*.9,.31,0,.16,.04,1.74]])])); // 밝은 나무 틀을 두른 두둑
@@ -1196,6 +1196,8 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
   turn(a){ C.spin=(C.spin||0)+a; },
   ghost(b){ if(ghost) scene.remove(ghost); ghost=null; if(b){ ghost=b==='plot'?model('soilg',[['box','#8a6244',0,.06,0,1.84,.14,1.84]]):model(b,()=>tiled(ART[b]())); ghost.visible=false; scene.add(ghost); } sync(); },
+  aura(i){ if(i===auraAt) return; auraAt=i; sync(); }, // 힘이 닿는 둘레 칸을 초록으로 보인다 (null이면 지운다)
+  lift(i){ for(const V of tiles) if(V.o) V.o.position.y=0; if(i!=null&&tiles[i].o) tiles[i].o.position.y=.45; }, // 옮기려고 고른 것을 들어 보인다
   mark(h){ ringMesh.visible=!!h; if(ghost) ghost.visible=!!h&&h.tile!==undefined; if(!h) return; if(h.o){ ringMesh.position.copy(h.o.position); ringMesh.scale.setScalar(h.site?2.4:h.poi!==undefined?1.8:h.o.userData.job==='rabbit'?.55:1); } else { ringMesh.position.copy(at(h.tile)); ringMesh.scale.setScalar(1.05); if(ghost){ ghost.position.x=ringMesh.position.x; ghost.position.z=ringMesh.position.z; } } ringMesh.position.y+=.12; },
   struck(h){ lastHit=h.o; h.o.userData.shake=.45; },
   spot(id){ // 일이나 칸의 화면 위치
