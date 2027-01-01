@@ -677,7 +677,7 @@ try{
   cloudStart(); if(gCan){ try{ if(localStorage.getItem(GKEY+'-on')) setTimeout(()=>gBoot().catch(()=>{}),2500); }catch{} } setInterval(()=>A.update('auto'),300000); setInterval(save,8000); addEventListener('pagehide',save); document.addEventListener('visibilitychange',()=>document.hidden?save():A.update('auto')); // 하던 중에는 저절로 새로 읽지 않고 단추만 띄운다. 막 켰을 때만 fresh()가 바로 받는다
   fresh();
   let last=performance.now(), ui=0, loading=true;
-  const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now;
+  const loop=now=>{ const dt=Math.max(0,Math.min(.1,(now-last)/1000)); last=now;
     if($('big').style.display!=='grid'&&$('code').style.display!=='grid'&&!mapOpen()) for(let i=0;i<speed;i++) F.tick(G,dt);
     fishing(dt);
     if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos){ F.visit(G,...View.pos); gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); View.sync(); flush(); draw(); tip(); gpShow(); }
