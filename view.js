@@ -1196,6 +1196,7 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
   turn(a){ C.spin=(C.spin||0)+a; },
   ghost(b){ if(ghost) scene.remove(ghost); ghost=null; if(b){ ghost=b==='plot'?model('soilg',[['box','#8a6244',0,.06,0,1.84,.14,1.84]]):model(b,()=>tiled(ART[b]())); ghost.visible=false; scene.add(ghost); } sync(); },
+  lift(i){ for(const V of tiles) if(V.o) V.o.position.y=0; if(i!=null&&tiles[i].o) tiles[i].o.position.y=.45; }, // 옮기려고 고른 것을 들어 보인다
   mark(h){ ringMesh.visible=!!h; if(ghost) ghost.visible=!!h&&h.tile!==undefined; if(!h) return; if(h.o){ ringMesh.position.copy(h.o.position); ringMesh.scale.setScalar(h.site?2.4:h.poi!==undefined?1.8:h.o.userData.job==='rabbit'?.55:1); } else { ringMesh.position.copy(at(h.tile)); ringMesh.scale.setScalar(1.05); if(ghost){ ghost.position.x=ringMesh.position.x; ghost.position.z=ringMesh.position.z; } } ringMesh.position.y+=.12; },
   struck(h){ lastHit=h.o; h.o.userData.shake=.45; },
   spot(id){ // 일이나 칸의 화면 위치
