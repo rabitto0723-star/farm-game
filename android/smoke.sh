@@ -7,6 +7,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 open() { adb shell am start -W -n $APP/.MainActivity; sleep "$1"; }
 # 앱이 연 웹 화면에 붙어 게임 상태를 읽는다 (debug 빌드만 열려 있다)
 ask() { adb forward tcp:9222 localabstract:webview_devtools_remote_"$(adb shell pidof $APP | tr -d '\r')" >/dev/null; python3 android/ask.py "$1"; }
+adb shell settings put secure immersive_mode_confirmations confirmed
 open 50
 adb exec-out screencap -p > smoke/1.png
 ask 'JSON.stringify({url:location.href,size:[innerWidth,innerHeight],load:!!document.getElementById("load"),t:JSON.parse(localStorage["farm-game-v1"]).t,ua:navigator.userAgent})' | tee smoke/log.txt
@@ -16,10 +17,10 @@ adb shell cmd connectivity airplane-mode enable; sleep 5
 open 30
 adb exec-out screencap -p > smoke/2.png
 ask 'JSON.stringify({again:1,t:JSON.parse(localStorage["farm-game-v1"]).t,online:navigator.onLine})' | tee -a smoke/log.txt
-adb logcat -d | grep -E 'FATAL EXCEPTION|chromium.*CONSOLE' | tail -30 | tee -a smoke/log.txt
+adb logcat -d | grep -E 'FATAL EXCEPTION|Fatal signal|F DEBUG|chromium.*(CONSOLE|FATAL)|rabitto.*(died|kill|crash|finish)|(died|[Kk]ill|crash|finish).*rabitto|lowmemorykiller|Render process' | tail -70 | tee -a smoke/log.txt
 # 결과물을 내려받지 않아도 볼 수 있게 작은 화면을 기록에 남긴다
 for n in 1 2; do python3 -c "from PIL import Image; i=Image.open('smoke/$n.png').convert('RGB'); i.thumbnail((400,700)); i.save('smoke/$n.jpg',quality=60)"; echo "IMG$n $(base64 -w0 smoke/$n.jpg)"; done
-! grep -q 'FATAL EXCEPTION' smoke/log.txt
+! grep -qE 'FATAL EXCEPTION|Fatal signal' smoke/log.txt
 # 시간이 앞으로 흐르고, 껐다 켜도 이어지고, 비행기 모드에서도 열려야 한다
 python3 - <<'PY'
 import json
