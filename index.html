@@ -64,7 +64,7 @@ body.fold{--pw:0px}body.fold #panel{width:372px;bottom:auto;height:auto;backgrou
 #evt{position:fixed;left:calc((100% - var(--pw))/2);top:118px;transform:translateX(-50%);width:min(380px,56vw);background:var(--paper);border-radius:14px;padding:12px 14px;display:none;z-index:4}#evt h2{font-size:23px;margin-right:40px}#evt .x{position:absolute;right:6px;top:6px;width:40px;min-height:40px;margin:0;padding:0;text-align:center;background:none;font-size:18px}#evt.min{padding:0;width:auto;min-width:150px}#evt.min button{margin:0;padding:6px 12px 8px;background:none;font-size:14px}#evt p{margin:4px 0 8px}#evt button{width:100%;margin-top:6px;text-align:left}
 #fish{position:fixed;left:calc((100% - var(--pw))/2);bottom:150px;transform:translateX(-50%);width:min(340px,84vw);background:var(--paper);border-radius:14px;padding:12px 14px;display:none;z-index:5;touch-action:none;text-align:center;font-weight:600}
 #fish .rail{position:relative;height:26px;border-radius:13px;background:#8fc4d2;margin:8px 0;overflow:hidden}#fish .rail i{position:absolute;top:0;bottom:0;background:var(--leaf);opacity:.75;border-radius:13px}#fish .rail b{position:absolute;top:3px;width:8px;height:20px;margin-left:-4px;border-radius:4px;background:var(--ink)}
-#map{position:fixed;inset:0;display:none;place-items:center;z-index:8;background:#2b2a35b8}#map>div{position:relative;background:var(--paper);border-radius:18px;padding:12px}#map canvas{display:block;width:min(92vw,calc(100vh - 110px));height:min(92vw,calc(100vh - 110px));border-radius:10px;cursor:crosshair}#map .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}#map .top span{flex:1;font-size:14px;color:var(--soft)}
+#map{position:fixed;inset:0;display:none;place-items:center;z-index:8;background:#2b2a35b8}#map>div{position:relative;background:var(--paper);border-radius:18px;padding:12px}#map{--ms:min(92vw,calc(100vh - 176px))}@media(max-height:520px){#map{--ms:min(92vw,calc(100vh - 140px))}#map .key+.key{display:none}}#map canvas{display:block;width:var(--ms);height:var(--ms);border-radius:10px;cursor:crosshair}#map .top{display:flex;align-items:center;gap:12px;margin-bottom:8px}#map .top{gap:6px}#map .top span{flex:1}#map .top button{min-height:36px;padding:4px 10px}#map canvas{touch-action:none}#map .key{margin:6px 2px 0;font-size:12px;color:var(--soft);max-width:var(--ms)}#map .key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 3px 0 8px;border:1.5px solid #fff8e4;box-shadow:0 0 0 1px #2b2a3540}#map .key span{white-space:nowrap;display:inline-block}#map .key span:first-child i{margin-left:0}
 .spots{position:absolute;inset:0;pointer-events:none}.spots button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-height:30px;padding:2px 9px;font-size:13px;font-weight:600;background:var(--leaf);color:#fff}
 @media(max-width:760px){
  #mini{top:142px;bottom:auto;right:10px;width:104px}#mini canvas{width:104px;height:104px}#mini span{display:none}#evt{top:auto;bottom:calc(44vh + 130px);width:min(330px,72vw);left:calc(50% - 40px)}#place{font-size:32px}#fish{bottom:calc(44vh + 70px)}body.fold #fish{bottom:140px}
@@ -85,6 +85,13 @@ body.fold{--pw:0px}body.fold #panel{width:372px;bottom:auto;height:auto;backgrou
 /* low: 홈 화면에 추가한 아이폰 앱은 화면 맨 아래 띠를 페이지에 내주지 않는다(WebKit 313800). 홈 표시줄이 그 띠에 있으니 아래 여백을 없애고 띠를 탭 줄과 같은 색으로 칠한다 */
 html.low{--sb:4px;background:var(--paper)}html.low body.fold #panel{background:var(--paper)}
 :root{--bar:0px}body.bar{--bar:46px} /* bar: 아래 단추 줄에 뭔가 있을 때만 조이스틱과 점프가 그만큼 올라간다 */
+#todo.pic{border-left-width:60px;background-repeat:no-repeat;background-size:40px 40px;background-position:10px center;background-origin:border-box;min-height:46px}
+#next{overflow:hidden}#next .th{float:left;width:52px;height:52px;border-radius:8px;margin:-2px 10px -2px -2px}#hint{cursor:pointer;overflow:hidden}#hint .th{float:left;width:40px;height:40px;border-radius:8px;margin:-4px 10px -4px -4px}
+.pulse{animation:pulse 1.1s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 4px var(--sun),0 0 16px 6px var(--sun)}}
+#tools .grow{align-self:center;flex:none;background:#fff5dcd9;border-radius:9px;padding:6px 10px;font-size:13px;white-space:nowrap}
+#seeds{position:fixed;left:calc((100% - var(--pw))/2);bottom:calc(200px + var(--bar) + var(--sb));transform:translateX(-50%);width:min(340px,88vw);background:var(--paper);border-radius:14px;padding:10px 12px;display:none;z-index:6;box-shadow:0 4px 18px #2b2a3550}#seeds h3{margin:2px 44px 6px 2px;font-size:16px}#seeds h3 small{font-weight:400;color:var(--soft);margin-left:6px}#seeds p{margin:6px 2px 0;color:var(--soft);font-size:13px}
+#seeds button{display:flex;align-items:center;gap:8px;width:100%;margin-top:6px;text-align:left}#seeds button small{margin-left:auto;color:var(--soft)}#seeds .x{position:absolute;right:6px;top:4px;width:40px;min-height:40px;margin:0;padding:0;display:block;text-align:center;background:none;font-size:18px}
+@media(pointer:coarse) and (max-height:520px) and (min-width:761px){#seeds{bottom:auto;top:calc(8px + var(--st))}}
 #more{display:none;position:fixed;z-index:4;background:var(--paper);min-height:28px;padding:2px 12px;font-weight:600}#more[aria-pressed=true]{background:var(--ink);color:#fff}
 #jump{right:calc(var(--pw) + 22px + var(--sr))}
 @media(pointer:coarse){#prompt b{display:none}}
@@ -114,23 +121,23 @@ html.low{--sb:4px;background:var(--paper)}html.low body.fold #panel{background:v
  #stick{left:calc(20px + var(--sl));bottom:calc(8px + var(--bar) + var(--sb))}#jump{bottom:calc(16px + var(--bar) + var(--sb))}#prompt{bottom:calc(10px + var(--bar) + var(--sb))}#halt{bottom:calc(58px + var(--bar) + var(--sb))}
  #evt{top:44px;width:min(330px,44vw)}#evt.min{top:8px;left:calc(270px + var(--sl));transform:none}#fish{bottom:calc(64px + var(--bar) + var(--sb))}#place{font-size:30px;top:16%}#toast{top:8px}
 }
-@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:step-end}}
+@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:step-end}.pulse{animation:none;box-shadow:0 0 0 4px var(--sun)}}
 </style></head><body>
 <div id="load"><h1>움막에서 미래까지</h1><span>섬을 펼치는 중입니다</span></div>
 <canvas id="c" aria-label="농장과 섬 풍경. 농사와 제작은 오른쪽 패널 버튼으로도 할 수 있습니다"></canvas>
 <div id="hud"><h1 id="era"></h1><div id="when"></div>
  <div class="energy"><b id="ent"></b><div class="bar"><i id="enb"></i></div><button data-a="eat" id="eat">먹기</button></div>
- <div id="res"></div><button id="todo" data-a="tab" data-v="goal" aria-label="지금 할 일. 누르면 과업을 엽니다"></button></div>
+ <div id="res"></div><button id="todo" data-a="todo" data-v="x" aria-label="지금 할 일. 누르면 그곳으로 가거나 해당 탭을 엽니다"></button></div>
 <div id="tools"></div><button id="more" data-a="etc" aria-pressed="false">메뉴</button>
-<section id="panel"><div id="tabs" role="tablist"></div><div id="hint"></div><div id="body"></div></section>
+<section id="panel"><div id="tabs" role="tablist"></div><div id="hint" data-a="todo" data-v="x" role="button" tabindex="0" aria-label="지금 할 일. 누르면 그곳으로 가거나 해당 탭을 엽니다"></div><div id="body"></div></section>
 <button id="prompt" data-a="use"></button><button id="jump" data-a="jump">점프</button><button id="halt" data-a="halt">걸어가는 중, 멈추기</button><div id="stick" aria-hidden="true"><i></i></div>
 <button id="mini" data-a="map" aria-label="지도 펼치기"><canvas width="368" height="368"></canvas><span></span></button>
-<div id="place" aria-live="polite"></div><div id="evt" role="region" aria-label="찾아온 일"></div><div id="fish" role="status"></div>
-<div id="map" role="dialog" aria-modal="true" aria-label="섬 지도"><div><div class="top"><h2>섬 지도</h2><span>거점 이름을 누르면 그곳으로 갑니다. 다른 곳을 누르면 거기까지 저절로 걸어갑니다.</span><button data-a="map">닫기</button></div><div style="position:relative"><canvas width="1100" height="1100"></canvas><div class="spots"></div></div></div></div>
+<div id="place" aria-live="polite"></div><div id="evt" role="region" aria-label="찾아온 일"></div><div id="seeds" role="dialog" aria-label="심을 씨앗 고르기"></div><div id="fish" role="status"></div>
+<div id="map" role="dialog" aria-modal="true" aria-label="섬 지도"><div><div class="top"><h2>섬 지도</h2><span></span><button data-a="mapz" data-v="in" aria-label="키우기">＋</button><button data-a="mapz" data-v="out" aria-label="줄이기">－</button><button data-a="mapz" data-v="me">내 위치</button><button data-a="mapz" data-v="all">전체</button><button data-a="map">닫기</button></div><div style="position:relative;overflow:hidden;border-radius:10px"><canvas width="1100" height="1100"></canvas><div class="spots"></div></div><p class="key"><span><i style="background:#a8323a"></i>나</span> <span><i style="background:#e8452f"></i>목적지</span> <span><i style="background:#3d6b43"></i>농장과 거점</span> <span><i style="background:#c8643c"></i>세울 곳</span> <span><i style="background:#f4b53f"></i>안 읽은 안내판</span> <span><i style="background:#8a5fb0"></i>옛사람의 자취</span> <span><i style="background:#ff6f91"></i>길들일 동물</span></p><p class="key">두 손가락이나 휠로 키우고, 끌어서 옮겨 보세요. 거점 이름을 누르면 그곳으로 가고, 다른 곳을 누르면 거기까지 걸어갑니다.</p></div></div>
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button id="codeclose">닫기</button></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button></div></div>
-<script src="three.global.js?v=2701011223"></script><script src="places.js?v=2701011223"></script><script src="world.js?v=2701011223"></script><script src="game.js?v=2701011223"></script><script src="hero_data.js?v=2701011223"></script><script src="view.js?v=2701011223"></script><script src="sfx.js?v=2701011223"></script>
+<script src="three.global.js?v=2701011240"></script><script src="places.js?v=2701011240"></script><script src="world.js?v=2701011240"></script><script src="game.js?v=2701011240"></script><script src="hero_data.js?v=2701011240"></script><script src="view.js?v=2701011240"></script><script src="sfx.js?v=2701011240"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
@@ -151,7 +158,7 @@ function source(k){
 }
 const HOMEOF={}; for(const n in F.NODE){ const c={}; World.nodes.forEach(q=>q.kind===n&&(c[q.r]=(c[q.r]||0)+1)); const b=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]; HOMEOF[n]=b?World.REGIONS[b][0]:''; }
 const PART=()=>{ const h=F.hour(G); return h<.2||h>.8?'밤':h<.32?'아침':h<.68?'낮':'저녁'; }, dist=(x,z)=>G.pos?Math.hypot(x-G.pos[0],z-G.pos[1]):1e9;
-const aim=()=>{ if(way&&dist(way[0],way[1])<7) way=null; return way||F.target(G); };
+const aim=()=>{ if(way&&dist(way[0],way[1])<7) way=null; if(way) return way; if(tgt){ const o=tgt.o&&tgt.o.position; if(o) return dist(o.x,o.z)>12?[o.x,o.z,F.RES[H.res]?F.RES[H.res][0]:'찾는 것']:null; if(tgt.far) return tgt.far; if(tgt.tile!==undefined) return null; } return F.target(G); }; // 지금 할 일이 가리키는 것이 있으면 그쪽이 먼저
 const GATE={plain:'raft',lake:'raft',waste:'flask',isle:'ship',ember:'suit',snow:'coat'}, knows=c=>!F.CROPS[c].wild||G.done['w_'+c]||F.has(G,c)>0;
 const need=c=>F.lack(G,c).map(k=>`${F.RES[k][0]} ${Math.ceil(c[k]-F.has(G,k))}개(${source(k)})`).join(', ');
 function questHint(q){ // 과업 하나를 지금 할 한 가지 일로 풀어 준다
@@ -159,37 +166,51 @@ function questHint(q){ // 과업 하나를 지금 할 한 가지 일로 풀어 �
   if(g&&g[0]==='pet'){ const P=F.PET[g[1]],r=World.REGIONS[P.r][0]; if(F.shut(G,P.r)) return `${me} ${r}에 가려면 ${F.josa(F.TOOLS[GATE[P.r]].name,'이','가')} 있어야 해요.`; return F.has(G,P.eat)<P.n?`${me} 먼저 ${F.RES[P.eat][0]} ${P.n}개를 마련하세요. 얻는 곳: ${source(P.eat)}.`:`${me} ${r}의 ${P.name}에게 ${F.RES[P.eat][0]} ${P.n}개씩 세 번 주세요. 빛기둥을 따라가세요.`; }
   if(g&&g[0]==='region'&&F.shut(G,g[1])) return `${me} ${F.josa(F.TOOLS[GATE[g[1]]].name,'이','가')} 있어야 갈 수 있어요.`;
   const c=Object.keys(F.CROPS).find(c=>q.t.startsWith(F.CROPS[c].name)); if(c&&F.CROPS[c].wild&&!knows(c)) return `${me} 먼저 ${World.REGIONS[F.CROPS[c].wild][0]}에서 아무거나 캐서 야생 ${F.josa(F.CROPS[c].name,'을','를')} 찾으세요.`;
-  if(c) return `${me} 농장 밭에서 아래 작물 버튼으로 ${F.josa(F.CROPS[c].name,'을','를')} 골라 심으세요.`;
-  if(q.give) return `${me} 모이면 과업 탭에서 건네기를 누르세요. 얻는 곳: ${source(Object.keys(q.give)[0])}.`;
+  if(c) return `${me} 농장의 빈 밭을 눌러 ${F.josa(F.CROPS[c].name,'을','를')} 골라 심으세요.`;
+  if(q.give){ H={res:Object.keys(q.give)[0]}; return `${me} 모이면 과업 탭에서 건네기를 누르세요. 얻는 곳: ${source(Object.keys(q.give)[0])}.`; }
   if(q.t.startsWith('동물')) return `${me} 동물 탭에서 길들인 동물에게 먹이를 주세요.`;
   if(q.t.startsWith('맑은')) return `${me} 맑은 밤에 화면을 아래로 끌어 하늘을 올려다보세요.`;
   if(g&&g[0]==='site'){ const k=F.siteLock(G,g[1]); return `${me} ${k&&k.endsWith('부족')?k+'. 재료를 모아 그 자리로 가세요.':'빛기둥이 선 곳에 가서 세우세요.'}`; }
   return me+(g?' 과업 탭에서 찾아가기를 누르면 빛기둥이 길을 알려 줍니다.':''); }
+let H={}, tgt=null, thumbNow='', seedTile=null, pulsed=null, mz=null; // H: 지금 할 일이 가리키는 것 {res 찾을 재료, tab 열 탭, btn 누를 단추, tile 밭 칸}
+const cropsNow=()=>Object.keys(F.CROPS).filter(c=>F.CROPS[c].era<=G.era&&knows(c));
 function next(){
-  const T=G.tools, g=F.goals(G);
+  const T=G.tools, g=F.goals(G), say=(t,h)=>{ H=h||{}; return t; },
+    short=(c,what)=>{ const k=F.lack(G,c||{})[0]; return k&&say(`${what}에 쓸 ${F.RES[k][0]} ${Math.ceil(c[k]-F.has(G,k))}개가 모자라요. 얻는 곳: ${source(k)}.`,{res:k}); }; // 재료가 모자라면 그것부터 알려 준다
+  H={};
   if(G.won) return '하늘에도 밭이 열렸어요. 이제 마음껏 가꾸세요.';
-  if(G.en<8) return F.EAT.some(k=>F.has(G,k)>0)?'기력이 떨어졌어요. 위쪽의 먹기를 누르세요.':'기력이 떨어졌어요. 열매 덤불에서 열매를 따서 먹거나 잠시 쉬세요.';
-  if(G.era===0){
-    if(!T.axe1) return (matchMedia('(pointer:coarse)').matches?'왼쪽 원판으로':'WASD나 화살표로')+' 걷고, '+(matchMedia('(pointer:coarse)').matches?'점프 단추로':'스페이스바로')+' 뛰고, 화면을 끌어 둘러보세요. 나무와 돌을 눌러 나무 3, 돌 3을 모은 뒤 제작 탭에서 돌도끼를 만드세요.';
-    if(!T.hoe1) return '풀을 뜯어 풀줄기를 모으고 돌괭이를 만드세요.';
-    if(F.count(G,'plot')<3) return '건설 탭에서 밭을 고르고 움막 곁의 빈 땅을 누르세요. 밭은 3칸이 필요해요.';
-    if(!G.tiles.some(t=>t&&t.crop)&&F.has(G,'wheat')<20) return '빈 밭을 눌러 밀을 심으세요. 씨앗은 풀에서 나와요.';
+  if(G.en<8) return F.EAT.some(k=>F.has(G,k)>0)?say('기력이 떨어졌어요. 위쪽의 먹기를 누르세요.',{btn:'eat'}):say('기력이 떨어졌어요. 열매 덤불에서 열매를 따서 먹거나 잠시 쉬세요.',{res:'berry'});
+  if(G.era===0){ // 첫 농사는 한 번에 한 가지씩
+    if(!T.axe1){ if(!F.has(G,'wood')&&!F.has(G,'stone')) return say((matchMedia('(pointer:coarse)').matches?'왼쪽 원판으로 걷고':'WASD나 화살표로 걷고')+' 화면을 끌어 둘러보세요. 노란 표시가 뜬 나무를 눌러 보세요.',{res:'wood'}); return short(F.TOOLS.axe1.cost,'돌도끼')||say('제작 탭에서 돌도끼를 만드세요.',{tab:'make',btn:'tool-axe1'}); }
+    if(!T.hoe1) return short(F.TOOLS.hoe1.cost,'돌괭이')||say('제작 탭에서 돌괭이를 만드세요.',{tab:'make',btn:'tool-hoe1'});
+    const plots=F.count(G,'plot'); if(plots<3) return mode==='plot'?say(`움막 곁의 빈 땅을 누르면 밭이 됩니다. (${plots}/3칸)`):say(`건설 탭에서 밭의 짓기를 누르세요. (${plots}/3칸)`,{tab:'build',btn:'build-plot'});
+    const ripe=G.tiles.findIndex(t=>t&&t.crop&&t.g>=1); if(ripe>=0) return say('다 익었어요. 노란 표시가 뜬 밭을 눌러 거두세요.',{tile:ripe});
+    const empty=G.tiles.findIndex(t=>t&&t.b==='plot'&&!t.crop); if(empty>=0&&F.has(G,'wheat')<20) return F.has(G,'seed')<1?say('씨앗이 없어요. 풀을 뜯으면 풀줄기와 함께 나와요.',{res:'seed'}):say('노란 표시가 뜬 빈 밭을 눌러 밀을 심으세요.',{tile:empty});
   }
-  if(G.hungry) return '일손이 굶고 있어요. 열매를 따거나 고기를 굽고, 채집 탭에서 일손을 줄이세요.';
+  if(G.hungry) return say('일손이 굶고 있어요. 열매를 따거나 고기를 굽고, 채집 탭에서 일손을 줄이세요.',{res:'berry'});
   const q=F.quests(G).filter(q=>!q.done&&(q.have<q.need||q.give)), a=q.find(x=>x.i===G.aim);
   if(a) return questHint(a);
   const m=g.find(x=>x.have<x.need&&!x.res);
-  if(m){ const c=(m.t==='도구'?Object.values(F.TOOLS):Object.values(F.BUILD)).find(x=>x.name===m.name).cost, l=need(c); return `${m.t==='도구'?'제작':'건설'} 탭에서 ${F.josa(m.name,'을','를')} ${m.t==='도구'?'만드세요':(m.need-m.have)+'채 더 지으세요'}.${l?' 모자란 것: '+l+'.':''}`; }
+  if(m){ const tool=m.t==='도구', L=tool?F.TOOLS:F.BUILD, key=Object.keys(L).find(k=>L[k].name===m.name); return short(L[key].cost,m.name)||say(`${tool?'제작':'건설'} 탭에서 ${F.josa(m.name,'을','를')} ${tool?'만드세요':(m.need-m.have)+'채 더 지으세요'}.`,{tab:tool?'make':'build',btn:(tool?'tool-':'build-')+key}); }
   if(q.length) return questHint(q[0]);
-  const r=g.find(x=>x.have<x.need); if(r) return `다음 시대에 바칠 ${r.name} ${r.need-r.have}개가 더 필요해요. 얻는 곳: ${source(r.res)}.`;
-  return '모두 갖췄어요. 과업 탭에서 다음 시대로 나아가세요!';
+  const r=g.find(x=>x.have<x.need); if(r) return say(`다음 시대에 바칠 ${r.name} ${r.need-r.have}개가 더 필요해요. 얻는 곳: ${source(r.res)}.`,{res:r.res});
+  return say('모두 갖췄어요. 과업 탭에서 다음 시대로 나아가세요!',{tab:'goal',btn:'advance-x'});
 }
+// 그 재료를 얻을 가장 가까운 것: 눌러서 얻는 것(o), 밭이나 건물(tile), 멀리 있으면 자리(far). key는 작은 그림의 이름
+function seekRes(k){
+  if(F.CROPS[k]){ const i=G.tiles.findIndex(t=>t&&t.crop===k&&t.g>=1); return i<0?null:{tile:i}; }
+  const R=F.RECIPES[k]; if(R){ const i=G.tiles.findIndex(t=>t&&t.b===R.at); return i<0?null:{tile:i}; }
+  const ok=o=>(o.era||0)<=G.era, can=o=>!o.tool||G.tools[o.tool], jobs=(k==='wood'||k==='stone'?[k]:k==='seed'?['fiber']:Object.keys(F.JOBS).filter(j=>(F.JOBS[j].out||{})[k])).filter(j=>ok(F.JOBS[j])), kinds=Object.keys(F.NODE).filter(n=>F.NODE[n].out[k]&&ok(F.NODE[n]));
+  const hit=View.seek(u=>u.node===undefined?jobs.includes(u.job)&&can(F.JOBS[u.job]):kinds.includes(u.kind)&&can(F.NODE[u.kind]))||View.seek(u=>u.node===undefined?jobs.includes(u.job):kinds.includes(u.kind));
+  if(hit) return {...hit,key:hit.node===undefined?'job:'+hit.job:'node:'+World.nodes[hit.node].kind};
+  let far=null,d=1e9; World.nodes.forEach((n,i)=>{ if(kinds.includes(n.kind)&&!F.cool(G,i)&&!F.shut(G,n.r)){ const q=dist(n.x,n.z); if(q<d){ d=q; far=[n.x,n.z,F.RES[k][0]]; } } });
+  const key=jobs[0]?'job:'+jobs[0]:kinds[0]?'node:'+kinds[0]:''; return key?{key,far}:null; }
 const act=(a,v,label,lock,cls='go')=>`<button class="${cls}" data-a="${a}" data-v="${v}" id="${a}-${v}" aria-disabled="${!!lock}"${lock?` title="${lock}"`:''}>${label}</button>`;
 const hand=j=>F.hands(G)?`<span class="hand"><button data-a="less" data-v="${j}" id="less-${j}" aria-label="일손 빼기">−</button><b>${G.work[j]||0}</b><button data-a="more" data-v="${j}" id="more-${j}" aria-label="일손 더하기">+</button></span>`:'';
 const handHead=()=>`<p>쉬는 일손 <b>${F.hands(G)-F.busy(G)}</b>명, 모두 ${F.hands(G)}명. 일손을 맡기면 알아서 일하고, 일한 만큼 먹습니다.</p>`;
 const TABS={
  goal:['과업',()=>{ const E=F.ERAS[G.era], g=F.goals(G);
-  return `<h2>${G.won?'하늘의 밭':G.era<6?F.ERAS[G.era+1].name+'로':'하늘에 씨 뿌리기'}</h2><p>${E.story}</p><div id="next">${next()}</div>`+
+  return `<h2>${G.won?'하늘의 밭':G.era<6?F.ERAS[G.era+1].name+'로':'하늘에 씨 뿌리기'}</h2><p>${E.story}</p><div id="next">${thumbNow?`<img class="th" src="${thumbNow}" alt="">`:''}${next()}</div>`+
    (G.won?'':g.map(x=>`<div class="row"><div>${x.name}<small>${x.t}${x.res?', '+source(x.res):''}</small></div><span class="${x.have>=x.need?'ok':''}">${x.have>=x.need?'✓ ':''}${x.have} / ${x.need}</span></div>`).join('')+
    act('advance','x',G.era<6?'다음 시대로 나아가기':'궤도 온실 띄우기',g.some(x=>x.have<x.need)||F.quests(G).some(q=>!q.done),'go wide'))+
    `<h3>이 시대의 과업 ${F.quests(G).filter(q=>q.done).length}/${F.quests(G).length}</h3>`+(G.won?'':F.quests(G).sort((a,b)=>a.done-b.done).map(q=>`<div class="row"><div>${q.t}${q.done?'':`<small>${q.have} / ${q.need}</small><div class="meter"><i style="width:${Math.min(100,q.have/q.need*100)}%"></i></div>`}</div>${q.done?'<span class="ok">✓</span>':q.give?act('give',q.i,'건네기',q.have<q.need):q.go?act('aim',q.i,G.aim===q.i?'안내 중':'찾아가기',0,''):''}</div>`).join(''))+
@@ -228,11 +249,27 @@ function paintMap(c,cx,cz,span,full){ const g=c.getContext('2d'),w=c.width,k=w/s
   F.SIGN.forEach((p,i)=>{ if(!G.done['sg'+i]&&seen(p[0],p[1])) dot(p[0],p[1],full?5:6,'#f4b53f'); }); for(const k in F.PET){ const p=F.petAt(k); if(!F.tamed(G,k)&&F.PET[k].era<=G.era&&seen(...p)) dot(...p,full?6:7,'#ff6f91'); }
   for(const s in F.SITE) if(G.site[s]||seen(...World.SITES[s])) dot(...World.SITES[s],full?9:10,G.site[s]?'#3d6b43':'#c8643c'); dot(0,4,full?9:10,'#3d6b43');
   if(full){ g.font='30px "Song Myung",serif'; g.textAlign='center'; g.lineWidth=6; g.lineJoin='round'; const at={home:[-4,-32],field:[-30,58],plain:[150,-34],valley:[-180,112],lake:[116,120],mount:[44,232],waste:[186,328],ember:World.VOLC,isle:[-176,-112],snow:[-112,352]}; for(const r in at) if(G.done['in_'+r]||r==='home'){ g.strokeStyle='#fff8e4d0'; g.fillStyle='#2b2a35'; g.strokeText(World.REGIONS[r][0],X(at[r][0]),Y(at[r][1])); g.fillText(World.REGIONS[r][0],X(at[r][0]),Y(at[r][1])); } }
-  const t=aim(); if(t){ let x=X(t[0]),y=Y(t[1]); const q=w/2-16,d=Math.max(Math.abs(x-w/2),Math.abs(y-w/2)); if(d>q){ x=w/2+(x-w/2)*q/d; y=w/2+(y-w/2)*q/d; } g.beginPath(); g.moveTo(x,y-13); g.lineTo(x+11,y); g.lineTo(x,y+13); g.lineTo(x-11,y); g.closePath(); g.fillStyle='#f4b53f'; g.strokeStyle='#2b2a35'; g.lineWidth=3; g.fill(); g.stroke(); }
+  const t=aim(); if(t){ // 목적지: 지도 안이면 붉은 깃발과 퍼지는 고리, 밖이면 가장자리에 방향 화살표. 거리도 함께 적는다
+    const me=View.pos||[0,10], far=Math.round(Math.hypot(t[0]-me[0],t[1]-me[1])), S=full?1:1.7, x0=X(t[0]), y0=Y(t[1]), q=w/2-30*S, d=Math.max(Math.abs(x0-w/2),Math.abs(y0-w/2)), out=d>q, x=out?w/2+(x0-w/2)*q/d:x0, y=out?w/2+(y0-w/2)*q/d:y0;
+    if(full){ const R=View.auto&&View.auto.P, L=R?[me,...R.slice(View.auto.i)]:[me,t]; g.beginPath(); L.forEach((a,i)=>i?g.lineTo(X(a[0]),Y(a[1])):g.moveTo(X(a[0]),Y(a[1]))); g.setLineDash([14,12]); g.lineWidth=7; g.strokeStyle='#fff8e4'; g.stroke(); g.lineWidth=3; g.strokeStyle='#c8502a'; g.stroke(); g.setLineDash([]); }
+    g.lineJoin='round'; g.strokeStyle='#2b2a35';
+    if(out){ g.save(); g.translate(x,y); g.rotate(Math.atan2(y0-w/2,x0-w/2)); g.beginPath(); g.moveTo(22*S,0); g.lineTo(-12*S,-16*S); g.lineTo(-4*S,0); g.lineTo(-12*S,16*S); g.closePath(); g.fillStyle='#e8452f'; g.lineWidth=3*S; g.fill(); g.stroke(); g.restore(); }
+    else { const r=performance.now()/1000%1; g.beginPath(); g.arc(x,y,(8+r*24)*S,0,7); g.strokeStyle=`rgba(232,69,47,${1-r})`; g.lineWidth=5*S; g.stroke(); g.strokeStyle='#2b2a35'; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-36*S); g.lineWidth=5*S; g.stroke(); g.beginPath(); g.moveTo(x,y-36*S); g.lineTo(x+26*S,y-26*S); g.lineTo(x,y-16*S); g.closePath(); g.fillStyle='#e8452f'; g.lineWidth=3*S; g.fill(); g.stroke(); }
+    const tx=out?x-(x0-w/2)/d*34*S:x, ty=out?y-(y0-w/2)/d*34*S+10*S:y+30*S, lab=(full&&!out&&t[2]?t[2]+' ':'')+far+'m'; g.font=`700 ${full?26:42}px "IBM Plex Sans KR",sans-serif`; g.textAlign='center'; g.lineWidth=full?6:9; g.strokeStyle='#fff8e4'; g.strokeText(lab,tx,ty); g.fillStyle='#2b2a35'; g.fillText(lab,tx,ty); }
   const p=View.pos||[0,10]; g.save(); g.translate(X(p[0]),Y(p[1])); g.rotate(Math.PI-View.heading); g.beginPath(); g.moveTo(0,-15); g.lineTo(10,11); g.lineTo(0,5); g.lineTo(-10,11); g.closePath(); g.fillStyle='#a8323a'; g.strokeStyle='#fff'; g.lineWidth=3; g.fill(); g.stroke(); g.restore(); }
-const mapOpen=()=>$('map').style.display==='grid', bigMap=()=>{ const c=$('map').querySelector('canvas'); paintMap(c,World.X0+SPAN/2,World.Z0+SPAN/2,SPAN,true);
-  put(c.nextElementSibling,['home',...Object.keys(F.SITE).filter(k=>G.site[k])].map(k=>{ const [x,z]=k==='home'?[0,4]:World.SITES[k]; return `<button data-a="travel" data-v="${k}" style="left:${(x-World.X0)/SPAN*100}%;top:${(z-World.Z0)/SPAN*100+2.6}%">${k==='home'?'우리 농장':F.SITE[k].name}</button>`; }).join('')); };
-$('map').querySelector('canvas').onclick=e=>{ const r=e.target.getBoundingClientRect(),x=World.X0+(e.clientX-r.x)/r.width*SPAN,z=World.Z0+(e.clientY-r.y)/r.height*SPAN; if(View.auto&&way&&Math.hypot(way[0]-x,way[1]-z)<14){ way=null; View.halt(); toast('자동 이동을 멈췄어요'); return bigMap(); }
+// 큰 지도는 키우고 줄이고 끌어서 볼 수 있다. mz가 없으면 섬 전체
+const mapOpen=()=>$('map').style.display==='grid', mapView=()=>mz||{cx:World.X0+SPAN/2,cz:World.Z0+SPAN/2,span:SPAN}, mapSet=(cx,cz,span)=>{ span=Math.max(130,Math.min(SPAN,span)); const h=span/2, cl=(v,a)=>Math.max(a+h,Math.min(a+SPAN-h,v)); mz=span>=SPAN?null:{cx:cl(cx,World.X0),cz:cl(cz,World.Z0),span}; bigMap(); },
+  bigMap=()=>{ const c=$('map').querySelector('canvas'), v=mapView(), e=c.nextElementSibling; paintMap(c,v.cx,v.cz,v.span,true);
+  const html=['home',...Object.keys(F.SITE).filter(k=>G.site[k])].map(k=>{ const [x,z]=k==='home'?[0,4]:World.SITES[k], l=((x-v.cx)/v.span+.5)*100, t=((z-v.cz)/v.span+.5)*100; return l<2||l>98||t<0||t>95?'':`<button data-a="travel" data-v="${k}" style="left:${l}%;top:${t+2.6}%">${k==='home'?'우리 농장':F.SITE[k].name}</button>`; }).join(''); if(e._h!==html){ e._h=html; e.innerHTML=html; } };
+{ const c=$('map').querySelector('canvas'), P=new Map(); let gap=0; c.moved=0;
+  const zoomAt=(f,px,py)=>{ const v=mapView(), r=c.getBoundingClientRect(), u=(px-r.x)/r.width-.5, w=(py-r.y)/r.height-.5, s=Math.max(130,Math.min(SPAN,v.span*f)); mapSet(v.cx+u*(v.span-s),v.cz+w*(v.span-s),s); };
+  c.addEventListener('wheel',e=>{ e.preventDefault(); zoomAt(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY); },{passive:false});
+  c.onpointerdown=e=>{ c.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1) c.moved=0; gap=0; };
+  c.onpointermove=e=>{ const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p[0],dy=e.clientY-p[1],v=mapView(),r=c.getBoundingClientRect(); P.set(e.pointerId,[e.clientX,e.clientY]); c.moved+=Math.abs(dx)+Math.abs(dy);
+    if(P.size===2){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(gap) zoomAt(gap/d,(a[0]+b[0])/2,(a[1]+b[1])/2); gap=d; c.moved=99; } else if(c.moved>8&&mz) mapSet(v.cx-dx/r.width*v.span,v.cz-dy/r.height*v.span,v.span); };
+  c.onpointerup=c.onpointercancel=e=>{ P.delete(e.pointerId); gap=0; }; }
+$('map').querySelector('canvas').onclick=e=>{ if(e.target.moved>8) return; const r=e.target.getBoundingClientRect(),v=mapView(),x=v.cx+((e.clientX-r.x)/r.width-.5)*v.span,z=v.cz+((e.clientY-r.y)/r.height-.5)*v.span; // 끌거나 키우던 손가락은 출발로 치지 않는다
+  if(View.auto&&way&&Math.hypot(way[0]-x,way[1]-z)<14){ way=null; View.halt(); toast('자동 이동을 멈췄어요'); return bigMap(); }
   way=[x,z,'표시한 곳']; if(cast) endCast(); setMode(null); if(!View.walking) look(true); View.travel(x,z); $('map').style.display='none'; toast('찍은 곳으로 걸어갑니다. 직접 움직이면 멈춰요'); draw(); };
 let placeT; function banner(a,b=''){ const p=$('place'); p.innerHTML=a+(b?`<small>${b}</small>`:''); p.classList.add('on'); clearTimeout(placeT); placeT=setTimeout(()=>p.classList.remove('on'),3400); }
 // ---- 낚시: 기다렸다가 물면 채고, 누르고 떼며 물고기를 초록 칸 안에 붙잡는다 ----
@@ -253,14 +290,19 @@ function draw(){
   const m=F.maxEn(G); $('ent').textContent=`기력 ${Math.floor(G.en)}/${m}`; $('enb').style.width=G.en/m*100+'%';
   put($('res'),Object.keys(F.RES).filter(k=>G.res[k]!==undefined).map(k=>`<div>${ic(k)}${F.RES[k][0]}<b>${Math.floor(G.res[k])}</b></div>`).join(''));
   put($('tabs'),Object.keys(TABS).map(k=>`<button role="tab" data-a="tab" data-v="${k}" id="tab-${k}" aria-selected="${!fold&&tab===k}">${TABS[k][0]}</button>`).join(''));
-  const nx=next(); $('todo').textContent=nx; if(fold) put($('hint'),nx); else put($('body'),TABS[tab][1]());
+  const nx=next(); tgt=mode?null:H.tile!==undefined?{tile:H.tile}:H.res?seekRes(H.res):null; View.want(tgt&&(tgt.o||tgt.tile!==undefined)?[tgt]:[]); thumbNow=tgt&&tgt.key?View.thumb(tgt.key):'';
+  const nt=tgt&&(tgt.o||tgt.far)?nx.replace(/ 얻는 곳: [^.]*\./,'')+' 누르면 데려다줘요.':nx;
+  { const td=$('todo'); td.textContent=nt; td.classList.toggle('pic',!!thumbNow); td.style.backgroundImage=thumbNow?`url(${thumbNow})`:''; } if(fold) put($('hint'),(thumbNow?`<img class="th" src="${thumbNow}" alt="">`:'')+nt); else put($('body'),TABS[tab][1]());
   { const p=View.pos||[0,10],m=$('mini'); paintMap(m.firstChild,p[0],p[1],170,false); m.lastChild.textContent=View.cave?'동굴':World.REGIONS[View.region][0]; if(mapOpen()) bigMap(); }
   { const e=G.evt,E=e&&F.EVENT[e.id],key=e?e.id+'/'+e.until:'',v=$('evt'),bar=e&&`<div class="meter"><i style="width:${Math.max(0,Math.round((e.until-G.t)/E.sec*50)*2)}%"></i></div>`; if(key!==evKey){ evKey=key; evMin=false; } // 새로 찾아온 일은 펼쳐서 보여 주고, 접어 두면 남은 시간만 작게 남는다
     v.style.display=e&&!cast?'block':'none'; v.classList.toggle('min',evMin); if(e) put(v,evMin?`<button data-a="evmin" data-v="x" id="evmin-x" aria-label="${E.t}, 다시 펼치기"><b>${E.t}</b>${bar}</button>`:`<button class="x" data-a="evmin" data-v="x" id="evmin-x" aria-label="접어 두기">✕</button><h2>${E.t}</h2><p>${E.m}</p>${bar}`+(E.trade?e.offers.map((o,i)=>act('choose',i,`${F.RES[o[0]][0]} ${o[1]}개 주고 ${F.RES[o[2]][0]} ${o[3]}개 받기`,F.has(G,o[0])<o[1],'')).join(''):E.opt?E.opt.map((o,i)=>act('choose',i,o[0]+(o[1].res?`, ${F.RES[o[1].res][0]} ${o[1].n}개`:''),o[1].en?G.en<o[1].en:F.has(G,o[1].res)<o[1].n,'')).join(''):'')); }
   const plots=View.near5()&&G.tiles.some(t=>t&&t.b==='plot');
   put($('tools'),mode?`<button aria-pressed="true">${mode==='raze'?'허물 것을 누르세요':F.BUILD[mode].name+' 지을 땅을 누르세요'}</button>${mode==='raze'?'':act('auto','x','알아서 놓기',0)}${act('cancel','x','그만',0,'')}`:
-   (()=>{ $('tools').classList.toggle('open',etc&&!mode); const farm=(plots?Object.keys(F.CROPS).filter(c=>F.CROPS[c].era<=G.era&&knows(c)).map(c=>`<button data-a="crop" data-v="${c}" id="crop-${c}" aria-pressed="${G.crop===c}">${ic(c)}${F.CROPS[c].name}</button>`).join('')+act('all','plant','모두 심기',0,'')+act('all','harvest','모두 거두기',0,''):''), rest=act('view','x',View.walking?'내려다보기':'걷기',0,'')+act('sound','x',VOLN[volI],0,'')+act('raze','x','허물기',0,'')+[0,1,2,4].map(v=>`<button data-a="speed" data-v="${v}" id="speed-${v}" aria-pressed="${speed===v}">${v?v+'배속':'멈춤'}</button>`).join(''), small=phone(); row=!!farm; return small?(etc?rest:farm):farm+rest; })());
-  { const m=$('more'); m.textContent=etc?'닫기':'메뉴'; m.setAttribute('aria-pressed',etc); document.body.classList.toggle('bar',phone()&&!!(mode||row||etc&&innerWidth>760)); } // 세로 화면의 메뉴는 위에서 펼쳐지므로 줄을 차지하지 않는다
+   (()=>{ $('tools').classList.toggle('open',etc&&!mode); const farm=(View.walking?'':act('turn',-1,'↺ 돌리기',0,'')+act('turn',1,'돌리기 ↻',0,''))+(plots?Object.keys(F.CROPS).filter(c=>F.CROPS[c].era<=G.era&&knows(c)).map(c=>`<button data-a="crop" data-v="${c}" id="crop-${c}" aria-pressed="${G.crop===c}">${ic(c)}${F.CROPS[c].name}</button>`).join('')+(()=>{ const P=G.tiles.filter(t=>t&&t.b==='plot'), e=P.filter(t=>!t.crop).length, r=P.filter(t=>t.crop&&t.g>=1).length; return act('all','plant','모두 심기 '+e,0,'')+act('all','harvest','모두 거두기 '+r,0,r?'go':'')+`<span class="grow">자라는 중 ${P.length-e-r}</span>`; })():''), rest=act('view','x',View.walking?'내려다보기':'걷기',0,'')+act('sound','x',VOLN[volI],0,'')+act('raze','x','허물기',0,'')+[0,1,2,4].map(v=>`<button data-a="speed" data-v="${v}" id="speed-${v}" aria-pressed="${speed===v}">${v?v+'배속':'멈춤'}</button>`).join(''), small=phone(); row=!!farm; return small?(etc?rest:farm):farm+rest; })());
+  { const m=$('more'); m.textContent=etc?'닫기':'메뉴'; m.setAttribute('aria-pressed',etc); document.body.classList.toggle('bar',phone()&&!!(mode||row||etc&&innerWidth>760)); }
+  { const v=$('seeds'), t=seedTile!==null&&G.tiles[seedTile]; if(!t||t.b!=='plot'||t.crop||cast||mode) seedTile=null; v.style.display=seedTile===null?'none':'block'; // 빈 밭을 누르면 심을 것을 그 자리에서 고른다
+    if(seedTile!==null){ const sn=F.season(G); put(v,`<button class="x" data-a="seedx" data-v="x" id="seedx-x" aria-label="닫기">✕</button><h3>무엇을 심을까요? <small>가진 씨앗 ${Math.floor(F.has(G,'seed'))}개</small></h3>`+cropsNow().map(c=>{ const C=F.CROPS[c], cost=C.wild?{[c]:1}:{seed:1,...C.cost}; return `<button data-a="sow" data-v="${c}" id="sow-${c}" aria-disabled="${F.lack(G,cost).length>0}">${ic(c)}<b>${C.name}</b><small>${costHtml(cost)}${C.seasons.includes(sn)?'':' · 이 계절엔 자라지 않아요'}</small></button>`; }).join('')+(F.has(G,'seed')<1?'<p>씨앗은 풀을 뜯으면 나와요.</p>':'')); } }
+  { const e=H.tab&&(fold||tab!==H.tab)?$('tab-'+H.tab):H.btn?$(H.btn):null; if(e!==pulsed||(e&&!e.classList.contains('pulse'))){ if(pulsed) pulsed.classList.remove('pulse'); if(e) e.classList.add('pulse'); pulsed=e; } } // 지금 눌러야 할 단추를 짚어 준다 // 세로 화면의 메뉴는 위에서 펼쳐지므로 줄을 차지하지 않는다
 }
 function toast(msg,kind=''){ const d=document.createElement('div'); d.className=kind; d.textContent=msg; const t=$('toast'); if([...t.children].some(c=>c.textContent===msg)) return; d.onclick=()=>d.remove(); t.append(d); while(t.children.length>3) t.firstChild.remove(); setTimeout(()=>d.remove(),kind==='sign'?11000:kind==='bad'||kind==='season'?4200:2400); }
 function pop(text,x,y){ const d=document.createElement('div'); d.className='pop'; d.textContent=text; d.style.left=x+'px'; d.style.top=y+'px'; document.body.append(d); setTimeout(()=>d.remove(),1100); }
@@ -311,6 +353,7 @@ function tapTile(i){ const t=G.tiles[i];
   if(mode){ if(did(F.build(G,i,mode),mode==='plot'?'dig':'build')&&F.buildLock(G,mode)) setMode(null); return; }
   if(!t){ if(F.open(G).includes(i)){ tab='build'; toast('건설 탭에서 지을 것을 고르세요'); } return; }
   if(t.b!=='plot') return toast(F.BUILD[t.b].name+'. '+F.BUILD[t.b].tip);
+  if(!t.crop&&cropsNow().length>1){ seedTile=i; return; }
   t.crop?tell(F.harvest(G,i)):did(F.plant(G,i),'plant');
 }
 const A={
@@ -318,9 +361,14 @@ const A={
   job:v=>{ const o=View.pickFor(v); if(o) View.struck({o}); tell(F.gather(G,v)); },
   tool:v=>did(F.makeTool(G,v),'craft'), craft:v=>did(F.craft(G,v),'craft'), build:v=>{ if(tell(F.buildLock(G,v))) setMode(v); },
   more:v=>tell(F.assign(G,v,1)), less:v=>F.assign(G,v,-1), advance:()=>tell(F.advance(G)), crop:v=>G.crop=v, speed:v=>speed=+v,
-  view:()=>{ look(!View.walking); back=false; }, use:()=>{ if(near){ tapped=true; try{ doHit(near); }finally{ tapped=false; } } },
+  view:()=>{ look(!View.walking); back=false; }, turn:v=>View.turn(v*Math.PI/4), use:()=>{ if(near){ tapped=true; try{ doHit(near); }finally{ tapped=false; } } },
   map:()=>{ $('map').style.display=mapOpen()?'none':'grid'; }, travel:v=>{ const [x,z]=v==='home'?[1.2,11.5]:World.SITES[v]; setMode(null); if(!View.walking) look(true); if(cast) endCast(); View.teleport(x,v==='home'?z:z+4); $('map').style.display='none'; banner(v==='home'?'우리 농장':F.SITE[v].name); },
-  evmin:()=>{ evMin=!evMin; },
+  evmin:()=>{ evMin=!evMin; }, seedx:()=>{ seedTile=null; }, sow:v=>{ const i=seedTile; seedTile=null; if(i!==null){ G.crop=v; did(F.plant(G,i,v),'plant'); } },
+  todo:()=>{ const t=tgt, p=t&&t.o&&t.o.position; // 할 일을 누르면 그것이 있는 곳으로 데려다준다
+    if(t&&(t.o||t.tile!==undefined)){ if(!View.walking) look(true); if(p&&dist(p.x,p.z)>30){ way=[p.x,p.z,'찾는 것']; View.travel(p.x,p.z); } else View.go(t,()=>{ tapped=true; doHit(t); tapped=false; View.sync(); flush(); draw(); }); toast('표시된 곳으로 걸어가요. 직접 움직이면 멈춰요'); }
+    else if(t&&t.far){ way=t.far; if(!View.walking) look(true); View.travel(t.far[0],t.far[1]); toast('빛기둥이 선 곳으로 걸어가요. 직접 움직이면 멈춰요'); }
+    else { const v=H.tab||'goal'; if(fold||tab!==v) A.tab(v); } },
+  mapz:v=>{ if(v==='me'){ const p=View.pos||[0,10]; mapSet(p[0],p[1],Math.min(mapView().span,320)); } else if(v==='all'){ mz=null; } else { const q=mapView(); mapSet(q.cx,q.cz,q.span*(v==='in'?.7:1.43)); } },
   give:v=>tell(F.finish(G,+v)), aim:v=>{ G.aim=G.aim===+v?undefined:+v; way=null; }, way:v=>{ way=[...World.SITES[v],F.SITE[v].name]; toast('빛기둥이 선 곳으로 가세요'); }, raise:v=>tell(F.raise(G,v)), learn:v=>tell(F.learn(G,v)), choose:v=>tell(F.choose(G,+v)),
   sound:()=>{ volI=(volI+1)%3; Sfx.vol=VOL[volI]; try{ localStorage.setItem('farm-game-sound',volI); }catch{} },
   raze:()=>{ etc=false; setMode('raze'); }, cancel:()=>setMode(null), etc:()=>{ etc=!etc; },
@@ -334,10 +382,10 @@ addEventListener('pointerdown',e=>{ if(cast&&(e.target===$('c')||$('fish').conta
 for(const n of ['pointerup','pointercancel','blur']) addEventListener(n,()=>{ if(cast) pull(false); setTimeout(()=>down=false); },true);
 let fastT=0; // 조이스틱을 누른 채 다른 손가락으로 누르면 click이 오지 않는다. 점프와 행동 단추는 손가락이 닿는 순간에 바로 한다
 for(const id of ['jump','prompt']) $(id).addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse') return; fastT=performance.now(); $(id).dispatchEvent(new MouseEvent('click',{bubbles:true,detail:2})); });
-addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||!A[b.dataset.a]) return; if(e.isTrusted&&(b.id==='jump'||b.id==='prompt')&&performance.now()-fastT<700) return; if(!e.detail){ const r=b.getBoundingClientRect(); px=r.x; py=r.y; } down=false; if(['tab','map','crop','speed','view','more','less','aim','way','pway','ride','code','cancel','raze','sound','build','travel','etc','evmin'].includes(b.dataset.a)) hear('click'); A[b.dataset.a](b.dataset.v); View.sync(); flush(); draw(); });
+addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(!b||!A[b.dataset.a]) return; if(e.isTrusted&&(b.id==='jump'||b.id==='prompt')&&performance.now()-fastT<700) return; if(!e.detail){ const r=b.getBoundingClientRect(); px=r.x; py=r.y; } down=false; if(['tab','map','crop','speed','view','more','less','aim','way','pway','ride','code','cancel','raze','sound','build','travel','etc','evmin','todo','sow','seedx','mapz','turn'].includes(b.dataset.a)) hear('click'); A[b.dataset.a](b.dataset.v); View.sync(); flush(); draw(); });
 addEventListener('keydown',e=>{ if(e.target.matches?.('textarea,input')) return; if(cast&&(e.code==='Space'||e.code==='KeyE'||e.code==='KeyF')){ e.preventDefault(); if(!e.repeat) pull(true); return; }
   if(e.code==='KeyM'){ A.map(); draw(); return; }
-  if(e.key==='Escape'){ if(cast) endCast(); $('code').style.display='none'; $('map').style.display='none'; setMode(null); $('big').style.display='none'; draw(); }
+  if(e.key==='Escape'){ if(cast) endCast(); seedTile=null; $('code').style.display='none'; $('map').style.display='none'; setMode(null); $('big').style.display='none'; draw(); }
   if($('big').style.display==='grid') return; if(View.walking&&!e.target.closest?.('#body')){ if(MOVE[e.code]){ held.add(e.code); steer(); e.preventDefault(); return; } if(e.code==='ShiftLeft'){ View.keys.run=true; return; } if(e.code==='Space'&&!e.target.closest?.('button:focus-visible')&&!mapOpen()){ e.preventDefault(); e.target.closest?.('button')?.blur(); A.jump(); return; } if(e.code==='KeyE'){ e.preventDefault(); if(!e.repeat){ A.use(); View.sync(); flush(); draw(); } return; } }
   if(e.code==='KeyF'){ const w=water(); if(w) startCast(w); return; }
   if(e.code==='KeyV'){ A.view(); draw(); return; }
@@ -355,7 +403,8 @@ function label(h){ if(h.water) return '낚시하기';
   if(h.job){ const j=F.JOBS[h.job]; return j.name+(j.tool&&!G.tools[j.tool]?`, ${F.TOOLS[j.tool].name} 필요`:`, 기력 ${j.en}`); }
   const t=G.tiles[h.tile]; if(!F.open(G).includes(h.tile)) return '다음 시대에 넓힐 수 있는 땅'; if(!t) return mode&&mode!=='raze'?F.BUILD[mode].name+' 짓기':'빈 땅';
   if(t.b!=='plot') return F.BUILD[t.b].name; const soil=`땅의 힘 ${Math.round(t.soil)}`;
-  return !t.crop?`빈 밭, ${soil}`:t.g>=1?`${F.CROPS[t.crop].name} 거두기`:`${F.CROPS[t.crop].name} ${Math.floor(t.g*100)}%, ${soil}${F.grows(G,h.tile)?'':', 이 계절엔 자라지 않음'}`; }
+  return !t.crop?`빈 밭, ${soil}`:t.g>=1?`${F.CROPS[t.crop].name} 거두기`:`${F.CROPS[t.crop].name} 자라는 중 ${Math.floor(t.g*100)}%, ${F.grows(G,h.tile)?eta(h.tile):'이 계절엔 자라지 않아요'}, ${soil}`; }
+const eta=i=>{ const t=G.tiles[i], sec=(1-t.g)/(F.growth(G,i).grow*(.4+.6*t.soil/100)/F.CROPS[t.crop].sec); return sec<60?`약 ${Math.ceil(sec/5)*5}초 뒤 거둠`:`약 ${Math.ceil(sec/60)}분 뒤 거둠`; };
 function doHit(h){ if(h.water) return startCast(h.water); if(h.poi!==undefined) return;
   if(h.pet){ const l=F.petLock(G,h.pet); if(l&&F.tamed(G,h.pet)&&F.PET[h.pet].ride) return tell(F.mount(G,h.pet)); return did(F.befriend(G,h.pet),'eat'); }
   if(h.sign!==undefined) return F.readSign(G,h.sign);
