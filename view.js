@@ -365,54 +365,52 @@ function person(e,farmer,i=0,K){ const g=new T.Group(), b=g.userData.body=new T.
   g.userData.limbs=[...[-1,1].map(d=>{ const o=put(b,'mthigh'+PT,()=>thigh(PT||PANTS),d*.07,HIP,0); o.userData.low=put(o,'mshin'+PT,farmer?shin:()=>slacks(o1),0,-.3,0); return o; }),...[-1,1].map(d=>{ const o=put(b,'mupper'+c,()=>upper(c),d*.137,1.03,0); o.rotation.z=d*.15; o.userData.low=put(o,'mfore'+c+skin+d+farmer,()=>fore(c,skin,d,!farmer),0,-.19,0); return o; })]; return g; }
 // 걷기: 앞으로 내딛는 다리는 무릎이 굽고, 팔꿈치는 늘 조금 굽어 있다
 function swing(o,a,ph){ const u=o.userData; u.body.position.y=Math.abs(Math.cos(ph))*.03*a; u.limbs.forEach((l,i)=>{ const q=ph+(i===1||i===2?Math.PI:0),s=Math.sin(q); l.rotation.x=s*a*(i>1?.85:.8); l.userData.low.rotation.x=i>1?-.16-a*(.7-.35*s):.04+Math.max(0,-Math.cos(q))*a*1.5; }); }
-// ---- 모델 주인공: 뼈대 있는 몸과 옷(Quaternius, CC0)에 둥글게 빚은 머리를 올린다. 자료는 hero_data.js, 없으면 예전 주인공을 쓴다 ----
-const HD=typeof HERO_DATA!=='undefined'?HERO_DATA:null, heroGeo={}; let heroBuf, heroMap, heroActs;
+// ---- 모델 주인공: 모험가 몸(mint.gg, CC0)에 뼈대를 넣고 Quaternius(CC0) 동작을 입힌다. 자료는 hero_data.js, 없으면 예전 주인공을 쓴다 ----
+const HD=typeof HERO_DATA!=='undefined'?HERO_DATA:null, heroTex={}; let heroBuf, heroGeo, heroActs, heroImg, heroMask;
 const clay=(c,map)=>{ const m=new T.MeshLambertMaterial({color:c,map:map||null}); m.onBeforeCompile=mats.man.onBeforeCompile; return m; };
-const heroArr=(r,C=Float32Array)=>new C(heroBuf||(heroBuf=Uint8Array.from(atob(HD.bin),c=>c.charCodeAt(0)).buffer),r[0],r[1]);
-// 머리는 반지름 1로 빚는다 (앞이 +z): 둥근 얼굴, 점 눈, 굵은 눈썹, 웃는 입, 옆으로 넘긴 덩어리 머리카락
-function clayHead(skin,hair){ const g=new T.Group(), M={skin:clay(skin),hair:clay(hair),eye:clay('#2b1d17'),white:new T.MeshBasicMaterial({color:'#ffffff'}),nose:clay(C3(skin).multiply(new T.Color(1,.9,.86))),mouth:clay('#9a5a44')}, S=new T.SphereGeometry(1,28,20);
-  const put=(geo,m,x,y,z,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0)=>{ const o=new T.Mesh(geo,M[m]); o.position.set(x,y,z); o.scale.set(sx,sy,sz); o.rotation.set(rx,ry,rz); o.castShadow=m!=='white'; g.add(o); };
-  { const sk=S.clone(), a=sk.attributes.position.array; for(let i=0;i<a.length;i+=3){ const w=Math.max(0,1-((a[i+1]+.3)/.55)**2); a[i]*=1+.08*w; if(a[i+2]>0) a[i+2]*=1+.04*w; } put(sk,'skin',0,0,0,1,1,.96); } // 볼 쪽이 조금 통통하다
-  for(const d of [-1,1]){ put(S,'skin',d*.97,-.1,-.06,.14,.23,.2,0,d*.3,d*-.12); put(S,'eye',d*.36,-.02,.87,.1,.155,.07,0,d*.38,0); put(S,'white',d*.36+.035,.045,.93,.034);
-    put(new T.CapsuleGeometry(.068,.26,6,12),'hair',d*.37,.36,.85,1,1,.7,.1,d*.4,Math.PI/2-d*.2); } // 귀, 눈과 눈빛, 바깥쪽이 살짝 내려간 눈썹
-  put(S,'nose',0,-.2,.93,.1,.09,.1); put(new T.TorusGeometry(.3,.026,8,20,1.9),'mouth',0,-.13,.875,1,1,1.4,0,0,-Math.PI/2-.95);
-  put(new T.SphereGeometry(1,28,20,0,Math.PI*2,0,1.5),'hair',0,.05,-.08,1.08,1.08,1.1,-.62,0,0); // 뒤로 기운 뚜껑
-  for(const [x,y,z,sx,sy,sz,rz] of [[.08,.8,.5,.84,.3,.42,.14],[-.04,1.0,.16,.82,.3,.5,-.04],[0,1.04,-.28,.74,.28,.5,.02]]) put(S,'hair',x,y,z,sx,sy,sz,.3,0,rz); // 옆으로 빗어 넘긴 물결
-  put(S,'hair',.74,.64,.46,.18,.2,.22); put(S,'hair',-.76,.62,.4,.16,.22,.22);
-  for(const d of [-1,1]){ put(S,'hair',d*.96,.46,-.2,.1,.3,.36,0,0,d*-.1); put(S,'hair',d*.93,.14,.26,.1,.26,.18); put(S,'hair',d*.5,-.12,-.8,.4,.42,.3,0,d*.5,0); } // 옆머리와 뒷덜미
-  put(S,'hair',0,.5,-.78,.78,.5,.4,-.3); put(S,'hair',0,.02,-.93,.5,.42,.26); // 뒤통수의 덩어리
-  return g; }
-function heroClips(LEG){ if(heroActs) return heroActs; const out={}, nm=b=>HD.bones[b][0];
-  for(const c of HD.clips) out[c.name]=new T.AnimationClip(c.name,c.dur,c.tr.map(([b,k,t,v])=>k==='q'?new T.QuaternionKeyframeTrack(nm(b)+'.quaternion',heroArr(t),heroArr(v)):new T.VectorKeyframeTrack(nm(b)+'.position',heroArr(t),Float32Array.from(heroArr(v),x=>x*LEG)))); // 골반 높이는 짧아진 다리에 맞춘다
+const heroArr=(r,C=Float32Array)=>new C(heroBuf||(heroBuf=Uint8Array.from(atob(HD.bin),c=>c.charCodeAt(0)).buffer),r[0],r[1]), heroDec=(s,C)=>new C(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
+function heroClips(LEG){ if(heroActs) return heroActs; const out={}, nm=b=>HD.bones[b][0], has=new Set(HD.adv.names);
+  for(const c of HD.clips) out[c.name]=new T.AnimationClip(c.name,c.dur,c.tr.filter(([b,k])=>k==='q'?has.has(nm(b)):nm(b)==='pelvis').map(([b,k,t,v])=>k==='q'?new T.QuaternionKeyframeTrack(nm(b)+'.quaternion',heroArr(t),heroArr(v)):new T.VectorKeyframeTrack(nm(b)+'.position',heroArr(t),Float32Array.from(heroArr(v),x=>x*LEG)))); // 골반 높이는 짧은 다리에 맞춘다
   const arm=/^(clavicle|upperarm|lowerarm|hand)_/, mix=(n,legs,arms)=>out[n]=new T.AnimationClip(n,-1,[...out[legs].tracks.filter(t=>!arm.test(t.name)),...out[arms].tracks.filter(t=>arm.test(t.name))]);
   mix('Stand_Drive','Idle_Loop','Driving_Loop'); mix('Ride','Sitting_Idle_Loop','Driving_Loop'); return heroActs=out; } // 서서 모는 탈것, 동물 등에 앉기
-function hero(e){ const g=new T.Group(), b=g.userData.body=new T.Group(), rig=new T.Group(), skin=SKIN[0], LEG=.82, ARM=.92, BODY=.88, R=.2, B={}; g.add(b); b.add(rig);
-  const map=heroMap||(heroMap=Object.assign(new T.TextureLoader().load(HD.tex),{flipY:false,colorSpace:T.SRGBColorSpace}));
-  const bones=HD.bones.map(([n,p,t,r,s])=>{ const o=new T.Bone(); o.name=n; o.position.fromArray(t); o.quaternion.fromArray(r); o.scale.fromArray(s); return B[n]=o; }); HD.bones.forEach((q,i)=>(q[1]<0?rig:bones[q[1]]).add(bones[i]));
-  const skel=r=>{ const a=heroArr(r); return new T.Skeleton(bones,bones.map((_,i)=>new T.Matrix4().fromArray(a,i*16))); };
-  const part=(m,S,mat)=>{ const geo=heroGeo[m.name]||(heroGeo[m.name]=(()=>{ const q=new T.BufferGeometry(), set=(k,r,n,C)=>q.setAttribute(k,new T.BufferAttribute(heroArr(r,C),n)); set('position',m.pos,3); set('normal',m.nor,3); if(m.uv) set('uv',m.uv,2); set('skinIndex',m.ji,4,Uint8Array); set('skinWeight',m.jw,4); q.setIndex(new T.BufferAttribute(heroArr(m.idx,Uint16Array),1)); return q; })());
-    const o=new T.SkinnedMesh(geo,mat); o.bind(S,new T.Matrix4()); o.frustumCulled=false; o.castShadow=o.receiveShadow=true; rig.add(o); };
-  const want=C3(TUNIC[e]), tint={Body:[want.r/.27,want.g/.24,want.b/.14],Arms:[1.5,1.5,1.5],Feet:[1.5,1,.75]}, SC=skel(HD.clothIbm); // 옷감 본래 색으로 나눠 시대 옷 색을 입힌다
-  part(HD.body,skel(HD.body.ibm),clay(skin)); for(const m of HD.cloth){ const k=m.name.split('_').pop(), mat=k==='Legs'?clay(PANTS):clay('#ffffff',map); if(tint[k]) mat.color.setRGB(...tint[k]); part(m,SC,mat); }
-  for(const i in HD.pose) bones[i].quaternion.slerp(new T.Quaternion().fromArray(HD.pose[i]),.6); // 손가락은 살짝 쥔 채로 둔다
-  rig.updateMatrixWorld(true); const rest=B.Head.matrixWorld.clone().invert(), p0=B.pelvis.getWorldPosition(new T.Vector3()).y;
-  B.spine_01.scale.setScalar(BODY); for(const k of ['l','r']){ B['thigh_'+k].scale.setScalar(LEG); B['foot_'+k].scale.setScalar(.92/LEG); B['upperarm_'+k].scale.setScalar(ARM); B['hand_'+k].scale.setScalar(1/ARM/BODY**.5); } // 몸통과 팔다리를 줄여 아이 비율로
-  rig.updateMatrixWorld(true); const c=new T.Vector3(0,1.5,-.035).applyMatrix4(rest).applyMatrix4(B.Head.matrixWorld), head=clayHead(skin,'#6f4c3a'); c.y+=R*1.02; c.z+=R*.1; // 목 위에 머리를 올린다
-  new T.Matrix4().compose(c,new T.Quaternion(),new T.Vector3(R,R,R)).premultiply(B.Head.matrixWorld.clone().invert()).decompose(head.position,head.quaternion,head.scale); B.Head.add(head); rig.scale.setScalar(1.27/.75/(c.y-p0*(1-LEG)+R*1.3));
+// 시대마다 윗옷 색을 바꾼 그림. 첫 시대는 본래 가죽옷 그대로. 윗옷 세모를 그림 자리에 칠해 가릴 곳을 정하고, 그 안의 가죽빛만 밝기를 살려 새 색으로 바꾼다
+function heroSkin(e){ if(heroTex[e]) return heroTex[e]; const D=HD.adv, N=1024, cv=document.createElement('canvas'); cv.width=cv.height=N; const t=heroTex[e]=Object.assign(new T.CanvasTexture(cv),{flipY:false,colorSpace:T.SRGBColorSpace,anisotropy:4}), x=cv.getContext('2d',{willReadFrequently:true});
+  const paint=()=>{ x.drawImage(heroImg,0,0,N,N); const im=x.getImageData(0,0,N,N), p=im.data;
+    if(!heroMask){ const m=document.createElement('canvas'); m.width=m.height=N; const y=m.getContext('2d',{willReadFrequently:true}), uv=heroDec(D.uv,Uint16Array), reg=heroDec(D.reg,Uint8Array), ix=heroDec(D.idx,Uint16Array), k=N/65535; y.lineWidth=3; y.lineJoin='round';
+      for(const [bit,c] of [[1,'#f00'],[4,'#00f']]){ y.fillStyle=y.strokeStyle=c; y.beginPath(); for(let i=0;i<ix.length;i+=3){ const a=ix[i],b=ix[i+1],q=ix[i+2]; if(!(reg[a]&reg[b]&reg[q]&bit)) continue; y.moveTo(uv[a*2]*k,uv[a*2+1]*k); y.lineTo(uv[b*2]*k,uv[b*2+1]*k); y.lineTo(uv[q*2]*k,uv[q*2+1]*k); y.closePath(); } y.fill(); y.stroke(); }
+      heroMask=y.getImageData(0,0,N,N).data; }
+    const w=e?C3(TUNIC[e]).convertLinearToSRGB():null;
+    for(let i=0;i<p.length;i+=4){ const r=p[i],g=p[i+1],b=p[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      if(heroMask[i+2]>99&&mx-mn<mx*.28){ const v=(r+g+b)/3/150; p[i]=Math.min(255,196*v); p[i+1]=Math.min(255,150*v); p[i+2]=Math.min(255,104*v); } // 침낭말이 끝의 잿빛 원판은 천 빛깔로
+      else if(w&&heroMask[i]>99&&g<r*.66&&b<=g&&mx-mn>mx*.3){ const v=(r*.5+g*.4+b*.1)/112; p[i]=Math.min(255,w.r*255*v); p[i+1]=Math.min(255,w.g*255*v); p[i+2]=Math.min(255,w.b*255*v); } }
+    x.putImageData(im,0,0); t.needsUpdate=true; };
+  if(!heroImg){ heroImg=new Image(); heroImg.src=D.tex; } if(heroImg.complete&&heroImg.naturalWidth) paint(); else heroImg.addEventListener('load',paint); return t; }
+function hero(e){ const g=new T.Group(), b=g.userData.body=new T.Group(), rig=new T.Group(), D=HD.adv, B={}; g.add(b); b.add(rig);
+  const par=HD.bones.map(q=>q[1]), N=HD.bones.map(q=>q[0]), qw=[], pw=[], bq=[], bp=[], bones=[], at=k=>new T.Vector3().fromArray(D.P[k]), end=Object.fromEntries(D.E);
+  HD.bones.forEach(([n,p,t,r],i)=>{ const q=new T.Quaternion().fromArray(r), v=new T.Vector3().fromArray(t); if(p>=0){ v.applyQuaternion(qw[p]).add(pw[p]); q.premultiply(qw[p]); } qw.push(q); pw.push(v); }); // 동작을 만든 뼈대의 쉬는 자세
+  const LEG=D.P.pelvis[1]/pw[1].y;
+  N.forEach((n,i)=>{ if(n!=='root'&&!D.P[n]){ bones.push(null); bq.push(null); bp.push(null); return; } const q=qw[i].clone(); bp.push(n==='root'?new T.Vector3():at(n)); // 관절은 새 몸의 자리에, 뼈의 방향은 옛 뼈대대로 두어 동작이 그대로 먹게 한다
+    if(/^(upperarm|lowerarm|hand|thigh|calf)_/.test(n)) q.premultiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0).applyQuaternion(qw[i]),at(end[n]).sub(at(n)).normalize())); // 팔다리는 새 몸이 뻗은 쪽으로 맞춘다
+    bq.push(q); const o=new T.Bone(); o.name=n; B[n]=o; bones.push(o); const p=par[i];
+    if(p<0){ o.quaternion.copy(q); rig.add(o); } else { const iq=bq[p].clone().invert(); o.position.copy(bp[i]).sub(bp[p]).applyQuaternion(iq); o.quaternion.copy(iq).multiply(q); bones[p].add(o); } });
+  rig.updateMatrixWorld(true);
+  if(!heroGeo){ const q=heroGeo=new T.BufferGeometry(), set=(k,v,n,nm)=>q.setAttribute(k,new T.BufferAttribute(v,n,!!nm)); set('position',Float32Array.from(heroDec(D.pos,Int16Array),v=>v*D.S/32767),3); set('normal',heroDec(D.nor,Int8Array),3,1); set('uv',heroDec(D.uv,Uint16Array),2,1); set('skinIndex',heroDec(D.ji,Uint8Array),4); set('skinWeight',heroDec(D.jw,Uint8Array),4,1); q.setIndex(new T.BufferAttribute(heroDec(D.idx,Uint16Array),1)); }
+  const o=new T.SkinnedMesh(heroGeo,clay('#ffffff',heroSkin(e))); o.bind(new T.Skeleton(D.names.map(n=>B[n])),new T.Matrix4()); o.frustumCulled=false; o.castShadow=o.receiveShadow=true; rig.add(o); rig.scale.setScalar(1.69/1.85);
   const CL=heroClips(LEG), mx=new T.AnimationMixer(rig), A={}; for(const k in CL){ A[k]=mx.clipAction(CL[k]); A[k].play(); A[k].setEffectiveWeight(0); }
-  let cur='Idle_Loop', use='Interact', still=1, wide=0, act=0, last=0; A[cur].setEffectiveWeight(1); const F=new T.Vector3(), Q=new T.Quaternion(), Qi=new T.Quaternion(), Rq=new T.Quaternion(), Qw=new T.Quaternion(), V=new T.Vector3();
+  let cur='Idle_Loop', use='Interact', still=1, wide=0, run=0, act=0, last=0; A[cur].setEffectiveWeight(1); const F=new T.Vector3(), Q=new T.Quaternion(), Qi=new T.Quaternion(), Rq=new T.Quaternion(), Qw=new T.Quaternion(), V=new T.Vector3();
   const lean=(o,a)=>{ o.parent.getWorldQuaternion(Q); o.quaternion.premultiply(Rq.setFromAxisAngle(F,a).premultiply(Qi.copy(Q).invert()).multiply(Q)); }; // 세상 기준으로 뼈를 더 돌린다
   // v 걷는 빠르기, mode 'drive' 'stand' 'ride' 'sit' 'air' 또는 '', hit 막 손을 쓴 남은 시간, chop 도끼질인지. 골반 높이를 돌려준다 (앉을 자리에 엉덩이를 맞추는 데 쓴다)
   g.userData.pose=(dt,v,mode,hit,chop)=>{ if(hit>last){ act=.8; use=chop?'TreeChopping_Loop':'Interact'; if(cur===use) A[use].time=0; } last=hit; act-=dt;
     const to=mode==='drive'?'Driving_Loop':mode==='stand'?'Stand_Drive':mode==='ride'?'Ride':mode==='sit'?'Sitting_Idle_Loop':mode==='air'?'Jump_Loop':v<.3?(act>0?use:'Idle_Loop'):v<2.2?'Walk_Loop':v<4.3?'Jog_Fwd_Loop':'Sprint_Loop';
     if(to!==cur){ A[to].reset().setEffectiveWeight(1).crossFadeFrom(A[cur],.18,false); A[to].play(); cur=to; }
     A[cur].timeScale=cur==='Walk_Loop'?Math.max(.7,v/1.5):cur==='Jog_Fwd_Loop'?v/2.8:cur==='Sprint_Loop'?v/4.6:cur==='Interact'?2.4:cur==='TreeChopping_Loop'?1.2:1; mx.update(dt);
-    const k=Math.min(1,dt*6); still+=((cur==='Idle_Loop'||cur===use||cur==='Stand_Drive'?1:0)-still)*k; wide+=((cur==='Ride'?1:0)-wide)*k;
+    const k=Math.min(1,dt*6); still+=((cur==='Idle_Loop'||cur===use||cur==='Stand_Drive'?1:0)-still)*k; wide+=((cur==='Ride'?1:0)-wide)*k; run+=((cur==='Sprint_Loop'?1:cur==='Jog_Fwd_Loop'?.5:0)-run)*k;
     rig.updateMatrixWorld(true); V.setFromMatrixPosition(B.pelvis.matrixWorld); b.worldToLocal(V); rig.getWorldQuaternion(Qw); F.set(0,0,1).applyQuaternion(Qw);
     for(const [n,d] of [['l',-1],['r',1]]){ lean(B['thigh_'+n],d*.14*still); lean(B['foot_'+n],-d*.14*still); } // 쉴 때 벌어진 다리를 모은다
     if(wide>.01){ F.set(0,1,0); lean(B.thigh_l,.5*wide); lean(B.thigh_r,-.5*wide); } // 동물 등에서는 무릎을 벌린다
-    F.set(1,0,0).applyQuaternion(Qw); lean(B.Head,-.3*(.5+.5*still)); return V.y; }; // 큰 머리가 앞으로 숙지 않게 든다
+    F.set(1,0,0).applyQuaternion(Qw); lean(B.Head,-.3*(.5+.5*still)-.4*run); return V.y; }; // 큰 머리가 앞으로 숙지 않게 든다. 달릴 때는 더 든다
   return g; }
+
 
 // ---- 채집하는 것들의 자리 ----
 const spots={ // [x,z] 목록
@@ -1045,7 +1043,7 @@ function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(
   const wet=afloat(); { const n=Math.floor(phase/Math.PI); if(n!==stepAt){ stepAt=n; if(!wet&&!air&&!steed&&!G.tools.hover&&W8.dark<.4) footprint(); } } const sit=wet&&!!G.tools.ship; p.y=lerp(p.y,wet?SEA+(sit?.06:.32)+Math.sin(tick*1.7)*.05:foot(p.x,p.z,p.y),air?1:Math.min(1,dt*14)); fly(dt); const rd=!wet&&Farm.owns(G,G.ride)&&!parked()?G.ride:null; if(rd!==steedKind){ if(steed) scene.remove(steed); steedKind=rd; steed=rd?steedOf(rd):null; if(steed) scene.add(steed); }
   if(steed){ const S=steed.userData.size*petSize(rd); steed.scale.setScalar(S); steed.position.set(p.x,p.y+air,p.z); steed.rotation.y=me.rotation.y-Math.PI/2; const car=steed.userData.car; if(car){ drive(steed,dt,m>.05?m:0); lift=car.lift+(car.float?.1+Math.sin(tick*2.2)*.035:0); } else { pose(steed,dt,m>.05?Math.min(2.2,m*.3):0); steed.userData.eat=false; lift=S*(rd==='camel'?1.16:1.0)-.2+Math.abs(Math.sin(steed.userData.ph||0))*.03; } } else lift=0;
   const u=me.userData,l=u.limbs,low=l&&l.map(o=>o.userData.low),car=steed&&steed.userData.car,up=car&&car.stand,seat=steed&&!up||sit;
-  if(u.pose){ const hip=u.pose(dt,m>.05&&!wet&&!G.tools.hover&&!steed?m:0,car?(up?'stand':'drive'):steed?'ride':sit?'sit':air?'air':'',armed,chop); u.body.position.set(0,(seat?.34-hip:0)+(lift+air)/.75,steed&&!car?.16:0); }
+  if(u.pose){ const hip=u.pose(dt,m>.05&&!wet&&!G.tools.hover&&!steed?m:0,car?(up?'stand':'drive'):steed?'ride':sit?'sit':air?'air':bob&&bob.visible?'stand':'',armed,chop); u.body.position.set(0,(seat?.34-hip:0)+(lift+air)/.75,steed&&!car?.16:0); }
   else { swing(me,m>.05&&!wet&&!G.tools.hover&&!steed&&!air?.72:.02,phase); l[0].rotation.z=l[1].rotation.z=0; u.skirt.scale.set(1,1,1);
   if(seat){ u.body.position.y=-.32; u.skirt.scale.y=.45; } // 앉으면 엉덩이가 자리에 닿게 내린다
   if(car){ l[2].rotation.x=l[3].rotation.x=-.85; low[2].rotation.x=low[3].rotation.x=-.5; if(!up){ l[0].rotation.x=l[1].rotation.x=-1.45; low[0].rotation.x=low[1].rotation.x=1.1; } } // 손잡이와 핸들을 잡는다
@@ -1132,7 +1130,7 @@ function sync(){
       if(K){ const u=o.userData, n=Farm.FOLK[ids[i]].name; u.tag=tag(n,'#2b2a35','#fff',34+n.length*32); u.tag.position.y=1.92; u.tag.scale.multiplyScalar(1/K.s); u.bang=tag('!','#f2b632','#2b2a35',56); u.bang.position.y=1.92+.44/K.s; u.bang.scale.multiplyScalar(1/K.s); o.add(u.tag,u.bang); }
       scene.add(o); people.push(o); } }
   if(ZOO.dog&&!dog!==!ids.length){ if(dog){ scene.remove(dog); dog=null; } else { dog=baked('dog'); dog.position.set(2.5,0,8.6); Object.assign(dog.userData,{to:[2.5,8.6],wait:1}); scene.add(dog); } } // 마을 개는 첫 이웃과 함께 온다
-  if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ scene.remove(old); me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,11.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); }
+  if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ scene.remove(old); if(heroTex[old.era]){ heroTex[old.era].dispose(); delete heroTex[old.era]; } me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,11.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); }
   if(yardEra!==G.era){ yardEra=G.era; dress(G.era); }
   if(markEra!==G.era){ if(landmark) scene.remove(landmark); markEra=G.era; landmark=model('mark'+G.era,MARK[G.era]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
   if(G.won&&!orbit){ orbit=model('orbit',ORBIT); orbit.position.set(-6,17,-75); orbit.rotation.y=.3; scene.add(orbit); }
