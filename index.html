@@ -4,7 +4,7 @@
 <meta name="claude:search" content="움막 한 채에서 시작해 밭을 일구고 일곱 시대를 거쳐 미래까지 발전하는 3D 오픈월드 농장 게임. 숲, 호수, 동굴, 화산, 설원, 섬을 걸어서 밝히고 거점을 세우며, 낚시와 사냥과 채집을 하고, 지역마다 다른 작물을 찾고 동물을 길들여 타고 시대마다 수레나 증기차 같은 탈것을 만든다. 지도를 찍으면 저절로 걸어간다. 휴대폰에서도 되고 진행은 계정에 저장된다. 낮과 밤, 날씨, 계절이 바뀐다. Open-world farming, exploration and civilization-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="움막에서 미래까지"><meta name="theme-color" content="#f5dca6">
-<link rel="manifest" href="manifest.webmanifest?v=2701012057"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2701012118"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#2b2a35;--soft:#6a6070;--paper:#fff5dc;--rose:#f5dca6;--line:#ead2a0;--leaf:#3d6b43;--sun:#f4b53f;--bad:#a8323a;--pw:372px}
@@ -139,9 +139,9 @@ html.low{--sb:4px}html.low body.fold #panel{background:var(--paper)}
 <div id="place" aria-live="polite"></div><div id="evt" role="region" aria-label="찾아온 일"></div><div id="seeds" role="dialog" aria-label="심을 씨앗 고르기"></div><div id="fish" role="status"></div>
 <div id="map" role="dialog" aria-modal="true" aria-label="섬 지도"><div><div class="top"><h2>섬 지도</h2><span></span><button data-a="mapz" data-v="in" aria-label="키우기">＋</button><button data-a="mapz" data-v="out" aria-label="줄이기">－</button><button data-a="mapz" data-v="me">내 위치</button><button data-a="mapz" data-v="all">전체</button><button data-a="map">닫기</button></div><div style="position:relative;overflow:hidden;border-radius:10px"><canvas width="1100" height="1100"></canvas><div class="spots"></div></div><p class="key"><span><i style="background:#a8323a"></i>나</span> <span><i style="background:#e8452f"></i>목적지</span> <span><i style="background:#ff8a1f"></i>찾아온 일</span> <span><i style="background:#3d6b43"></i>농장과 거점</span> <span><i style="background:#c8643c"></i>세울 곳</span> <span><i style="background:#f4b53f"></i>안 읽은 안내판</span> <span><i style="background:#8a5fb0"></i>옛사람의 자취</span> <span><i style="background:#ff6f91"></i>길들일 동물</span></p><p class="key">두 손가락이나 휠로 키우고, 끌어서 옮겨 보세요. 거점 이름을 누르면 그곳으로 가고, 다른 곳을 누르면 거기까지 걸어갑니다.</p></div></div>
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
-<div id="dot"></div><div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button class="go" id="codecopy">저장 코드 복사</button> <button id="codeclose">닫기</button></div></div>
+<div id="dot"></div><div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button class="go" id="codecopy">저장 코드 복사</button> <button id="codegp">컨트롤러 다시 찾기</button> <button id="codeclose">닫기</button></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button></div></div>
-<script src="three.global.js?v=2701012057"></script><script src="places.js?v=2701012057"></script><script src="world.js?v=2701012057"></script><script src="game.js?v=2701012057"></script><script src="hero_data.js?v=2701012057"></script><script src="animal_data.js?v=2701012057"></script><script src="model_data.js?v=2701012057"></script><script src="view.js?v=2701012057"></script><script src="sfx.js?v=2701012057"></script>
+<script src="three.global.js?v=2701012118"></script><script src="places.js?v=2701012118"></script><script src="world.js?v=2701012118"></script><script src="game.js?v=2701012118"></script><script src="hero_data.js?v=2701012118"></script><script src="animal_data.js?v=2701012118"></script><script src="model_data.js?v=2701012118"></script><script src="view.js?v=2701012118"></script><script src="sfx.js?v=2701012118"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
@@ -453,7 +453,7 @@ addEventListener('keyup',e=>{ if(cast&&(e.code==='Space'||e.code==='KeyE'||e.cod
 // ---- 컨트롤러 (듀얼쇼크 같은 게임패드) ----
 // 왼쪽 스틱은 세상 속(걷기, 내려다볼 때 칸 고르기, 지도 표시), 방향키는 화면의 단추를 고른다. ✕ 행동과 누르기, ○ 닫기, □ 점프, △ 지도, L1 R1 탭, OPTIONS 메뉴, L2 내려다보기, R2 달리기, L3 할 일로 가기
 // Share 단추는 쓰지 않는다 (아이폰이 화면 녹화에 쓴다)
-let gpOn=false, gpEl=null, gpKey=[], gpAt=[0,0], gpT=null, gpWas=[], gpRep={}, gpMove=false, gpMap=[.5,.5], gpMode=null, gpRoot=null;
+let gpOn=false, gpErr='', gpHi=false, gpEl=null, gpKey=[], gpAt=[0,0], gpT=null, gpWas=[], gpRep={}, gpMove=false, gpMap=[.5,.5], gpMode=null, gpRoot=null;
 const BOX='#body,#tools,#tabs,#evt,#hud,#map,#seeds,#code,#big', gpc=document.createElement('div'); gpc.id='gpc'; $('map').querySelector('canvas').parentNode.append(gpc);
 const awake=()=>{ try{ navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{}); }catch{} }; // 손을 화면에 대지 않아도 화면이 꺼지지 않게
 const modal=()=>['big','code','map'].map($).find(e=>e.style.display==='grid')||($('seeds').style.display==='block'?$('seeds'):null);
@@ -468,11 +468,16 @@ function gpNav(dx,dy){ const L=gpList(); if(!L.length) return gpFocus(null);
   for(const e of L){ if(e===gpEl) continue; const r=e.getBoundingClientRect(), al=(r.x+r.width/2-ax)*dx+(r.y+r.height/2-ay)*dy; if(al<6) continue;
     const gap=dx?Math.max(0,r.top-a.bottom,a.top-r.bottom):Math.max(0,r.left-a.right,a.left-r.right), sc=al+gap*3; if(sc<bs){ bs=sc; best=e; } }
   if(best) gpFocus(best); }
-function pad(dt){ let g; try{ g=Array.from(navigator.getGamepads()).find(p=>p&&p.connected&&p.buttons.length>9); }catch{} if(!g) return;
+const gpAll=()=>Array.from(navigator.getGamepads()).filter(p=>p&&p.connected!==false&&p.buttons.length), infoOpen=()=>$('code').style.display==='grid'&&$('codeh').textContent==='화면 정보';
+// 화면 정보에 보이는 한 줄: 잡혔는지, 이름, 지금 누른 단추 번호와 스틱 값. 실제 기기에서 안 될 때 원인을 좁히는 데 쓴다
+function gpInfo(){ if(!navigator.getGamepads) return '이 브라우저는 컨트롤러를 지원하지 않아요'; let L; try{ L=gpAll(); }catch(e){ return '이 화면에서는 막혀 있어요 ('+e.name+')'; }
+  return (L.length?L.map(p=>`${p.id.slice(0,44)} · ${p.mapping||'표준 배치 아님'} · 단추 ${p.buttons.length}개 축 ${p.axes.length}개 · 누름 [${p.buttons.map((b,i)=>b.pressed||b.value>.5?i:-1).filter(i=>i>=0).join(',')}] · 축 [${p.axes.map(v=>v.toFixed(1)).join(',')}]`).join(' / '):'안 잡힘. 컨트롤러 단추를 하나 눌러 보세요')+(gpErr?' · 오류 '+gpErr:''); }
+const gpShow=()=>{ if(infoOpen()){ const t=$('codet'); t.value=t.value.replace(/^컨트롤러 .*$/m,'컨트롤러 '+gpInfo()); } };
+function pad(dt){ let g; try{ const L=gpAll(); g=L.find(p=>p.mapping==='standard')||L[0]; }catch{} if(!g||infoOpen()) return;
   const b=g.buttons.map(x=>x.pressed||x.value>.5), ax=i=>{ const v=g.axes[i]||0; return Math.abs(v)<.18?0:v; }, hit=i=>b[i]&&!gpWas[i], now=performance.now(), lim=(v,a,z)=>Math.max(a,Math.min(z,v));
   const rep=(k,on)=>{ if(!on){ gpRep[k]=0; return false; } if(!gpRep[k]){ gpRep[k]=now+380; return true; } if(now>gpRep[k]){ gpRep[k]=now+140; return true; } return false; };
   const lx=ax(0), ly=ax(1), rx=ax(2), ry=ax(3), n=Math.hypot(lx,ly);
-  if(!gpOn&&(b.some(Boolean)||n||rx||ry)){ gpOn=true; document.body.classList.add('gp'); Sfx.wake(); awake(); }
+  if(!gpOn&&(b.some(Boolean)||n||rx||ry)){ gpOn=true; document.body.classList.add('gp'); Sfx.wake(); awake(); if(!gpHi){ gpHi=true; toast('컨트롤러가 연결됐어요. 왼쪽 스틱 걷기, 오른쪽 스틱 둘러보기, ✕ 행동과 누르기, □ 점프, △ 지도, ○ 닫기, L1 R1 탭, OPTIONS 메뉴, 방향키로 단추 고르기','sign'); } }
   if(!gpOn){ gpWas=b; return; }
   const M=modal(), inMap=M===$('map'), dpx=(b[15]?1:0)-(b[14]?1:0), dpy=(b[13]?1:0)-(b[12]?1:0), shown=()=>{ View.sync(); flush(); draw(); tip(); };
   if(M!==gpRoot){ gpRoot=M; if(M&&!inMap) gpFirst('#'+M.id); else gpFocus(null); if(inMap){ const p=View.pos||[0,10], v=mapView(); gpMap=[lim((p[0]-v.cx)/v.span+.5,.03,.97),lim((p[1]-v.cz)/v.span+.5,.03,.97)]; } }
@@ -502,7 +507,7 @@ function pad(dt){ let g; try{ g=Array.from(navigator.getGamepads()).find(p=>p&&p
       gpT=Math.abs(wx)>Math.abs(wz)?r*F.COLS+lim(c+Math.sign(wx),0,F.COLS-1):lim(r+Math.sign(wz),0,F.ROWS-1)*F.COLS+c; tip(); }
     if(rx) View.turn(rx*dt*1.6); if(ry) View.zoom(Math.exp(ry*dt*1.2)); }
   gpMode=mode; gpWas=b; }
-addEventListener('gamepadconnected',()=>toast('컨트롤러가 연결됐어요. 왼쪽 스틱 걷기, 오른쪽 스틱 둘러보기, ✕ 행동과 누르기, □ 점프, △ 지도, ○ 닫기, L1 R1 탭, OPTIONS 메뉴, 방향키로 단추 고르기','sign'));
+addEventListener('gamepadconnected',()=>{}); // 사파리는 이 알림을 듣고 있어야 컨트롤러를 내주기도 한다. 실제로 읽는 것은 매 장면의 getGamepads
 for(const n of ['pointerdown','keydown']) addEventListener(n,gpOff,true); document.addEventListener('visibilitychange',()=>{ if(gpOn&&!document.hidden) awake(); });
 function label(h){ if(h.water) return '낚시하기'; if(h.folk){ const a=F.folkAsk(G,h.folk); return F.FOLK[h.folk].name+(a&&a.done?'에게 부탁 끝났다고 알리기':'에게 말 걸기'); }
   if(h.pet){ const P=F.PET[h.pet],s=G.pet[h.pet]||{},l=F.petLock(G,h.pet),food=`${F.RES[P.eat][0]} ${P.n}개 주기`; return F.tamed(G,h.pet)?`${P.name} ${s.lv}단계, ${!l?food:P.ride?(G.ride===h.pet?'내리기':'타기'):l}`:`${P.name} 길들이기 ${s.b||0}/3, ${l||food}`; }
@@ -551,16 +556,16 @@ async function cloudStart(){ try{ const use=window.claude&&window.claude.use; if
     cloudOk=true; cloudT=d&&d.t===G.t?G.t:-1; cloudAt=d?d.at:0; setInterval(cloudPush,60000); document.addEventListener('visibilitychange',()=>document.hidden&&cloudPush());
   }catch(e){ cloud=false; } }
 const packCode=()=>'FARM1.'+btoa(unescape(encodeURIComponent(snap())));
-function codeBox(v){ const t=$('codet'); $('code').style.display='grid'; $('codeload').style.display=v==='paste'?'':'none'; $('codecopy').style.display=v==='info'&&document.documentElement.classList.contains('low')?'':'none'; $('codeh').textContent=v==='info'?'화면 정보':'저장 코드';
+function codeBox(v){ const t=$('codet'); $('code').style.display='grid'; $('codeload').style.display=v==='paste'?'':'none'; $('codecopy').style.display=v==='info'&&document.documentElement.classList.contains('low')?'':'none'; $('codegp').style.display=v==='info'?'':'none'; $('codeh').textContent=v==='info'?'화면 정보':'저장 코드';
   if(v==='info'){ layout(); const low=document.documentElement.classList.contains('low'), vv=window.visualViewport, u=k=>Math.round(probe('height:100'+k)[1]), url=location.origin+location.pathname;
-    t.readOnly=true; t.rows=9; t.value=[`주소 ${url}`,`아이콘 ${navigator.standalone?(APP2?'새 방식':'옛 방식'):'홈 화면 앱 아님'} · ${['fullscreen','standalone','browser'].find(k=>matchMedia(`(display-mode:${k})`).matches)} · ${low?'아래 띠 있음':'보통'}`,`화면 ${screen.width}x${screen.height} · 창 ${innerWidth}x${innerHeight} · 보이는 창 ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · 문서 ${document.documentElement.clientHeight}`,`vh ${u('vh')} lvh ${u('lvh')} svh ${u('svh')} dvh ${u('dvh')}`,`안전 영역 위 ${inset('top')} 아래 ${inset('bottom')} 왼 ${inset('left')} 오 ${inset('right')}`,`판 ${BUILD||'-'}`,navigator.userAgent].join('\n');
-    $('codep').textContent=(low?'이 아이콘은 아이폰이 화면 맨 아래 띠를 내주지 않는 방식으로 추가되어 있어요. 새 아이콘을 만들면 바닥까지 찹니다. ① 아래 "저장 코드 복사"를 누른다 ② Safari에서 위 주소를 열고, 메뉴에 이 "화면 정보"가 보이는 것을 확인한 다음 공유, "홈 화면에 추가"를 한다 ③ 새 아이콘을 열어 과업 탭 맨 아래 "저장 코드 넣기"에 붙여 넣는다 ④ 이어지는 것을 본 뒤에 옛 아이콘을 지운다. ':'화면이 잘리거나 비어 보이면 이 창을 화면 캡처해서 보내 주세요. ')+'누른 자리 시험: 이 창이 떠 있는 동안 화면을 누르면 게임이 알아챈 자리에 빨간 동그라미가 뜹니다. 손가락과 어긋나면 그대로 캡처해 주세요.'; return; }
+    t.readOnly=true; t.rows=11; t.value=[`주소 ${url}`,`아이콘 ${navigator.standalone?(APP2?'새 방식':'옛 방식'):'홈 화면 앱 아님'} · ${['fullscreen','standalone','browser'].find(k=>matchMedia(`(display-mode:${k})`).matches)} · ${low?'아래 띠 있음':'보통'}`,`화면 ${screen.width}x${screen.height} · 창 ${innerWidth}x${innerHeight} · 보이는 창 ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · 문서 ${document.documentElement.clientHeight}`,`vh ${u('vh')} lvh ${u('lvh')} svh ${u('svh')} dvh ${u('dvh')}`,`안전 영역 위 ${inset('top')} 아래 ${inset('bottom')} 왼 ${inset('left')} 오 ${inset('right')}`,`판 ${BUILD||'-'}`,`컨트롤러 ${gpInfo()}`,navigator.userAgent].join('\n');
+    $('codep').textContent=(low?'이 아이콘은 아이폰이 화면 맨 아래 띠를 내주지 않는 방식으로 추가되어 있어요. 새 아이콘을 만들면 바닥까지 찹니다. ① 아래 "저장 코드 복사"를 누른다 ② Safari에서 위 주소를 열고, 메뉴에 이 "화면 정보"가 보이는 것을 확인한 다음 공유, "홈 화면에 추가"를 한다 ③ 새 아이콘을 열어 과업 탭 맨 아래 "저장 코드 넣기"에 붙여 넣는다 ④ 이어지는 것을 본 뒤에 옛 아이콘을 지운다. ':'화면이 잘리거나 비어 보이면 이 창을 화면 캡처해서 보내 주세요. ')+'컨트롤러가 안 잡히면 컨트롤러를 켠 채로 "컨트롤러 다시 찾기"를 누르고, 화면이 다시 뜨면 컨트롤러 단추를 눌러 보세요. '+'누른 자리 시험: 이 창이 떠 있는 동안 화면을 누르면 게임이 알아챈 자리에 빨간 동그라미가 뜹니다. 손가락과 어긋나면 그대로 캡처해 주세요.'; return; }
   t.rows=5; if(v==='copy'){ t.value=packCode(); t.readOnly=true; t.focus(); t.select(); $('codep').textContent='이 글을 다른 기기의 "저장 코드 넣기"에 붙여 넣으면 그대로 이어 합니다.'; try{ navigator.clipboard.writeText(t.value).then(()=>toast('저장 코드를 복사했어요','good'),()=>toast('아래 글을 길게 눌러 복사하세요')); }catch{ toast('아래 글을 길게 눌러 복사하세요'); } }
   else { t.value=''; t.readOnly=false; t.focus(); $('codep').textContent='다른 기기에서 복사한 저장 코드를 아래에 붙여 넣으세요. 지금 하던 놀이는 이 코드의 내용으로 바뀝니다.'; } }
 $('codeclose').onclick=()=>{ $('code').style.display='none'; $('dot').style.display='none'; };
 addEventListener('pointerdown',e=>{ if($('codeh').textContent!=='화면 정보'||$('code').style.display==='none'||e.target.closest('button')) return; const d=$('dot'); d.style.display='block'; d.style.left=e.clientX+'px'; d.style.top=e.clientY+'px'; d.textContent=`${Math.round(e.clientX)}, ${Math.round(e.clientY)}`; },true); // 누른 자리 시험: 알아챈 자리에 표시한다
 // 홈 화면 앱은 옛 판을 오래 붙잡는다. 열 때 새 판이 올라와 있으면 저장하고 한 번만 새로 읽는다 (cache:'reload'가 이 주소의 묵은 사본도 갈아 준다)
-function fresh(){ if(!BUILD||document.hidden) return; fetch(location.href,{cache:'reload'}).then(r=>r.ok?r.text():'').then(t=>{ const v=(t.match(/game\.js\?v=(\d+)/)||[])[1]; if(!v||v<=BUILD||sessionStorage.getItem('farm-game-fresh')===v) return; sessionStorage.setItem('farm-game-fresh',v); save(); location.reload(); }).catch(()=>{}); } $('codecopy').onclick=()=>codeBox('copy');
+function fresh(){ if(!BUILD||document.hidden) return; fetch(location.href,{cache:'reload'}).then(r=>r.ok?r.text():'').then(t=>{ const v=(t.match(/game\.js\?v=(\d+)/)||[])[1]; if(!v||v<=BUILD||sessionStorage.getItem('farm-game-fresh')===v) return; sessionStorage.setItem('farm-game-fresh',v); save(); location.reload(); }).catch(()=>{}); } $('codecopy').onclick=()=>codeBox('copy'); $('codegp').onclick=()=>{ save(); location.reload(); }; // 아이폰은 화면을 읽어 들일 때만 컨트롤러를 알아채기도 한다. 화면을 한 번 만진 뒤에 새로 읽는다
 $('codeload').onclick=()=>{ let g=null; try{ g=F.load(JSON.parse(decodeURIComponent(escape(atob($('codet').value.trim().replace(/^FARM1\./,'').replace(/\s+/g,'')))))); }catch{} if(!g) return toast('저장 코드가 맞지 않아요. 처음부터 끝까지 붙여 넣었는지 봐 주세요','bad'); $('code').style.display='none'; start(g); save(); cloudPush(); toast('저장 코드로 이어 합니다','good'); };
 function start(g){ G=g; way=null; if(cast) endCast(); setModeSafe(); View.bind(G,on); View.sync(); draw(); }
 function setModeSafe(){ mode=null; View.bind(G,on); View.ghost(null); }
@@ -581,8 +586,8 @@ try{
   const loop=now=>{ const dt=Math.min(.1,(now-last)/1000); last=now;
     if($('big').style.display!=='grid'&&$('code').style.display!=='grid'&&!mapOpen()) for(let i=0;i<speed;i++) F.tick(G,dt);
     fishing(dt);
-    if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos){ F.visit(G,...View.pos); gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); View.sync(); flush(); draw(); tip(); }
-    pad(dt); View.frame(dt); steps(dt); if(loading){ loading=false; $('load').remove(); } requestAnimationFrame(loop); };
+    if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos){ F.visit(G,...View.pos); gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); View.sync(); flush(); draw(); tip(); gpShow(); }
+    try{ pad(dt); }catch(e){ gpErr=String(e&&e.message||e).slice(0,80); } View.frame(dt); steps(dt); if(loading){ loading=false; $('load').remove(); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }catch(e){ console.error(e); $('load')&&$('load').remove(); big('화면을 띄우지 못했어요','이 브라우저에서 3D(WebGL)를 켤 수 없습니다. 크롬이나 사파리 최신 버전에서 열어 주세요.','닫기'); }
 }</script></body></html>
