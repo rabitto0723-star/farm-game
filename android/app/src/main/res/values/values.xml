@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">움막에서 미래까지</string>
+    <string name="url" translatable="false">https://rabitto0723-star.github.io/farm-game/?app=2</string>
+    <string name="provider" translatable="false">com.rabitto.farmgame.fileprovider</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://rabitto0723-star.github.io\"}}]</string>
+    <color name="icon">#F4C45E</color>
+    <color name="sand">#F5DCA6</color>
+    <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar" />
+</resources>

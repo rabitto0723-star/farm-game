@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+
+// 웹 주소의 게임을 전체 화면으로 여는 앱(Trusted Web Activity). 게임은 웹에서 바뀌므로
+// 이 앱은 주소, 이름, 아이콘, 대상 안드로이드 판이 바뀔 때만 새로 올린다.
+android {
+    namespace 'com.rabitto.farmgame'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.rabitto.farmgame' // Play에 한 번 올리면 바꿀 수 없다
+        minSdk 24
+        targetSdk 36
+        versionCode 1 // 올릴 때마다 1씩 늘린다
+        versionName '1.0'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2' }
