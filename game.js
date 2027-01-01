@@ -1,0 +1,509 @@
+// 게임 규칙만 담은 파일. 화면(view.js)과 검사(test.js)가 같이 쓴다.
+if(typeof module!=='undefined') globalThis.World=require('./world.js');
+const Farm = (() => {
+const RES = { // [이름, 아이콘 모양, 색, 음식 힘]
+  wood:['나무','log','#8a5a3a'], stone:['돌','rock','#8b8894'], fiber:['풀줄기','leaf','#7f9b45'], seed:['씨앗','drop','#b98a3c'],
+  berry:['열매','round','#b8405e',4], meat:['날고기','drop','#c65a52'], hide:['가죽','cloth','#a9764b'], fish:['물고기','leaf','#5b8fa8',8],
+  wheat:['밀','grain','#d9a62e'], bean:['콩','round','#6f9a3e',6], cooked:['구운 고기','drop','#8a3f2a',12], milk:['젖','drop','#e9dcc8',9], bread:['빵','round','#c98a45',20],
+  clay:['점토','rock','#b3694a'], brick:['벽돌','ingot','#b4523a'], copper:['구리 광석','rock','#c97b4a'], bronze:['청동','ingot','#c08a3a'],
+  iron:['철광석','rock','#7c5d58'], coal:['석탄','rock','#3a3a42'], ironbar:['쇠','ingot','#7d8794'], cotton:['목화','round','#efe9e2'], cloth:['천','cloth','#7a86b8'],
+  steel:['강철','ingot','#55708a'], oil:['원유','drop','#2f2b36'], sand:['규석','rock','#d8c7a0'], plastic:['플라스틱','cloth','#e0719a'], cell:['전지','bolt','#e8b21f'], chip:['반도체','chip','#2f8f7f'],
+  alloy:['합금','ingot','#6fb7c9'], lumen:['빛열매','round','#58c9b0',45],
+  hard:['단단한 나무','log','#5f3d2a'], herb:['약초','leaf','#4f9a6a'], mush:['숲버섯','round','#c98f6a',7], wool:['양털','cloth','#f3ead8'], pearl:['진주','round','#e8dff0'], crystal:['수정','drop','#8fb8f0'],
+  amber:['호박','drop','#e59a2f'], cactus:['선인장 열매','round','#d8527a',14], salt:['소금','rock','#eef2f4'], rubber:['고무','drop','#4a4038'], sulfur:['유황','rock','#e6cf3a'], obsid:['흑요석','rock','#2c2438'], frost:['서리꽃','leaf','#a8d8ee'], star:['별조각','bolt','#ffe37a'],
+  carrot:['당근','drop','#f08a2c',10], pumpkin:['호박','round','#e88420',16], cabbage:['배추','leaf','#7cc86a',11], melon:['수박','round','#3f9a4c',22], tomato:['토마토','round','#e0362c',13],
+  plank:['들보','log','#c08a52'], potion:['약','drop','#58b07a',30], jerky:['절인 생선','leaf','#a8785a',24], glass:['유리','chip','#a8dce0'], powder:['발파약','cloth','#8a7a3a'], coldwire:['초전도선','ingot','#7ac8f0'], relic:['옛 조각','chip','#b88a5a'],
+};
+const EAT = ['berry','mush','milk','bean','fish','carrot','cabbage','cooked','tomato','cactus','pumpkin','bread','melon','jerky','lumen'];
+const SEASONS = ['봄','여름','가을','겨울'], SEASON_SEC = 240, DAY = 240; // 한 철에 하루가 한 번 지난다
+const CROPS = {
+  wheat:{name:'밀', era:0, sec:80, seasons:[0,1,2], soil:-16, out:4, tip:'땅의 힘을 씁니다'},
+  bean:{name:'콩', era:1, sec:84, seasons:[0,1,2], soil:18, out:4, tip:'땅의 힘을 되살립니다'},
+  cotton:{name:'목화', era:3, sec:96, seasons:[1,2], soil:-22, out:4, tip:'땅의 힘을 많이 씁니다'},
+  lumen:{name:'빛열매', era:6, sec:110, seasons:[0,1,2,3], soil:-6, out:3, cost:{cell:1}, tip:'사철 자라고 전지가 듭니다'},
+  // 그 지역에서만 찾는 작물(wild). 씨앗 대신 한 포기를 심는다
+  carrot:{name:'당근', era:1, sec:70, seasons:[0,2], soil:-10, out:4, wild:'plain', tip:'바람누리 평원에서만 찾습니다. 들말이 좋아합니다'},
+  pumpkin:{name:'호박', era:2, sec:120, seasons:[1,2], soil:-14, out:3, wild:'valley', tip:'깊은숨 골짜기에서만 찾습니다. 든든한 먹을거리'},
+  cabbage:{name:'배추', era:3, sec:90, seasons:[2,3,0], soil:-12, out:4, wild:'lake', tip:'달그릇 호수에서만 찾습니다. 겨울에도 자랍니다'},
+  melon:{name:'수박', era:4, sec:110, seasons:[1], soil:-18, out:3, wild:'waste', tip:'붉은결 협곡에서만 찾습니다. 여름에만 자랍니다'},
+  tomato:{name:'토마토', era:4, sec:85, seasons:[0,1], soil:-12, out:5, wild:'isle', tip:'흩은별 섬들에서만 찾습니다. 많이 열립니다'},
+};
+const WILD = {}; for(const c in CROPS) if(CROPS[c].wild) WILD[CROPS[c].wild]=c; // 지역 -> 그곳의 작물
+// 길들이는 생물. r 사는 지역, eat 좋아하는 먹이와 한 번에 주는 양 n, ride 타고 달리는 빠르기, swim 물 위 빠르기, out 1분마다 물어 오는 것
+const PET = {
+  horse:{name:'들말', r:'plain', era:1, eat:'carrot', n:3, ride:1.35, tip:'타고 달립니다'},
+  hog:{name:'새끼 멧돼지', r:'valley', era:2, eat:'pumpkin', n:3, out:{mush:1,hard:1}, tip:'숲버섯과 단단한 나무를 찾아 옵니다'},
+  swan:{name:'호수 고니', r:'lake', era:3, eat:'cabbage', n:4, out:{pearl:1}, tip:'물밑에서 진주를 물어 옵니다'},
+  camel:{name:'협곡 낙타', r:'waste', era:4, eat:'melon', n:3, ride:1.45, tip:'타고 더 빨리 달립니다'},
+  turtle:{name:'큰바다거북', r:'isle', era:4, eat:'tomato', n:4, swim:1.25, tip:'배를 끌어 물 위에서 빨라집니다'},
+  newt:{name:'불도롱뇽', r:'ember', era:5, eat:'cactus', n:5, out:{sulfur:1,obsid:1}, tip:'유황과 흑요석을 물어 옵니다'},
+  rein:{name:'흰순록', r:'snow', era:6, eat:'mush', n:6, ride:1.6, tip:'타고 가장 빨리 달립니다'},
+};
+const PETGROW = [0,4,10]; // 집에서 먹이를 준 횟수가 이만큼이면 2단계, 3단계
+// 살아 있는 것들: K 땅이 버티는 수, r 늘어나는 빠르기, winter 겨울 빠르기
+const ECO = {
+  tree:{name:'나무', K:26, r:.035, winter:.3}, grass:{name:'풀', K:14, r:.07, winter:.25}, berry:{name:'열매 덤불', K:10, r:.06, winter:0},
+  fish:{name:'물고기', K:8, r:.035, winter:.6}, rabbit:{name:'토끼', K:10, r:.035, winter:.4}, deer:{name:'사슴', K:12, r:.02, winter:.5}, wolf:{name:'늑대', K:5},
+};
+const JOBS = {
+  wood:{name:'나무 베기', eco:'tree', en:2}, fiber:{name:'풀 뜯기', eco:'grass', en:1, out:{fiber:2}}, berry:{name:'열매 따기', eco:'berry', en:1, out:{berry:3}},
+  stone:{name:'돌 캐기', en:2}, rabbit:{name:'토끼 사냥', eco:'rabbit', en:3, tool:'spear', out:{meat:2,hide:1}},
+  fish:{name:'낚시', eco:'fish', en:2, tool:'rod', out:{fish:2}}, clay:{name:'점토 파기', era:1, en:2, out:{clay:3}},
+  deer:{name:'사슴 사냥', era:1, eco:'deer', en:4, tool:'bow', out:{meat:5,hide:3}}, wolf:{name:'늑대 사냥', era:1, eco:'wolf', en:6, tool:'bow', out:{hide:5}},
+  copper:{name:'구리 캐기', era:1, en:3, tool:'pick1', out:{copper:2}}, iron:{name:'철광석 캐기', era:2, en:3, tool:'pick2', out:{iron:2}},
+  coal:{name:'석탄 캐기', era:3, en:3, tool:'pick2', out:{coal:2}}, oil:{name:'원유 뽑기', era:4, en:4, tool:'drill', out:{oil:3}}, sand:{name:'규석 캐기', era:5, en:3, tool:'drill', out:{sand:4}},
+  farm:{name:'밭 돌보기', worker:true, tool:'hoe1'},
+};
+const TOOLS = {
+  axe1:{name:'돌도끼', era:0, cost:{wood:3,stone:3}, tip:'나무를 통째로 벱니다'},
+  hoe1:{name:'돌괭이', era:0, cost:{wood:3,stone:2,fiber:2}, tip:'땅을 갈아 밭을 만듭니다'},
+  spear:{name:'돌창', era:0, cost:{wood:3,stone:2,fiber:3}, tip:'토끼를 사냥합니다'},
+  rod:{name:'낚싯대', era:0, cost:{wood:3,fiber:5}, tip:'바다에서 물고기를 낚습니다'},
+  pick1:{name:'돌곡괭이', era:0, cost:{wood:4,stone:5,fiber:3}, tip:'돌을 더 캐고, 정착 시대부터 구리를 캡니다'},
+  bow:{name:'활', era:1, cost:{wood:8,fiber:10,hide:3}, tip:'사슴과 늑대를 사냥합니다'},
+  axe2:{name:'청동 도끼', era:2, cost:{bronze:5,wood:8,hide:2}, tip:'나무를 더 많이 얻습니다'},
+  pick2:{name:'청동 곡괭이', era:2, cost:{bronze:6,wood:8,bread:4}, tip:'철광석과 석탄을 캡니다'},
+  plow:{name:'쇠쟁기', era:3, cost:{ironbar:8,wood:12,hide:5}, tip:'거두는 양이 절반 더 늘어납니다'},
+  pick3:{name:'쇠곡괭이', era:3, cost:{ironbar:10,wood:10}, tip:'모든 광물을 1.5배로 캡니다'},
+  drill:{name:'시추 드릴', era:4, cost:{steel:12,coal:10,cloth:4}, tip:'원유를 뽑고 모든 광물을 2배로 캡니다'},
+  saw:{name:'기계톱', era:4, cost:{steel:10,oil:6}, tip:'나무 한 그루에서 14개를 얻습니다'},
+  boots:{name:'가죽 장화', era:1, cost:{hide:6,fiber:12}, tip:'더 빨리 걷고 달립니다'},
+  rod2:{name:'질긴 낚싯대', era:2, cost:{hard:5,fiber:15,hide:2}, tip:'큰 물고기가 물고, 줄이 잘 끊어지지 않습니다'},
+  raft:{name:'뗏목', era:2, cost:{hard:14,fiber:25}, tip:'강과 호수를 건넙니다'},
+  torch:{name:'횃불', era:3, cost:{hard:6,cloth:4,coal:6}, tip:'어두운 동굴에 들어갑니다'},
+  ship:{name:'돛배', era:4, cost:{plank:30,cloth:18,ironbar:15}, tip:'바다로 나가 먼 섬에 닿습니다'},
+  flask:{name:'물주머니', era:4, cost:{hide:12,pearl:4,cloth:6}, tip:'목마른 협곡을 건넙니다'},
+  suit:{name:'방열복', era:5, cost:{rubber:14,amber:10,cloth:20}, tip:'뜨거운 화산에 오릅니다'},
+  coat:{name:'털외투', era:6, cost:{wool:20,hide:20,obsid:8}, tip:'눈 덮인 고원의 추위를 견딥니다'},
+  hover:{name:'바람 신', era:6, cost:{coldwire:6,rubber:10,alloy:6}, tip:'땅 위를 미끄러지듯 아주 빠르게 다닙니다'},
+  tractor:{name:'트랙터', era:5, cost:{steel:20,oil:15,plastic:8}, tip:'밭일에 기력이 들지 않습니다'},
+};
+// 시대마다 하나씩 만드는 탈것. go 달리는 빠르기
+const RIDE = {
+  roller:{name:'통나무 굴림차', era:0, go:1.12, cost:{wood:40,stone:12,fiber:16}, tip:'통나무를 굴려 나아갑니다'},
+  wagon:{name:'양 수레', era:1, go:1.22, cost:{wood:70,hide:10,copper:8}, tip:'든든한 양이 끕니다'},
+  chariot:{name:'청동 전차', era:2, go:1.34, cost:{bronze:24,plank:10,hide:12}, tip:'말이 끄는 두 바퀴 전차입니다'},
+  coach:{name:'사륜 마차', era:3, go:1.44, cost:{ironbar:36,plank:20,cloth:20}, tip:'말 두 마리가 끕니다'},
+  steamer:{name:'증기차', era:4, go:1.54, cost:{steel:44,coal:50,bronze:16}, tip:'석탄을 때서 김으로 달립니다'},
+  truck:{name:'들판 트럭', era:5, go:1.64, cost:{steel:60,plastic:30,oil:40}, tip:'짐칸이 달린 튼튼한 차입니다'},
+  glider:{name:'떠오름 차', era:6, go:1.8, cost:{alloy:50,coldwire:16,cell:40}, tip:'땅에 닿지 않고 떠서 달립니다'},
+};
+const BUILD = {
+  plot:{name:'밭', era:0, cost:{}, tool:'hoe1', tip:'씨를 뿌릴 땅'},
+  fire:{name:'모닥불', era:0, cost:{wood:6,stone:5}, max:1, tip:'고기를 굽고 겨울에도 기력이 제대로 돌아옵니다'},
+  hut:{name:'움막', era:0, cost:{wood:10,fiber:10,wheat:4}, hands:1, tip:'일손 1명'},
+  house:{name:'흙집', era:1, cost:{wood:12,clay:15,wheat:6}, hands:2, tip:'일손 2명'},
+  kiln:{name:'가마', era:1, cost:{clay:12,stone:12}, max:1, tip:'점토를 벽돌로 굽습니다'},
+  pen:{name:'가축 우리', era:1, cost:{wood:15,fiber:15,wheat:10,meat:4}, auto:{sec:8,out:{milk:1}}, aura:{soil:.5}, tip:'젖을 얻고, 거름이 둘레 밭을 살립니다'},
+  well:{name:'우물', era:1, cost:{stone:20,clay:8}, aura:{grow:.4}, tip:'둘레 밭이 40% 빨리 자랍니다'},
+  scare:{name:'허수아비', era:1, cost:{wood:8,fiber:12,hide:2}, max:1, tip:'늘어난 사슴이 밭을 망치지 못합니다'},
+  forge:{name:'대장간', era:2, cost:{brick:12,stone:20,copper:5}, max:1, tip:'구리를 청동으로 녹입니다'},
+  mill:{name:'방앗간', era:2, cost:{wood:25,stone:25,wheat:15}, max:1, tip:'밀로 빵을 굽습니다'},
+  nursery:{name:'나무 모판', era:2, cost:{wood:15,seed:15,bean:8}, max:1, tip:'숲이 두 배 빨리 되살아납니다'},
+  carp:{name:'목공소', era:2, cost:{hard:12,stone:20}, max:1, tip:'단단한 나무를 들보로 켭니다'},
+  shouse:{name:'돌집', era:3, cost:{stone:40,wood:20,bread:8}, hands:4, tip:'일손 4명'},
+  bloom:{name:'제철소', era:3, cost:{brick:25,bronze:8,plank:12}, max:1, tip:'철광석과 석탄으로 쇠를 만듭니다'},
+  loom:{name:'베틀집', era:3, cost:{wood:30,bronze:5,hide:5}, max:1, tip:'목화로 천을 짭니다'},
+  compost:{name:'퇴비장', era:3, cost:{wood:15,bean:20}, max:1, tip:'모든 밭의 힘이 천천히 돌아옵니다'},
+  factory:{name:'증기 공장', era:4, cost:{ironbar:20,brick:40,crystal:10}, max:1, tip:'강철을 만들고, 미래에는 합금을 만듭니다'},
+  steam:{name:'증기 광산', era:4, cost:{ironbar:25,wood:30,coal:20}, auto:{sec:5,out:{stone:3,iron:2,coal:2}}, tip:'돌, 철광석, 석탄이 저절로 나옵니다'},
+  apt:{name:'벽돌 연립', era:4, cost:{brick:50,ironbar:10,cloth:10,bread:15}, hands:8, tip:'일손 8명'},
+  plant:{name:'태양광 발전소', era:5, cost:{steel:25,brick:30}, auto:{sec:5,out:{cell:1}}, tip:'전지가 저절로 찹니다'},
+  refinery:{name:'정유소', era:5, cost:{steel:25,brick:25,glass:12}, max:1, tip:'원유로 플라스틱을 만듭니다'},
+  fab:{name:'반도체 공장', era:5, cost:{steel:30,cell:10,obsid:12}, max:1, tip:'규석으로 반도체를 만듭니다'},
+  green:{name:'유리 온실', era:5, cost:{steel:15,glass:20}, aura:{winter:1,grow:.4}, tip:'둘레 밭이 겨울에도 자랍니다'},
+  tower:{name:'고층 주택', era:5, cost:{steel:30,plastic:10,bread:30}, hands:14, tip:'일손 14명'},
+  fusion:{name:'핵융합로', era:6, cost:{alloy:30,chip:20,coldwire:20}, max:1, auto:{sec:5,out:{cell:6}}, tip:'전지가 쏟아집니다'},
+  drone:{name:'드론 기지', era:6, cost:{chip:25,plastic:25,cell:20}, max:2, hands:20, robot:true, tip:'먹지 않는 일손 20'},
+  dome:{name:'생태 돔', era:6, cost:{alloy:20,lumen:10,glass:40}, aura:{winter:1,grow:1,soil:1}, tip:'둘레 밭이 사철 두 배로 자라고 땅도 살아납니다'},
+};
+const RECIPES = {
+  cooked:{at:'fire', in:{meat:2,wood:1}, n:2}, potion:{at:'fire', era:1, in:{herb:3,berry:2}, n:1}, jerky:{at:'fire', era:4, in:{fish:3,salt:1}, n:2}, plank:{at:'carp', in:{hard:2,wood:2}, n:2},
+  glass:{at:'kiln', era:4, in:{sand:2,coal:1}, n:2}, powder:{at:'factory', era:5, in:{sulfur:2,coal:2}, n:2}, coldwire:{at:'fab', era:6, in:{frost:2,star:1,alloy:1}, n:2}, brick:{at:'kiln', in:{clay:3,wood:1}, n:3}, bronze:{at:'forge', in:{copper:3,wood:2}, n:2}, bread:{at:'mill', in:{wheat:3,wood:1}, n:2},
+  ironbar:{at:'bloom', in:{iron:3,coal:1}, n:2}, cloth:{at:'loom', in:{cotton:2}, n:2}, steel:{at:'factory', in:{ironbar:2,coal:2}, n:2},
+  plastic:{at:'refinery', in:{oil:2}, n:2}, chip:{at:'fab', in:{sand:3,copper:1,cell:1}, n:2}, alloy:{at:'factory', era:6, in:{steel:2,chip:1,cell:1}, n:2},
+};
+const ERAS = [
+  {name:'움막 시대', need:{fire:1,plot:3}, tools:['axe1','hoe1','spear'], pay:{wheat:30,wood:30,stone:20,hide:4}, story:'비바람만 겨우 막는 움막 한 채. 줍고, 뜯고, 첫 씨앗을 뿌립니다.'},
+  {name:'정착 시대', need:{house:2,kiln:1,pen:1}, tools:['bow'], pay:{wheat:60,bean:40,brick:50,copper:40}, story:'떠돌지 않아도 됩니다. 흙집이 서고 짐승이 곁에 머뭅니다.'},
+  {name:'청동 시대', need:{forge:1,mill:1,house:3}, tools:['pick2'], pay:{bread:70,bronze:50,brick:105,iron:50}, story:'돌에서 녹아 나온 붉은 쇳물이 도구를 바꿉니다.'},
+  {name:'철기 시대', need:{bloom:1,loom:1,shouse:2}, tools:['plow'], pay:{ironbar:140,cloth:80,bread:140,coal:120}, story:'쇠쟁기가 깊은 땅을 엎고, 거두는 양이 달라집니다.'},
+  {name:'산업 시대', need:{factory:1,steam:1,apt:1}, tools:['drill'], pay:{steel:200,cloth:160,bread:270,oil:180}, story:'김이 바퀴를 돌립니다. 한 사람이 열 사람 몫을 합니다.'},
+  {name:'현대', need:{refinery:1,plant:2,fab:1,green:1}, tools:['tractor'], pay:{chip:200,plastic:200,cell:200,bean:400,steel:300}, story:'햇빛이 전기가 되고, 유리 아래에서는 겨울에도 싹이 틉니다.'},
+  {name:'미래 시대', need:{fusion:1,drone:1,dome:1}, tools:[], pay:{lumen:250,alloy:300,chip:300,cell:600}, story:'작은 별을 가두어 밭을 비춥니다. 이제 하늘에도 씨를 뿌릴 차례입니다.'},
+];
+// ---- 넓은 세상 ----
+const EASY={cd:420};
+const NODE = { // 들에 놓인 것들. cd초가 지나면 다시 생긴다
+  bushw:{name:'산딸기 따기', en:1, out:{berry:5}}, deerw:{name:'들사슴 사냥', era:1, en:4, tool:'bow', out:{meat:6,hide:3}, live:1}, herb:{name:'약초 캐기', en:1, out:{herb:3}}, rockw:{name:'바위 깨기', en:3, tool:'pick1', out:{stone:8}},
+  woolly:{name:'들양 털 깎기', era:1, en:2, out:{wool:4}, live:1}, rabbitw:{name:'들토끼 사냥', en:3, tool:'spear', out:{meat:3,hide:2}, live:1}, copperw:{name:'구리 바위 캐기', era:1, en:3, tool:'pick1', out:{copper:6}},
+  hard:{name:'아름드리나무 베기', era:2, en:4, tool:'axe2', out:{hard:5}}, boar:{name:'멧돼지 사냥', era:2, en:6, tool:'bow', out:{meat:10,hide:4}, live:1}, mush:{name:'숲버섯 따기', era:1, en:1, out:{mush:4}}, stag:{name:'흰사슴 지켜보기', en:0, out:{relic:1}, live:1, cd:1500},
+  pearl:{name:'물에 들어가 진주 찾기', era:3, en:5, tool:'raft', out:{pearl:3}}, duck:{name:'물새 사냥', era:2, en:3, tool:'bow', out:{meat:4,fiber:3}, live:1},
+  ironw:{name:'철 바위 캐기', era:2, en:3, tool:'pick2', out:{iron:6}}, coalw:{name:'석탄 바위 캐기', era:3, en:3, tool:'pick2', out:{coal:7}}, goat:{name:'산양 사냥', era:3, en:5, tool:'bow', out:{meat:7,wool:4}, live:1}, crystal:{name:'수정 캐기', era:3, en:4, tool:'pick2', out:{crystal:4}},
+  fossil:{name:'화석 발굴', era:4, en:5, tool:'pick2', out:{amber:3,stone:4}}, cactus:{name:'선인장 열매 따기', era:4, en:2, out:{cactus:5}}, sandw:{name:'규석 바위 캐기', era:4, en:3, tool:'pick2', out:{sand:8}}, oilw:{name:'기름 웅덩이 푸기', era:4, en:4, tool:'drill', out:{oil:8}}, gazelle:{name:'영양 사냥', era:4, en:5, tool:'bow', out:{meat:9,hide:6}, live:1},
+  palm:{name:'고무나무 수액 받기', era:4, en:3, out:{rubber:4}}, salt:{name:'소금 긁기', era:4, en:2, out:{salt:5}}, crab:{name:'게 잡기', era:4, en:2, out:{fish:4}, live:1}, turtle:{name:'바다거북 지켜보기', en:0, out:{relic:1}, live:1, cd:1500},
+  sulfur:{name:'유황 캐기', era:5, en:4, tool:'pick2', out:{sulfur:5}}, obsid:{name:'흑요석 캐기', era:5, en:4, tool:'pick2', out:{obsid:4}}, lizard:{name:'불도마뱀 사냥', era:5, en:6, tool:'bow', out:{meat:8,hide:8}, live:1},
+  frost:{name:'서리꽃 꺾기', era:6, en:3, out:{frost:4}}, star:{name:'별조각 줍기', era:6, en:4, out:{star:3}}, reindeer:{name:'순록 사냥', era:6, en:5, tool:'bow', out:{meat:12,hide:6}, live:1}, wolfw:{name:'눈늑대 사냥', era:6, en:7, tool:'bow', out:{hide:12}, live:1},
+};
+// 거점: 단계마다 드는 재료. 세우면 순간 이동, 일손, 저절로 모이는 자원이 생긴다. big은 한 번 짓고 마는 큰 공사
+const SITE = {
+  field:{name:'느린볕 야영지', era:0, cost:[{wood:25,stone:12,wheat:7},{plank:20,brick:45,wheat:60},{ironbar:40,plank:60,bread:80}], out:{berry:2,fiber:2,herb:1}},
+  bridge:{name:'달강 다리', era:1, big:1, cost:[{wood:75,stone:50,fiber:30}], tip:'강 건너 평원으로 가는 길'},
+  plain:{name:'바람누리 목장', era:1, cost:[{wood:60,clay:30,hide:12,wheat:30},{plank:40,ironbar:20,wool:40},{steel:35,cloth:60,bread:120}], out:{wool:1,copper:2,milk:1}},
+  valley:{name:'깊은숨 벌목장', era:2, cost:[{hard:40,brick:40,bronze:16},{plank:70,ironbar:35,bread:50},{steel:55,brick:170,jerky:30}], out:{hard:2,mush:1}},
+  lake:{name:'달그릇 나루', era:3, cost:[{plank:70,brick:60,cloth:19},{steel:40,pearl:55,plank:85},{glass:90,steel:75,jerky:60}], out:{fish:3,pearl:1}},
+  cave:{name:'하늘지붕 갱도', era:3, cost:[{plank:70,ironbar:40,bread:70},{steel:55,crystal:85,brick:140},{powder:60,steel:90,glass:60}], out:{iron:3,coal:3,crystal:1}},
+  waste:{name:'붉은결 발굴지', era:4, cost:[{steel:55,cloth:55,brick:140},{glass:75,steel:75,amber:75},{plastic:75,powder:60,bread:180}], out:{sand:3,oil:2,amber:1}},
+  isle:{name:'흩은별 항구', era:4, cost:[{plank:140,ironbar:70,cloth:55},{steel:90,glass:60,rubber:90},{plastic:75,cell:60,jerky:90}], out:{rubber:1,salt:1,fish:3}},
+  light:{name:'먼바다 등대', era:5, big:1, cost:[{glass:120,steel:120,crystal:120,oil:90}], tip:'밤바다를 비추고 바다 지도를 밝힙니다'},
+  ember:{name:'잿불 관측소', era:5, cost:[{steel:105,glass:75,rubber:60},{plastic:105,cell:75,obsid:90},{alloy:45,chip:45,powder:90}], out:{sulfur:2,obsid:1}},
+  snow:{name:'긴겨울 기지', era:6, cost:[{alloy:40,wool:90,plastic:120},{alloy:75,frost:90,potion:60},{coldwire:40,chip:90,lumen:60}], out:{frost:1,star:1}},
+  obs:{name:'하늘 관측탑', era:6, big:1, cost:[{coldwire:70,glass:180,star:120,alloy:90}], tip:'궤도 온실의 길을 별에서 찾습니다'},
+};
+const toward=(k,d)=>{ const [x,z]=World.SITES[k],l=Math.hypot(x,z-10); return [Math.round((x-x/l*d)*10)/10,Math.round((z-(z-10)/l*d)*10)/10]; };
+const SIGN = [ // 곳곳의 안내판 [x, z, 이름, 글]
+  [4.6,13.2,'농장 어귀','나무와 돌로 도구를 만들고 밭을 일구세요. 막히면 과업 탭의 찾아가기를 누르세요. 빛기둥이 길을 알려 줍니다.'],
+  [6.5,-21,'강가 낚시터','낚싯대를 만들면 물가에서 낚시합니다. 물었을 때 누르고, 초록 칸 안에 물고기를 붙잡으세요.'],
+  [...toward('field',9),'느린볕 들','산딸기와 약초, 큰 바위가 흩어져 있습니다. 야영지를 세우면 지도에서 눌러 바로 올 수 있어요.'],
+  [...toward('bridge',8),'달강 나루','다리를 놓으면 강 건너 평원으로 갑니다. 평원에는 들말이 살고 야생 당근이 납니다.'],
+  [...toward('plain',10),'바람누리 평원','무엇이든 캐다 보면 야생 당근이 나옵니다. 밭에 심어 불리고, 당근을 좋아하는 들말에게 세 번 주면 타고 달릴 수 있어요.'],
+  [...toward('valley',10),'깊은숨 골짜기','아름드리나무와 숲버섯, 호박은 여기서만 납니다. 새끼 멧돼지는 호박을 좋아합니다.'],
+  [...toward('lake',10),'달그릇 호수','뗏목이 있어야 물에 들어가 진주를 찾습니다. 배추는 여기서만 나고, 호수 고니가 좋아합니다.'],
+  [...toward('cave',10),'하늘지붕 산','철과 석탄은 산에서, 수정은 동굴에서만 캡니다. 동굴 깊은 곳은 횃불이 있어야 들어갑니다.'],
+  [...toward('waste',10),'붉은결 협곡','물주머니가 있어야 건넙니다. 호박(화석), 규석, 원유가 나고 수박은 여기서만 납니다. 낙타는 수박을 좋아합니다.'],
+  [...toward('isle',9),'흩은별 섬들','돛배로만 닿습니다. 고무와 소금, 토마토는 여기서만 납니다. 큰바다거북은 토마토를 좋아합니다.'],
+  [...toward('ember',22),'잿불 화산','방열복이 있어야 오릅니다. 유황과 흑요석이 나고, 불도롱뇽은 선인장 열매를 좋아합니다.'],
+  [...toward('snow',10),'긴겨울 고원','털외투가 있어야 견딥니다. 서리꽃과 별조각이 나고, 흰순록은 숲버섯을 좋아합니다.'],
+];
+const FISH = { // [이름, 물, 귀한 정도, 마릿수, 조건]
+  f1:['은비늘 피라미','river',10,2], f2:['돌밑 메기','river',5,3,'night'], f3:['무지개 송어','river',4,3,'rain'], f4:['비탈 산천어','river',3,3,'fog'],
+  l1:['달붕어','lake',10,2], l2:['유리 잉어','lake',7,3], l3:['수염 가물치','lake',4,5,'rain'], l4:['안개 뱀장어','lake',3,4,'fog'], l5:['별점 쏘가리','lake',3,4,'night'], l6:['호수의 주인','lake',1,14,'storm'],
+  s1:['모래 숭어','sea',10,3], s2:['줄무늬 돔','sea',7,4], s3:['바람 고등어','sea',7,4], s4:['등푸른 방어','sea',4,7,'cold'], s5:['불빛 오징어','sea',4,4,'night'], s6:['구름 가오리','sea',3,7,'cloud'], s7:['천둥 청새치','sea',2,16,'storm'], s8:['달무리 해파리','sea',2,1,'night'],
+};
+const WX = { clear:'맑음', cloud:'흐림', rain:'비', storm:'폭풍', snow:'눈', fog:'안개' };
+const WXPOOL = [['clear','clear','cloud','rain','fog','rain'],['clear','clear','clear','rain','storm','cloud'],['clear','clear','cloud','fog','rain','storm'],['snow','snow','clear','cloud','fog','snow']];
+const PERK = { // 옛 조각으로 배우는 지혜
+  walk:{name:'나그네의 걸음', cost:2, tip:'모든 걸음이 12% 빨라집니다'}, lungs:{name:'깊은 숨', cost:2, tip:'기력이 30 늘어납니다'}, green:{name:'푸른 손', cost:3, tip:'작물이 20% 빨리 자랍니다'}, eye:{name:'매의 눈', cost:3, tip:'걸을 때 지도가 더 넓게 열립니다'},
+  hunt:{name:'사냥꾼의 귀', cost:4, tip:'사냥에서 절반을 더 얻습니다'}, vein:{name:'돌의 결', cost:4, tip:'들의 광물에서 절반을 더 얻습니다'}, team:{name:'함께 부르는 노래', cost:5, tip:'일손이 25% 빨라집니다'}, line:{name:'물의 마음', cost:4, tip:'귀한 물고기가 자주 뭅니다'},
+  camp:{name:'떠돌이의 살림', cost:6, tip:'거점에서 모이는 자원이 절반 늘어납니다'}, sleep:{name:'달게 자는 법', cost:5, tip:'기력이 40% 빨리 돌아옵니다'},
+};
+const SKY = {home:'쟁기자리',field:'씨앗자리',plain:'들양자리',valley:'흰사슴자리',lake:'그물자리',mount:'곡괭이자리',waste:'마른뼈자리',ember:'불씨자리',isle:'돛자리',snow:'움막자리'};
+// 과업. c는 [지금, 목표], go는 찾아갈 곳, give는 건네야 끝나는 것, get은 보상
+const see=(r,p)=>({t:`${World.REGIONS[r][0]} ${p}% 둘러보기`,c:G=>[Math.floor(seenPct(G,r)),p],go:['region',r]});
+const poi=n=>({t:`옛사람의 자취 ${n}곳 찾기`,c:G=>[Object.keys(G.poi).length,n],go:['poi']});
+const site=(k,l=1)=>({t:l>1?`${SITE[k].name} ${l}단계로 키우기`:`${SITE[k].name} 세우기`,c:G=>[G.site[k]||0,l],go:['site',k]});
+const did=(k,n,t,kind)=>({t,c:G=>[G.st[k]||0,n],go:kind?['node',kind]:null});
+const give=(res,n,t)=>({t:`${t}, ${RES[res][0]} ${n}개`,c:G=>[Math.floor(has(G,res)),n],give:{[res]:n}});
+const species=n=>({t:`물고기 ${n}종 낚기`,c:G=>[Object.keys(G.fish).length,n],go:['water']});
+const sky=n=>({t:`맑은 밤하늘에서 별자리 ${n}개 찾기`,c:G=>[Object.keys(G.sky).length,n]});
+const pet=k=>({t:`${PET[k].name} 길들이기`,c:G=>[tamed(G,k)?3:(G.pet[k]||{}).b||0,3],go:['pet',k]}), grown=(n,l)=>({t:`동물 ${n}마리를 ${l}단계로 키우기`,c:G=>[Object.keys(G.pet).filter(k=>G.pet[k].lv>=l).length,n]}), signs=n=>({t:`안내판 ${n}곳 읽기`,c:G=>[SIGN.filter((_,i)=>G.done['sg'+i]).length,n],go:['sign']});
+const people=n=>({t:`일손 ${n}명 모으기`,c:G=>[hands(G),n]}), wise=n=>({t:`옛 지혜 ${n}가지 배우기`,c:G=>[Object.keys(G.perk).length,n],go:['poi']});
+const QUEST = [
+  [did('harvest',30,'밀을 30번 거두기'), see('home',75), site('field'), did('n_rockw',8,'들판의 바위 8개 깨기','rockw'), did('n_bushw',10,'산딸기 덤불 10곳 따기','bushw'), poi(4), {t:'첫 겨울 넘기기',c:G=>[year(G)-1,1]}, species(3), people(3), give('cooked',20,'굶주린 나그네에게 고기 건네기'), signs(2)],
+  [did('n_herb',30,'약초 30포기 캐기','herb'), did('potion',20,'모닥불에서 약 20개 달이기'), site('bridge'), see('field',70), see('plain',60), did('n_woolly',26,'들양 털 26번 깎기','woolly'), site('plain'), did('n_deerw',14,'들사슴 14마리 사냥','deerw'), did('fishing',14,'물고기 14번 낚기'), poi(9), sky(1), wise(2), people(10), give('bean',90,'이웃 마을에 씨콩 보내기'), did('event',4,'들판에 찾아온 일 4번 겪어 내기'), did('h_carrot',12,'당근 12번 거두기'), pet('horse'), signs(5)],
+  [see('valley',55), see('home',95), did('n_copperw',24,'구리 바위 24개 캐기','copperw'), did('harvest',220,'작물을 220번 거두기'), did('n_hard',50,'아름드리나무 50그루 베기','hard'), did('n_stag',1,'골짜기의 흰사슴 지켜보기','stag'), site('valley'), did('n_mush',26,'숲버섯 26무더기 따기','mush'), did('n_boar',22,'멧돼지 22마리 사냥','boar'), did('n_duck',12,'호수의 물새 12마리 사냥','duck'), site('field',2), did('bronze',120,'청동 120개 녹이기'), poi(15), species(7), wise(4), people(18), give('plank',90,'나무꾼의 오두막 고쳐 주기'), did('event',9,'찾아온 일 9번 겪어 내기'), did('h_pumpkin',10,'호박 10번 거두기'), pet('hog')],
+  [see('lake',90), see('valley',80), did('n_coalw',26,'석탄 바위 26개 캐기','coalw'), did('n_pearl',36,'호수에서 진주조개 36번 찾기','pearl'), site('lake'), species(10), see('mount',60), did('n_ironw',30,'철 바위 30개 캐기','ironw'), did('n_goat',16,'산양 16마리 사냥','goat'), did('n_crystal',55,'동굴에서 수정 55번 캐기','crystal'), site('cave'), site('plain',2), did('cloth',90,'천 90필 짜기'), sky(3), poi(22), wise(5), people(30), give('bread',160,'갱도의 광부들에게 빵 보내기'), did('event',14,'찾아온 일 14번 겪어 내기'), did('h_cabbage',14,'배추 14번 거두기'), pet('swan'), signs(8)],
+  [see('waste',75), see('mount',80), did('n_sandw',26,'규석 바위 26개 캐기','sandw'), did('n_oilw',22,'기름 웅덩이 22번 푸기','oilw'), did('n_salt',24,'바닷가에서 소금 24번 긁기','salt'), did('n_fossil',42,'화석 42번 발굴하기','fossil'), site('waste'), did('n_gazelle',20,'협곡 영양 20마리 사냥','gazelle'), did('n_cactus',26,'선인장 열매 26번 따기','cactus'), see('isle',75), did('n_palm',40,'고무나무 수액 40번 받기','palm'), did('n_crab',26,'바닷가에서 게 26마리 잡기','crab'), site('isle'), species(13), did('steel',160,'강철 160개 만들기'), site('valley',2), site('lake',2), poi(30), wise(6), people(44), give('jerky',90,'먼 배에 절인 생선 실어 보내기'), did('event',19,'찾아온 일 19번 겪어 내기'), did('h_melon',8,'수박 8번 거두기'), did('h_tomato',14,'토마토 14번 거두기'), pet('camel'), pet('turtle')],
+  [site('light'), did('n_turtle',1,'바다거북 지켜보기','turtle'), see('ember',80), did('harvest',700,'작물을 700번 거두기'), did('fishing',90,'물고기 90번 낚기'), did('n_obsid',42,'흑요석 42번 캐기','obsid'), did('n_sulfur',42,'유황 42번 캐기','sulfur'), did('n_lizard',18,'불도마뱀 18마리 사냥','lizard'), site('ember'), site('cave',2), site('waste',2), site('isle',2), did('powder',90,'발파약 90개 만들기'), sky(6), poi(38), wise(8), people(64), give('potion',110,'돌림병 도는 마을에 약 보내기'), did('event',24,'찾아온 일 24번 겪어 내기'), pet('newt'), grown(2,2), signs(11)],
+  [see('snow',80), see('field',95), see('plain',90), did('n_frost',50,'서리꽃 50번 꺾기','frost'), did('n_star',45,'별조각 45번 줍기','star'), site('snow'), did('n_reindeer',22,'순록 22마리 사냥','reindeer'), did('n_wolfw',14,'눈늑대 14마리 사냥','wolfw'), site('field',3), site('valley',3), site('cave',3), site('snow',2), site('ember',2), site('plain',3), site('lake',3), site('waste',3), site('isle',3), did('coldwire',90,'초전도선 90가닥 잇기'), species(15), sky(9), poi(46), wise(10), people(90), give('lumen',60,'섬의 모든 마을에 빛열매 나누기'), site('obs'), pet('rein'), grown(3,3)],
+];
+// 찾아온 일. go가 있으면 지도에 표시된 곳으로 가야 하고, 아니면 고른다. 늦으면 miss
+const EVENT = {
+  trader:{t:'떠돌이 상인', m:'짐을 잔뜩 진 상인이 들판에 쉬어 갑니다.', sec:120, trade:1},
+  wolves:{t:'늑대 떼', m:'굶주린 늑대들이 우리를 맴돕니다.', sec:60, opt:[['횃불을 휘둘러 쫓기, 기력 15',{en:15},'hide',4],['고기 던져 주기',{res:'meat',n:6},'hide',1]], miss:G=>{ G.res.meat=Math.floor(has(G,'meat')*.6); return '늑대들이 고기를 훔쳐 갔어요'; }},
+  drought:{t:'마른 땅', m:'비가 오지 않아 잎이 말라 갑니다.', sec:75, era:1, opt:[['강물 길어 나르기, 기력 25',{en:25},'seed',12]], miss:G=>{ G.tiles.forEach(t=>t&&t.crop&&(t.g*=.5)); return '작물이 절반쯤 시들었어요'; }},
+  locust:{t:'메뚜기 떼', m:'하늘 한쪽이 어두워지더니 메뚜기가 내려앉습니다.', sec:60, era:1, opt:[['젖은 나무로 연기 피우기',{res:'wood',n:15},'seed',8]], miss:G=>{ G.tiles.forEach(t=>t&&t.crop&&(t.g*=.4)); return '메뚜기가 밭을 훑고 갔어요'; }},
+  sick:{t:'앓는 일손', m:'일손들이 열이 올라 자리에 누웠습니다.', sec:90, era:1, opt:[['약 먹이기',{res:'potion',n:3},'relic',1],['따뜻한 끼니와 쉬는 날 주기',{res:'cooked',n:12},'berry',10]], miss:G=>{ G.slow=G.t+180; return '한동안 일손이 느려집니다'; }},
+  feast:{t:'들판 잔치', m:'이웃들이 먹을 것을 들고 모였습니다.', sec:90, opt:[['함께 먹고 노래하기, 콩',{res:'bean',n:15},'boost',1],['함께 먹고 노래하기, 구운 고기',{res:'cooked',n:10},'boost',1]], miss:()=>'이웃들이 조용히 돌아갔어요'},
+  meteor:{t:'별똥별', m:'밤하늘이 갈라지더니 어딘가에 떨어졌습니다. 지도에 표시된 곳으로 가 보세요.', sec:300, go:1, out:G=>({[['stone','copper','iron','coal','crystal','sulfur','star'][G.era]]:12+G.era*3,relic:1}), miss:()=>'별똥별의 열기가 식어 버렸어요'},
+  lost:{t:'길 잃은 아이', m:'들에서 우는 소리가 납니다. 지도에 표시된 곳에서 찾아 주세요.', sec:300, go:1, out:()=>({bread:10,relic:1}), miss:()=>'아이는 다른 이가 데려다주었대요'},
+  cart:{t:'엎어진 수레', m:'짐수레가 길에서 엎어졌습니다. 지도에 표시된 곳으로 가서 도와주세요.', sec:300, go:1, out:G=>({[['wood','brick','bronze','ironbar','steel','glass','chip'][G.era]]:14,seed:10}), miss:()=>'수레 주인이 혼자 짐을 꾸려 떠났어요'},
+  herd:{t:'큰 짐승 떼', m:'짐승 떼가 들을 지나갑니다. 지도에 표시된 곳에서 사냥할 수 있어요.', sec:240, go:1, era:1, out:()=>({meat:24,hide:12}), miss:()=>'짐승 떼가 멀리 사라졌어요'},
+};
+const LAND = [16,22,28,34,40,48,48], COLS = 8, ROWS = 6;
+// 움막에서 가까운 칸부터 열린다
+const ORDER = [...Array(COLS*ROWS).keys()].sort((a,b) => dist(a)-dist(b) || a-b);
+function dist(i){ return Math.hypot((i%COLS)-3.5, Math.floor(i/COLS)-2.5); }
+const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
+
+function create(){
+  const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
+    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, evt:null, evNext:260, boost:0, slow:0};
+  G.tiles[ORDER[0]] = {b:'hut', acc:0};
+  explore(G,0,0,26); return G;
+}
+function load(o){ // 저장본이 깨졌으면 null
+  if(!o || o.v!==1 || !Array.isArray(o.tiles) || o.tiles.length!==COLS*ROWS || !ERAS[o.era]) return null;
+  const G = {...create(), ...o, ev:[]};
+  G.eco = {...create().eco, ...o.eco};
+  if(!Array.isArray(G.seen)||G.seen.length!==200) G.seen=create().seen;
+  if(!G.pet||typeof G.pet!=='object') G.pet={}; if(!G.cart||typeof G.cart!=='object') G.cart={}; if(!owns(G,G.ride)) G.ride=null;
+  if(!FISH.f1||!WX[G.wx]) G.wx='clear'; if(G.evt&&!EVENT[G.evt.id]) G.evt=null;
+  return G;
+}
+const josa = (w,a,b) => w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b);
+const has = (G,k) => G.res[k]||0;
+const keep = k => CROPS[k]&&CROPS[k].wild?4:0; // 다시 심을 몫은 먹지 않고 남긴다
+const tamed = (G,k) => !!(G.pet[k]&&G.pet[k].lv);
+const season = G => Math.floor(G.t/SEASON_SEC)%4;
+const year = G => Math.floor(G.t/SEASON_SEC/4)+1;
+const maxEn = G => 60+15*G.era+(G.perk.lungs?30:0);
+const count = (G,b) => G.tiles.reduce((n,t)=>n+(t&&t.b===b),0);
+const open = G => ORDER.slice(0,LAND[G.era]);
+const hands = G => G.tiles.reduce((n,t)=>n+(t&&BUILD[t.b].hands||0),0)+Object.keys(G.site).reduce((n,k)=>n+(SITE[k].big?0:G.site[k]*2),0);
+const robots = G => G.tiles.reduce((n,t)=>n+(t&&BUILD[t.b].robot?BUILD[t.b].hands:0),0);
+const busy = G => Object.values(G.work).reduce((a,b)=>a+b,0);
+const lack = (G,cost,n=1) => Object.keys(cost).filter(k=>has(G,k)<cost[k]*n);
+const pay = (G,cost,n=1) => { for(const k in cost) G.res[k]=has(G,k)-cost[k]*n; };
+const cap = G => 200+150*G.era; // 창고 한 칸에 쌓이는 만큼. 그 위로는 저절로 모이지 않는다
+const gain = (G,k,n,at) => { if(n<=0) return; if(at===undefined&&has(G,k)>=cap(G)) return; G.res[k]=has(G,k)+n; if(at!==undefined) G.ev.push({gain:k,n,at}); };
+const say = (G,msg,kind) => G.ev.push({msg,kind});
+const lackMsg = (G,ks) => ks.map(k=>RES[k][0]).join(', ')+' 부족';
+const inc = (G,k,n=1) => { G.st[k]=(G.st[k]||0)+n; };
+const spend = (G,n) => { if(G.en<n) return '기력이 부족해요. 무언가를 먹거나 잠시 쉬세요'; G.en-=n; return null; };
+
+// 채집·사냥. who='hand'면 일손이 하는 일이라 기력이 들지 않고, 씨가 마르지 않게 남겨 둔다
+function gather(G,id,who='me',at=id){
+  const j=JOBS[id];
+  if((j.era||0)>G.era) return ERAS[j.era].name+'부터 할 수 있어요';
+  if(j.tool&&!G.tools[j.tool]) return josa(TOOLS[j.tool].name,'이','가')+' 필요해요';
+  if(id==='farm') return tend(G);
+  const e=j.eco, hand=who==='hand';
+  if(e && G.eco[e]<(hand?Math.max(1,ECO[e].K*.5):1)) return josa(ECO[e].name,'이','가')+' 거의 남지 않았어요. 돌아올 때까지 기다려 주세요';
+  if(!hand){ const m=spend(G,j.en); if(m) return m; }
+  const mark=hand?undefined:at;
+  if(id==='wood'){
+    const n=G.tools.saw?14:G.tools.axe2?7:G.tools.axe1?4:1;
+    if(n>1) G.eco.tree--; // 맨손이면 떨어진 가지만 줍는다
+    gain(G,'wood',n,mark);
+  } else if(id==='stone') gain(G,'stone',Math.round((G.tools.pick1?3:1)*ore(G)),mark);
+  else {
+    if(e) G.eco[e]--;
+    const mult=['copper','iron','coal','oil','sand'].includes(id)?ore(G):1;
+    for(const k in j.out) gain(G,k,Math.round(j.out[k]*mult),mark);
+    if(id==='fiber'&&Math.random()<.6) gain(G,'seed',1,mark);
+  }
+  return null;
+}
+const ore = G => G.tools.drill?2:G.tools.pick3?1.5:1;
+
+function cropLock(G,c){ return CROPS[c].era>G.era ? ERAS[CROPS[c].era].name+'부터 심을 수 있어요' : null; }
+function plant(G,i,c=G.crop,hand){
+  const t=G.tiles[i], C=CROPS[c];
+  if(!t||t.b!=='plot') return '밭이 아니에요';
+  if(t.crop) return '이미 자라고 있어요';
+  const l=cropLock(G,c); if(l) return l;
+  const cost=C.wild?{[c]:1}:{seed:1,...C.cost}, k=lack(G,cost); if(k.length) return C.wild?`심을 ${josa(C.name,'이','가')} 없어요. ${World.REGIONS[C.wild][0]}에서 찾아 오세요`:lackMsg(G,k)+'. 풀을 뜯으면 씨앗이 나와요'.repeat(k[0]==='seed');
+  if(!hand&&!G.tools.tractor){ const m=spend(G,1); if(m) return m; }
+  pay(G,cost); t.crop=c; t.last=c; t.g=0; return null;
+}
+function harvest(G,i,hand){
+  const t=G.tiles[i];
+  if(!t||!t.crop) return '거둘 것이 없어요';
+  if(t.g<1) return '아직 덜 자랐어요';
+  if(!hand&&!G.tools.tractor){ const m=spend(G,1); if(m) return m; }
+  const C=CROPS[t.crop], n=Math.max(1,Math.round(C.out*(G.tools.plow?1.5:1)*(G.era>4?1.5:1)*(.5+.5*t.soil/100)));
+  gain(G,t.crop,n,hand?undefined:'t'+i); if(!C.wild) gain(G,'seed',1+(Math.random()<.4));
+  t.soil=Math.max(0,Math.min(100,t.soil+C.soil)); inc(G,'h_'+t.crop); t.crop=null; t.g=0; inc(G,'harvest'); return null;
+}
+function tend(G){
+  let i=G.tiles.findIndex(t=>t&&t.crop&&t.g>=1);
+  if(i>=0) return harvest(G,i,true);
+  i=G.tiles.findIndex(t=>t&&t.b==='plot'&&!t.crop&&t.soil>=20); // 지친 땅은 쉬게 둔다
+  return i<0?'할 일이 없어요':plant(G,i,G.tiles[i].last||G.crop,true);
+}
+function buildLock(G,b){
+  const B=BUILD[b];
+  if(B.era>G.era) return ERAS[B.era].name+'에 열려요';
+  if(B.tool&&!G.tools[B.tool]) return josa(TOOLS[B.tool].name,'이','가')+' 필요해요';
+  if(B.max&&count(G,b)>=B.max) return '더 지을 수 없어요';
+  const k=lack(G,B.cost); return k.length?lackMsg(G,k):null;
+}
+function build(G,i,b){
+  const l=buildLock(G,b); if(l) return l;
+  if(!open(G).includes(i)) return '아직 넓히지 못한 땅이에요';
+  if(G.tiles[i]) return '이미 무언가 있어요';
+  const m=spend(G,b==='plot'?3:4); if(m) return m;
+  pay(G,BUILD[b].cost);
+  G.tiles[i]=b==='plot'?{b,soil:80,crop:null,g:0,last:null}:{b,acc:0};
+  return null;
+}
+function demolish(G,i){
+  const t=G.tiles[i]; if(!t) return '빈 땅이에요';
+  if(t.b==='hut'&&hands(G)<=1) return '마지막 움막은 허물 수 없어요';
+  const c=BUILD[t.b].cost; for(const k in c) gain(G,k,Math.floor(c[k]/2),'t'+i);
+  G.tiles[i]=null; trim(G); return null;
+}
+function trim(G){ let over=busy(G)-hands(G); for(const k in G.work) while(over>0&&G.work[k]>0){ G.work[k]--; over--; } }
+function makeTool(G,id){
+  const T=TOOLS[id]; if(G.tools[id]) return '이미 있어요'; if(T.era>G.era) return ERAS[T.era].name+'에 열려요';
+  const k=lack(G,T.cost); if(k.length) return lackMsg(G,k);
+  pay(G,T.cost); G.tools[id]=1; say(G,T.name+' 완성. '+T.tip,'good'); return null;
+}
+function recipeLock(G,id){
+  const R=RECIPES[id]; if((R.era||0)>G.era) return ERAS[R.era].name+'에 열려요';
+  return count(G,R.at)?null:BUILD[R.at].name+'에서 만들어요';
+}
+function craft(G,id,n=1,hand){
+  const R=RECIPES[id], l=recipeLock(G,id); if(l) return l;
+  const k=lack(G,R.in,n); if(k.length) return lackMsg(G,k);
+  pay(G,R.in,n); gain(G,id,R.n*n,hand?undefined:'ui'); inc(G,id,R.n*n); return null;
+}
+function assign(G,job,d){
+  if(d>0){
+    if(busy(G)>=hands(G)) return '쉬는 일손이 없어요. 집을 더 지으세요';
+    const j=JOBS[job];
+    if(j){ if((j.era||0)>G.era) return ERAS[j.era].name+'부터 할 수 있어요'; if(j.tool&&!G.tools[j.tool]) return josa(TOOLS[j.tool].name,'이','가')+' 필요해요'; }
+    else { const l=recipeLock(G,job); if(l) return l; }
+  }
+  G.work[job]=Math.max(0,(G.work[job]||0)+d); return null;
+}
+function eat(G){
+  if(G.en>=maxEn(G)) return '기력이 가득해요';
+  const k=[...EAT].reverse().find(k=>k!=='lumen'&&has(G,k)>keep(k))||(has(G,'lumen')>0?'lumen':null);
+  if(!k) return '먹을 것이 없어요. 열매를 따거나 고기를 구우세요';
+  G.res[k]--; G.en=Math.min(maxEn(G),G.en+RES[k][3]*1.5); return null;
+}
+function goals(G){
+  const E=ERAS[G.era];
+  return [
+    ...E.tools.map(k=>({t:'도구', name:TOOLS[k].name, have:G.tools[k]?1:0, need:1})),
+    ...Object.keys(E.need).map(k=>({t:'건물', name:BUILD[k].name, have:count(G,k), need:E.need[k]})),
+    ...Object.keys(E.pay).map(k=>({t:'바칠 것', res:k, name:RES[k][0], have:Math.floor(has(G,k)), need:E.pay[k]})),
+  ];
+}
+// ---- 탐험 ----
+const cellAt=(x,z)=>{ const i=Math.floor((x-World.X0)/World.CELL),j=Math.floor((z-World.Z0)/World.CELL); return i<0||j<0||i>=World.N||j>=World.N?-1:j*World.N+i; };
+const isSeen=(G,c)=>c>=0&&!!(G.seen[c>>5]>>>(c&31)&1);
+let pctFor=null,pctOf=null; // 지역별로 밝힌 칸 수. 같은 판이면 다시 세지 않는다
+function seenPct(G,r){ if(pctFor!==G){ pctFor=G; pctOf={}; World.cells.forEach((k,c)=>{ if(isSeen(G,c)) pctOf[k]=(pctOf[k]||0)+1; }); } return 100*(pctOf[r]||0)/World.total[r]; }
+function explore(G,x,z,R=G.perk.eye?34:26){ // 둘레를 밝히고, 새로 들어선 지역과 가까운 자취를 알린다
+  const n=Math.ceil(R/World.CELL); let fresh=0;
+  for(let a=-n;a<=n;a++) for(let b=-n;b<=n;b++){ const X=x+a*World.CELL,Z=z+b*World.CELL,c=cellAt(X,Z); if(c<0||Math.hypot(a,b)*World.CELL>R||isSeen(G,c)) continue; if(pctFor===G){ const k=World.cells[c]; pctOf[k]=(pctOf[k]||0)+1; } G.seen[c>>5]|=1<<(c&31); fresh++; }
+  return fresh; }
+function visit(G,x,z){ // 걷는 동안 부른다
+  explore(G,x,z); G.pos=[Math.round(x*10)/10,Math.round(z*10)/10];
+  const c=cellAt(x,z),r=c<0?'sea':World.cells[c]; if(r!=='sea'&&!G.done['in_'+r]){ G.done['in_'+r]=1; if(r!=='home') G.ev.push({place:r}); }
+  World.pois.forEach((p,i)=>{ if(!G.poi[i]&&Math.hypot(p.x-x,p.z-z)<4.5) discover(G,i); });
+  SIGN.forEach((p,i)=>{ if(!G.done['sg'+i]&&Math.hypot(p[0]-x,p[1]-z)<4) readSign(G,i); });
+  if(G.evt&&G.evt.x!==undefined&&Math.hypot(G.evt.x-x,G.evt.z-z)<5){ const E=EVENT[G.evt.id],o=E.out(G); for(const k in o) gain(G,k,o[k],'ui'); inc(G,'event'); say(G,E.t+'. 잘 찾아왔어요','good'); G.evt=null; } }
+function discover(G,i){ const p=World.pois[i],e=G.era; G.poi[i]=1; gain(G,'relic',1,'ui'); const k=[['seed','fiber','wheat'],['herb','copper','hide'],['bronze','bean','hard'],['ironbar','cloth','bread'],['steel','cactus','coal'],['cell','glass','steel'],['chip','alloy','lumen']][e][i%3]; gain(G,k,6+e*2,'ui'); G.ev.push({found:i}); }
+const cool=(G,i)=>Math.max(0,(G.took[i]||0)-G.t);
+function nodeLock(G,i){ const n=World.nodes[i],K=NODE[n.kind]; if((K.era||0)>G.era) return ERAS[K.era].name+'부터 할 수 있어요'; if(K.tool&&!G.tools[K.tool]) return josa(TOOLS[K.tool].name,'이','가')+' 필요해요'; if(cool(G,i)) return '아직 다시 자라지 않았어요'; return null; }
+function gatherNode(G,i){ const n=World.nodes[i],K=NODE[n.kind],l=nodeLock(G,i); if(l) return l; const m=spend(G,K.en); if(m) return m;
+  const ex=K.live?(G.perk.hunt&&!K.out.relic?1.5:1):(G.perk.vein&&K.tool&&K.tool.startsWith('pick')?1.5:1);
+  for(const k in K.out) gain(G,k,Math.round(K.out[k]*ex),'n'+i); inc(G,'n_'+n.kind); G.took[i]=G.t+(K.cd||EASY.cd);
+  const w=WILD[n.r]; if(w&&CROPS[w].era<=G.era&&!K.out.relic&&(has(G,w)<2||Math.random()<.3)){ gain(G,w,2,'n'+i); if(!G.done['w_'+w]){ G.done['w_'+w]=1; say(G,`야생 ${josa(CROPS[w].name,'을','를')} 찾았어요. 밭에 심으면 불어납니다`,'good'); } } // 그 지역에서만 나는 작물
+  return null; }
+// ---- 길들이기 ----
+const petAt=k=>{ const P=PET[k],[sx,sz]=World.SITES[P.r],L=World.nodes.filter(n=>n.r===P.r&&!['pearl','duck','turtle','crystal'].includes(n.kind)).sort((a,b)=>Math.hypot(a.x-sx,a.z-sz)-Math.hypot(b.x-sx,b.z-sz)),n=L[Math.floor(L.length*.45)]; return n?[n.x+1.6,n.z+1.6]:toward(P.r,7); }; // 거점에서 조금 떨어진, 걸어서 닿는 자리
+function petLock(G,k){ const P=PET[k],s=G.pet[k]||{}; if(P.era>G.era) return ERAS[P.era].name+'부터 길들일 수 있어요'; if(s.lv>=3) return '다 자랐어요'; if((s.t||0)>G.t) return '배가 불러요. 조금 있다가 다시 주세요';
+  return has(G,P.eat)<P.n?`${josa(RES[P.eat][0],'이','가')} ${P.n}개 있어야 해요`:null; }
+function befriend(G,k){ const l=petLock(G,k); if(l) return l; const P=PET[k],s=G.pet[k]=G.pet[k]||{b:0,g:0}; pay(G,{[P.eat]:P.n}); s.t=G.t+50;
+  if(!s.lv){ if(++s.b<3) say(G,`${josa(P.name,'이','가')} 조금 다가왔어요 (${s.b}/3)`,'good'); else { s.lv=1; if(P.ride&&!G.ride) G.ride=k; G.ev.push({pet:k}); } }
+  else { s.g=(s.g||0)+1; const lv=1+PETGROW.filter((n,i)=>i&&s.g>=n).length; if(lv>s.lv){ s.lv=lv; G.ev.push({pet:k,lv}); } else say(G,`${josa(P.name,'이','가')} 잘 먹었어요. 다음 단계까지 ${PETGROW[s.lv]-s.g}번`,'good'); }
+  return null; }
+const owns=(G,k)=>!!k&&(RIDE[k]?!!G.cart[k]:!!PET[k]&&!!PET[k].ride&&tamed(G,k));
+function makeRide(G,k){ const R=RIDE[k]; if(!R||G.cart[k]) return '이미 있어요'; if(R.era>G.era) return ERAS[R.era].name+'에 열려요'; const l=lack(G,R.cost); if(l.length) return lackMsg(G,l); pay(G,R.cost); G.cart[k]=1; G.ride=k; G.ev.push({made:k}); return null; }
+function mount(G,k){ if(k&&!owns(G,k)) return '탈 수 없어요'; G.ride=G.ride===k?null:k; return null; }
+// 걷는 빠르기에 곱하는 값. 탈것과 바람 신은 더 빠른 쪽만 친다
+const pace=(G,wet,foot)=>{ const up=k=>tamed(G,k)?(G.pet[k].lv-1)*.1:0; if(wet) return tamed(G,'turtle')?PET.turtle.swim+up('turtle'):1; return Math.max(G.tools.hover?1.7:1,foot||!owns(G,G.ride)?1:RIDE[G.ride]?RIDE[G.ride].go:PET[G.ride].ride+up(G.ride)); };
+const petOut=(G,k)=>{ const o={}; if(tamed(G,k)&&PET[k].out) for(const r in PET[k].out) o[r]=PET[k].out[r]*G.pet[k].lv; return o; };
+function readSign(G,i){ if(!SIGN[i]) return; if(!G.done['sg'+i]){ G.done['sg'+i]=1; gain(G,'seed',3,'ui'); } G.ev.push({sign:i}); }
+function siteLock(G,k){ const S=SITE[k],l=G.site[k]||0; if(S.era>G.era) return ERAS[S.era].name+'에 세울 수 있어요'; if(l>=S.cost.length) return '더 키울 수 없어요'; if(l&&Math.min(6,l+S.era)>G.era) return ERAS[Math.min(6,l+S.era)].name+'에 키울 수 있어요'; const q=lack(G,S.cost[l]); return q.length?lackMsg(G,q):null; }
+function raise(G,k){ const l=siteLock(G,k); if(l) return l; const S=SITE[k]; pay(G,S.cost[G.site[k]||0]); G.site[k]=(G.site[k]||0)+1; const [x,z]=World.SITES[k]; explore(G,x,z,k==='light'?150:k==='obs'?110:44+G.site[k]*14); G.ev.push({raised:k}); return null; }
+const siteOut=(G,k)=>{ const o={},S=SITE[k],l=G.site[k]||0; if(l&&S.out) for(const r in S.out) o[r]=S.out[r]*[0,1,2,4][l]*(G.perk.camp?1.5:1); return o; };
+function learn(G,k){ if(G.perk[k]) return '이미 배웠어요'; const q=lack(G,{relic:PERK[k].cost}); if(q.length) return '옛 조각이 모자라요. 옛사람의 자취를 찾아보세요'; pay(G,{relic:PERK[k].cost}); G.perk[k]=1; say(G,PERK[k].name+'. '+PERK[k].tip,'good'); return null; }
+// ---- 하늘 ----
+const hour=G=>(G.t/DAY+.3)%1; // 0 한밤, .25 해돋이, .5 한낮, .75 해넘이
+const night=G=>{ const h=hour(G); return h<.2||h>.8; };
+const wxAt=(G,r)=>r==='snow'?({rain:'snow',storm:'snow'}[G.wx]||G.wx):r==='waste'?({rain:'cloud',snow:'clear',fog:'clear'}[G.wx]||G.wx):r==='ember'?({snow:'cloud',fog:'cloud'}[G.wx]||G.wx):G.wx;
+function gaze(G,r){ if(!SKY[r]||G.sky[r]||!night(G)||!['clear'].includes(wxAt(G,r))) return false; G.sky[r]=1; gain(G,'relic',1,'ui'); say(G,`${World.REGIONS[r][0]}에서 ${josa(SKY[r],'을','를')} 찾았어요`,'good'); return true; }
+// ---- 낚시 ----
+function bite(G,water,r=Math.random()){ const cold=season(G)===3,pool=Object.keys(FISH).filter(k=>{ const [,w,,,c]=FISH[k]; return w===water&&(!c||c===G.wx||(c==='night'&&night(G))||(c==='cold'&&cold)||(c==='rain'&&G.wx==='storm')); }), w=k=>{ const q=FISH[k][2]; return (q+(q<5?(G.tools.rod2?1.5:0)+(G.perk.line?2:0)+(FISH[k][4]?2:0):0))*(G.fish[k]?1:2); };
+  let a=pool.reduce((n,k)=>n+w(k),0)*r; for(const k of pool){ a-=w(k); if(a<=0) return k; } return pool[0]; }
+function land(G,k,size){ const F=FISH[k],first=!G.fish[k]; G.fish[k]=Math.max(G.fish[k]||0,size); gain(G,'fish',Math.round(F[3]*(.7+size*.6)),'ui'); if(first) gain(G,'relic',F[2]<4?2:F[2]<6?1:0,'ui'); if(F[2]<=2) gain(G,'pearl',2,'ui'); inc(G,'fishing'); return first; }
+// ---- 과업과 찾아온 일 ----
+const qkey=(e,i)=>'q'+e+'_'+i;
+const quests=G=>QUEST[G.era].map((q,i)=>{ const done=!!G.done[qkey(G.era,i)],[a,b]=done?[1,1]:q.c(G); return {i,t:q.t,done,have:Math.min(a,b),need:b,give:q.give,go:q.go}; });
+const reward=G=>({[['wood','copper','bronze','ironbar','steel','cell','chip'][G.era]]:4+G.era,seed:3});
+function finish(G,i){ const q=QUEST[G.era][i],K=qkey(G.era,i); if(G.done[K]) return '이미 끝낸 일이에요'; const [a,b]=q.c(G); if(a<b) return q.give?lackMsg(G,Object.keys(q.give)):'아직 끝나지 않았어요'; if(q.give) pay(G,q.give); G.done[K]=1; const w=reward(G); for(const k in w) gain(G,k,w[k],'ui'); say(G,'과업을 마쳤어요. '+q.t,'good'); return null; }
+function target(G){ // 다음으로 찾아갈 곳 [x,z,이름]
+  if(G.evt&&G.evt.x!==undefined) return [G.evt.x,G.evt.z,EVENT[G.evt.id].t];
+  const p=G.pos||[0,10], far=(x,z)=>Math.hypot(x-p[0],z-p[1]); let L=quests(G).filter(q=>!q.done&&q.go&&q.have<q.need); if(G.aim!==undefined) L=L.filter(q=>q.i===G.aim).concat(L); 
+  for(const q of L){ const t=place(G,q.go,far); if(t) return [...t,q.t]; } return null; }
+function place(G,go,far){ let b=null,d=1e9; const put=(x,z)=>{ const q=far(x,z); if(q<d){ d=q; b=[x,z]; } };
+  if(go[0]==='site') return World.SITES[go[1]]; if(go[0]==='pet') return shut(G,PET[go[1]].r)||tamed(G,go[1])?null:petAt(go[1]);
+  if(go[0]==='sign') SIGN.forEach((p,i)=>{ if(!G.done['sg'+i]&&!shut(G,World.region(p[0],p[1]))) put(p[0],p[1]); });
+  if(go[0]==='water') return G.era>2?[56,126]:[3,-25];
+  if(go[0]==='region') World.cells.forEach((r,c)=>{ if(r===go[1]&&!isSeen(G,c)) put(World.X0+(c%World.N+.5)*World.CELL,World.Z0+(Math.floor(c/World.N)+.5)*World.CELL); });
+  if(go[0]==='node') World.nodes.forEach((n,i)=>{ if(n.kind===go[1]&&!cool(G,i)) put(n.x,n.z); });
+  if(go[0]==='poi'){ World.pois.forEach((n,i)=>{ if(!G.poi[i]&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)) put(n.x,n.z); }); if(!b) World.cells.forEach((r,c)=>{ if(r!=='sea'&&!shut(G,r)&&!isSeen(G,c)) put(World.X0+(c%World.N+.5)*World.CELL,World.Z0+(Math.floor(c/World.N)+.5)*World.CELL); }); }
+  return b; }
+const SHUT={plain:G=>!G.site.bridge&&!G.tools.raft,lake:G=>!G.tools.raft,waste:G=>!G.tools.flask,isle:G=>!G.tools.ship,ember:G=>!G.tools.suit,snow:G=>!G.tools.coat}, shut=(G,r)=>!!(SHUT[r]&&SHUT[r](G)); // 아직 들어갈 채비가 안 된 지역
+function choose(G,i){ const e=G.evt; if(!e) return '이미 지나간 일이에요'; const E=EVENT[e.id];
+  if(E.trade){ const o=e.offers[i],q=lack(G,{[o[0]]:o[1]}); if(q.length) return lackMsg(G,q); pay(G,{[o[0]]:o[1]}); gain(G,o[2],o[3],'ui'); }
+  else { const [,c,k,n]=E.opt[i]; if(c.en){ const m=spend(G,c.en); if(m) return m; } else { const q=lack(G,{[c.res]:c.n}); if(q.length) return lackMsg(G,q); pay(G,{[c.res]:c.n}); } if(k==='boost'){ G.boost=G.t+240; say(G,'흥이 올라 한동안 작물과 일손이 빨라집니다','good'); } else { gain(G,k,n,'ui'); say(G,E.t+'. 잘 넘겼어요','good'); } }
+  inc(G,'event'); G.evt=null; return null; }
+function happen(G,id){ const E=EVENT[id],e={id,until:G.t+E.sec};
+  if(E.go){ const L=World.nodes.filter(n=>!['mount','lake'].includes(n.r)&&n.kind!=='stag'&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)); if(L.length<3) return false; const p=G.pos||[0,10],n=L.map(n=>[Math.hypot(n.x-p[0],n.z-p[1])+Math.random()*60,n]).filter(q=>q[0]>30).sort((a,b)=>a[0]-b[0])[0]; if(!n) return false; e.x=n[1].x; e.z=n[1].z; }
+  if(E.trade){ const T=[['wood','stone','fiber','berry'],['clay','brick','copper','hide'],['bronze','hard','bread','iron'],['ironbar','cloth','coal','pearl'],['steel','crystal','oil','salt'],['plastic','glass','cell','obsid'],['chip','alloy','frost','star']], own=Object.keys(G.res).filter(k=>k!=='relic'&&has(G,k)>=16).sort(()=>Math.random()-.5); if(own.length<2) return false; e.offers=[...own.slice(0,3)].map((k,i)=>{ const q=T[G.era][Math.floor(Math.random()*4)]; return [k,12+i*2,q===k?'seed':q,6]; }); if(has(G,own[0])>=40) e.offers.push([own[0],40,'relic',1]); }
+  G.evt=e; G.ev.push({event:id}); return true; }
+function advance(G){
+  if(G.won) return '이미 하늘에 씨를 뿌렸어요';
+  if(goals(G).some(g=>g.have<g.need)||quests(G).some(q=>!q.done)) return '아직 갖추지 못한 것이 있어요';
+  pay(G,ERAS[G.era].pay);
+  if(G.era===ERAS.length-1) G.won=true; else G.era++;
+  G.en=maxEn(G); G.ev.push({era:G.era,won:G.won}); return null;
+}
+function growth(G,i){ // 둘레 건물이 밭에 주는 힘
+  let grow=(G.perk.green?1.2:1)*(G.boost>G.t?1.5:1)*(G.wx==='rain'?1.35:1), winter=false, soil=0; const base=grow; let near1=1;
+  for(const n of near(i)){ const a=G.tiles[n]&&BUILD[G.tiles[n].b].aura; if(a){ near1=Math.max(near1,1+(a.grow||0)); winter=winter||!!a.winter; soil=Math.max(soil,a.soil||0); } }
+  return {grow:base*near1,winter,soil};
+}
+function grows(G,i){ const t=G.tiles[i]; return CROPS[t.crop].seasons.includes(season(G))||growth(G,i).winter; }
+
+function tick(G,dt){
+  const was=season(G); G.t+=dt; const s=season(G), cold=s===3;
+  if(s!==was) say(G,['봄이 왔어요. 짐승이 새끼를 치고 씨 뿌리기 좋은 때예요','여름이에요. 모든 작물이 자라요','가을이에요. 겨울이 오기 전에 거두세요','겨울이에요. 밭이 멈추고 열매도 열리지 않아요'][s],'season');
+  G.en=Math.min(maxEn(G),G.en+dt*(G.perk.sleep?1.4:1)*(1.5+.25*G.era)*(cold&&!count(G,'fire')?.4:1));
+  // 자연: 수가 많을수록 빨리 늘다가 땅의 한계에서 멈춘다. 늑대는 사슴을 먹고, 사슴이 없으면 굶는다
+  const e=G.eco;
+  for(const k in ECO){ const E=ECO[k]; if(!E.r) continue;
+    let d=e[k]*E.r*(1-e[k]/E.K)*(cold?E.winter:1)*(k==='tree'&&count(G,'nursery')?2:1)+(cold&&!E.winter?0:.004);
+    if(k==='deer') d-=.0035*e.wolf*e.deer;
+    e[k]=Math.max(0,Math.min(E.K,e[k]+d*dt));
+  }
+  e.wolf=Math.max(0,Math.min(ECO.wolf.K,e.wolf+(e.wolf*(.0012*e.deer-.008)+.0012)*dt));
+  // 날씨
+  if((G.wxT-=dt)<=0){ const p=WXPOOL[s],k=p[Math.floor(Math.random()*p.length)]; if(k!==G.wx){ G.wx=k; G.ev.push({wx:k}); } G.wxT=80+Math.random()*110; }
+  // 찾아온 일
+  if(G.evt&&G.t>G.evt.until){ const E=EVENT[G.evt.id]; G.evt=null; say(G,E.miss?E.miss(G):'상인이 길을 떠났어요','bad'); }
+  if(!G.evt&&!G.won&&G.t>G.evNext){ const L=Object.keys(EVENT).filter(k=>(EVENT[k].era||0)<=G.era&&(k!=='wolves'||count(G,'pen')||has(G,'meat')>5)&&(k!=='sick'||busy(G)>2)); happen(G,L[Math.floor(Math.random()*L.length)]); G.evNext=G.t+260+Math.random()*160; }
+  // 거점에서 모인 것
+  if((G.sacc+=dt)>=60){ G.sacc-=60; for(const k in G.site){ const o=siteOut(G,k); for(const q in o) gain(G,q,o[q]); } for(const k in G.pet){ const o=petOut(G,k); for(const q in o) gain(G,q,o[q]); } }
+  if(Math.floor(G.t)!==Math.floor(G.t-dt)){ quests(G).forEach(q=>{ if(!q.done&&!q.give&&q.have>=q.need) finish(G,q.i); }); for(const i in G.took) if(G.took[i]<=G.t) delete G.took[i]; }
+  const compost=count(G,'compost')?.25:0;
+  G.tiles.forEach((t,i)=>{ if(!t) return;
+    if(t.b==='plot'){ const a=growth(G,i);
+      t.soil=Math.min(100,t.soil+dt*(compost+a.soil+(t.crop?0:.6)));
+      if(t.crop&&t.g<1&&grows(G,i)) t.g=Math.min(1,t.g+dt/CROPS[t.crop].sec*a.grow*(.4+.6*t.soil/100));
+    } else if(BUILD[t.b].auto){ const A=BUILD[t.b].auto; t.acc+=dt; while(t.acc>=A.sec){ t.acc-=A.sec; for(const k in A.out) gain(G,k,A.out[k]); } }
+  });
+  if(e.deer>9.5&&!count(G,'scare')&&(G.nib+=dt)>12){ G.nib=0;
+    const t=G.tiles.find(t=>t&&t.crop&&t.g>.2&&t.g<1); if(t){ t.g*=.4; say(G,'사슴이 너무 늘어 밭을 뜯어 먹었어요. 허수아비를 세우거나 사냥하세요','bad'); } }
+  // 일손: 일하는 사람만큼 먹는다
+  let food=Math.max(0,busy(G)-robots(G))*.1*dt+(G.debt||0);
+  while(food>0){ const k=EAT.find(k=>has(G,k)>=1+keep(k)&&k!=='lumen'); if(!k) break; G.res[k]--; food-=RES[k][3]; }
+  const hungry=food>0; G.debt=hungry?Math.min(food,5):food;
+  if(hungry&&!G.hungry) say(G,'먹을 것이 떨어져 일손이 느려졌어요','bad');
+  G.hungry=hungry;
+  const sp=(1+.3*G.era)*(hungry?.25:1)*(G.perk.team?1.25:1)*(G.boost>G.t?1.5:1)*(G.slow>G.t?.4:1)/9;
+  for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
+    while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
+}
+return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+  DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
+  WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
+})();
+if(typeof module!=='undefined') module.exports=Farm;
