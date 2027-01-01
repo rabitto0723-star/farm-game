@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# 에뮬레이터에 앱을 깔고 게임이 전체 화면으로 열리는지 본다. 주소 확인(assetlinks)은 시험용으로 건너뛴다
+# 에뮬레이터에 앱을 깔고 게임이 열리는지, 껐다 켜도 기록이 남는지 본다
 set -eu
 mkdir -p smoke
+APP=com.rabitto.farmgame
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run --disable-digital-asset-link-verification-for-url=https://rabitto0723-star.github.io" > /data/local/tmp/chrome-command-line'
-adb shell am set-debug-app --persistent com.android.chrome
-adb shell dumpsys package com.android.chrome | grep versionName | head -1 | tee smoke/log.txt
-adb shell am start -W -n com.rabitto.farmgame/com.google.androidbrowserhelper.trusted.LauncherActivity
-sleep 60
+open() { adb shell am start -W -n $APP/.MainActivity; sleep "$1"; }
+# 앱이 연 웹 화면에 붙어 게임 상태를 읽는다 (debug 빌드만 열려 있다)
+ask() { adb forward tcp:9222 localabstract:webview_devtools_remote_"$(adb shell pidof $APP | tr -d '\r')" >/dev/null; python3 android/ask.py "$1"; }
+open 50
 adb exec-out screencap -p > smoke/1.png
-adb shell dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity' | tee -a smoke/log.txt
-adb logcat -d | grep -iE 'FATAL|chromium.*CONSOLE|cr_.*(Trusted|Verif|Origin)|TWA' | tail -60 | tee -a smoke/log.txt
-adb shell pidof com.android.chrome
+ask 'JSON.stringify({url:location.href,size:[innerWidth,innerHeight],load:!!document.getElementById("load"),t:JSON.parse(localStorage["farm-game-v1"]).t,ua:navigator.userAgent})' | tee smoke/log.txt
+adb shell input keyevent KEYCODE_HOME; sleep 4
+adb shell am force-stop $APP
+adb shell svc wifi disable; adb shell svc data disable
+open 30
+adb exec-out screencap -p > smoke/2.png
+ask 'JSON.stringify({again:1,t:JSON.parse(localStorage["farm-game-v1"]).t,online:navigator.onLine})' | tee -a smoke/log.txt
+adb logcat -d | grep -E 'FATAL EXCEPTION|chromium.*CONSOLE' | tail -30 | tee -a smoke/log.txt
+! grep -q 'FATAL EXCEPTION' smoke/log.txt
