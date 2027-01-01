@@ -231,9 +231,33 @@ const ORDER = [...Array(COLS*ROWS).keys()].sort((a,b) => dist(a)-dist(b) || a-b)
 function dist(i){ return Math.hypot((i%COLS)-3.5, Math.floor(i/COLS)-2.5); }
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
+// ---- 도감: 처음 만난 것을 지역별로 모은다. key는 j:둘레의 일, n:들의 것, p:길들인 동물, c:작물, f:물고기 ----
+const NEWS = 1; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
+const DEXN = {bushw:'산딸기',deerw:'들사슴',herb:'약초',rockw:'바위',woolly:'들양',rabbitw:'들토끼',copperw:'구리 바위',hard:'아름드리나무',boar:'멧돼지',mush:'숲버섯',stag:'흰사슴',pearl:'진주조개',duck:'물새',ironw:'철 바위',coalw:'석탄 바위',goat:'산양',crystal:'수정',fossil:'화석',cactus:'선인장',sandw:'규석 바위',oilw:'기름 웅덩이',gazelle:'영양',palm:'고무나무',salt:'소금밭',crab:'게',turtle:'바다거북',sulfur:'유황',obsid:'흑요석',lizard:'불도마뱀',frost:'서리꽃',star:'별조각',reindeer:'순록',wolfw:'눈늑대'};
+const DEX = (() => { const L=[['home','움막 들판',['wood','fiber','berry','stone','rabbit','clay','deer','wolf','copper','iron','coal','oil','sand'].map(j=>'j:'+j)],['crop','밭 작물',Object.keys(CROPS).map(c=>'c:'+c)]];
+  for(const r of ['field','plain','valley','lake','mount','waste','isle','ember','snow']) L.push([r,World.REGIONS[r][0],[...new Set(World.nodes.filter(n=>n.r===r).map(n=>'n:'+n.kind)),...Object.keys(PET).filter(p=>PET[p].r===r).map(p=>'p:'+p)]]);
+  for(const [w,n] of [['river','강'],['lake','호수'],['sea','바다']]) L.push(['w_'+w,n+' 물고기',Object.keys(FISH).filter(k=>FISH[k][1]===w).map(k=>'f:'+k)]);
+  const seen=new Set(); for(const g of L) g[2]=g[2].filter(k=>!seen.has(k)&&seen.add(k)); // 여러 지역에 있는 것은 처음 지역에만
+  return L; })(), DEXALL = new Set(DEX.flatMap(g=>g[2]));
+const meet = (G,key) => { if(DEXALL.has(key)&&!G.dex[key]){ G.dex[key]=1; G.ev.push({dex:key}); } };
+function dexInfo(G,key){ const [t,k]=key.split(':'), lock=o=>(o.era||0)>G.era?ERAS[o.era].name+'부터':o.tool&&!G.tools[o.tool]?TOOLS[o.tool].name+' 필요':''; // [이름, 찾는 실마리]
+  if(t==='j') return [VEIN[k]?VEIN[k].name:ECO[JOBS[k].eco].name, lock(JOBS[k])||'농장 둘레'];
+  if(t==='n') return [DEXN[k], lock(NODE[k])||(NODE[k].live?'들짐승':'')];
+  if(t==='p') return [PET[k].name, (PET[k].era||0)>G.era?ERAS[PET[k].era].name+'부터':josa(RES[PET[k].eat][0],'을','를')+' 좋아해요'];
+  if(t==='c') return [CROPS[k].name, CROPS[k].wild?World.REGIONS[CROPS[k].wild][0]:ERAS[CROPS[k].era].name+'부터'];
+  return [FISH[k][0], {night:'밤에',cold:'겨울에',cloud:'흐린 날에',rain:'비 오는 날에',storm:'폭풍 치는 날에',fog:'안개 낀 날에'}[FISH[k][4]]||'언제나']; }
+function dexClaim(G,g){ const D=DEX.find(d=>d[0]===g); if(!D||G.dex['!'+g]) return '이미 받았어요'; if(D[2].some(k=>!G.dex[k])) return '아직 다 찾지 못했어요';
+  G.dex['!'+g]=1; gain(G,'relic',1,'ui'); say(G,`${D[1]}의 것을 모두 찾았어요. 옛 조각을 받았습니다`,'good'); return null; }
+// 옛 기록에 남은 것으로 이미 만난 것을 채운다. 남은 기록으로 알 수 없는 것은 비워 둔다
+function recall(G){ const D=G.dex={}, used={}; for(const k in G.tools) Object.assign(used,(TOOLS[k]||{}).cost); for(const t of G.tiles) if(t&&t.b!=='hut') Object.assign(used,BUILD[t.b].cost); // 첫 움막은 거저 받은 것
+  for(const k in FISH) if(G.fish[k]) D['f:'+k]=1; for(const k in PET) if(tamed(G,k)) D['p:'+k]=1; for(const k in NODE) if(G.st['n_'+k]) D['n:'+k]=1;
+  for(const k in CROPS) if(G.st['h_'+k]||has(G,k)>0||G.tiles.some(t=>t&&t.crop===k)) D['c:'+k]=1;
+  for(const key of DEX[0][2]){ const j=key.slice(2), J=JOBS[j], out=j==='wood'||j==='stone'?[j]:Object.keys(J.out); // 사슴과 늑대는 가죽만으로는 알 수 없어 일손을 맡긴 적이 있을 때만
+    if((J.era||0)<=G.era&&(G.work[j]>0||(j!=='deer'&&j!=='wolf'&&out.some(k=>has(G,k)>0||used[k])))) D[key]=1; } }
+
 function create(){
   const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, vein:veins(), tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
-    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0};
+    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0, dex:{}, news:NEWS};
   G.tiles[ORDER[0]] = {b:'hut', acc:0};
   explore(G,0,0,26); return G;
 }
@@ -245,6 +269,8 @@ function load(o){ // 저장본이 깨졌으면 null
   if(!Array.isArray(G.seen)||G.seen.length!==200) G.seen=create().seen;
   if(!G.pet||typeof G.pet!=='object') G.pet={}; if(!G.cart||typeof G.cart!=='object') G.cart={}; if(!owns(G,G.ride)) G.ride=null;
   if(!FISH.f1||!WX[G.wx]) G.wx='clear'; if(G.evt&&!EVENT[G.evt.id]) G.evt=null;
+  if(!o.dex||typeof o.dex!=='object') recall(G); // 도감이 없던 때의 기록
+  if(!(o.news>=NEWS)){ G.ev.push({news:+o.news||0}); G.news=NEWS; } // 새로 생긴 것은 한 번만 알린다
   return G;
 }
 const josa = (w,a,b) => w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b);
@@ -295,7 +321,7 @@ function gather(G,id,who='me',at=id,spot){
     for(const k in j.out) gain(G,k,Math.round(j.out[k]*mult),mark);
     if(id==='fiber'&&Math.random()<.6) gain(G,'seed',1,mark);
   }
-  return null;
+  meet(G,'j:'+id); return null;
 }
 const ore = G => G.tools.drill?2:G.tools.pick3?1.5:1;
 
@@ -316,7 +342,7 @@ function harvest(G,i,hand){
   if(!hand&&!G.tools.tractor){ const m=spend(G,1); if(m) return m; }
   const C=CROPS[t.crop], n=Math.max(1,Math.round(C.out*(G.tools.plow?1.5:1)*(G.era>4?1.5:1)*(.5+.5*t.soil/100)));
   gain(G,t.crop,n,hand?undefined:'t'+i); if(!C.wild) gain(G,'seed',1+(Math.random()<.4));
-  t.soil=Math.max(0,Math.min(100,t.soil+C.soil)); inc(G,'h_'+t.crop); t.crop=null; t.g=0; inc(G,'harvest'); return null;
+  t.soil=Math.max(0,Math.min(100,t.soil+C.soil)); inc(G,'h_'+t.crop); meet(G,'c:'+t.crop); t.crop=null; t.g=0; inc(G,'harvest'); return null;
 }
 function tend(G){
   let i=G.tiles.findIndex(t=>t&&t.crop&&t.g>=1);
@@ -410,15 +436,15 @@ const cool=(G,i)=>Math.max(0,(G.took[i]||0)-G.t);
 function nodeLock(G,i){ const n=World.nodes[i],K=NODE[n.kind]; if((K.era||0)>G.era) return ERAS[K.era].name+'부터 할 수 있어요'; if(K.tool&&!G.tools[K.tool]) return josa(TOOLS[K.tool].name,'이','가')+' 필요해요'; if(cool(G,i)) return '아직 다시 자라지 않았어요'; return null; }
 function gatherNode(G,i){ const n=World.nodes[i],K=NODE[n.kind],l=nodeLock(G,i); if(l) return l; const m=spend(G,K.en); if(m) return m;
   const ex=K.live?(G.perk.hunt&&!K.out.relic?1.5:1):(G.perk.vein&&K.tool&&K.tool.startsWith('pick')?1.5:1);
-  for(const k in K.out) gain(G,k,Math.round(K.out[k]*ex),'n'+i); inc(G,'n_'+n.kind); G.took[i]=G.t+(K.cd||EASY.cd);
-  const w=WILD[n.r]; if(w&&CROPS[w].era<=G.era&&!K.out.relic&&(has(G,w)<2||Math.random()<.3)){ gain(G,w,2,'n'+i); if(!G.done['w_'+w]){ G.done['w_'+w]=1; say(G,`야생 ${josa(CROPS[w].name,'을','를')} 찾았어요. 밭에 심으면 불어납니다`,'good'); } } // 그 지역에서만 나는 작물
+  for(const k in K.out) gain(G,k,Math.round(K.out[k]*ex),'n'+i); inc(G,'n_'+n.kind); meet(G,'n:'+n.kind); G.took[i]=G.t+(K.cd||EASY.cd);
+  const w=WILD[n.r]; if(w&&CROPS[w].era<=G.era&&!K.out.relic&&(has(G,w)<2||Math.random()<.3)){ gain(G,w,2,'n'+i); meet(G,'c:'+w); if(!G.done['w_'+w]){ G.done['w_'+w]=1; say(G,`야생 ${josa(CROPS[w].name,'을','를')} 찾았어요. 밭에 심으면 불어납니다`,'good'); } } // 그 지역에서만 나는 작물
   return null; }
 // ---- 길들이기 ----
 const petAt=k=>{ const P=PET[k],[sx,sz]=World.SITES[P.r],L=World.nodes.filter(n=>n.r===P.r&&!['pearl','duck','turtle','crystal'].includes(n.kind)).sort((a,b)=>Math.hypot(a.x-sx,a.z-sz)-Math.hypot(b.x-sx,b.z-sz)),n=L[Math.floor(L.length*.45)]; return n?[n.x+1.6,n.z+1.6]:toward(P.r,7); }; // 거점에서 조금 떨어진, 걸어서 닿는 자리
 function petLock(G,k){ const P=PET[k],s=G.pet[k]||{}; if(P.era>G.era) return ERAS[P.era].name+'부터 길들일 수 있어요'; if(s.lv>=3) return '다 자랐어요'; if((s.t||0)>G.t) return '배가 불러요. 조금 있다가 다시 주세요';
   return has(G,P.eat)<P.n?`${josa(RES[P.eat][0],'이','가')} ${P.n}개 있어야 해요`:null; }
 function befriend(G,k){ const l=petLock(G,k); if(l) return l; const P=PET[k],s=G.pet[k]=G.pet[k]||{b:0,g:0}; pay(G,{[P.eat]:P.n}); s.t=G.t+50;
-  if(!s.lv){ if(++s.b<3) say(G,`${josa(P.name,'이','가')} 조금 다가왔어요 (${s.b}/3)`,'good'); else { s.lv=1; if(P.ride&&!G.ride) G.ride=k; G.ev.push({pet:k}); } }
+  if(!s.lv){ if(++s.b<3) say(G,`${josa(P.name,'이','가')} 조금 다가왔어요 (${s.b}/3)`,'good'); else { s.lv=1; meet(G,'p:'+k); if(P.ride&&!G.ride) G.ride=k; G.ev.push({pet:k}); } }
   else { s.g=(s.g||0)+1; const lv=1+PETGROW.filter((n,i)=>i&&s.g>=n).length; if(lv>s.lv){ s.lv=lv; G.ev.push({pet:k,lv}); } else say(G,`${josa(P.name,'이','가')} 잘 먹었어요. 다음 단계까지 ${PETGROW[s.lv]-s.g}번`,'good'); }
   return null; }
 const owns=(G,k)=>!!k&&(RIDE[k]?!!G.cart[k]:!!PET[k]&&!!PET[k].ride&&tamed(G,k));
@@ -440,7 +466,7 @@ function gaze(G,r){ if(!SKY[r]||G.sky[r]||!night(G)||!['clear'].includes(wxAt(G,
 // ---- 낚시 ----
 function bite(G,water,r=Math.random()){ const cold=season(G)===3,pool=Object.keys(FISH).filter(k=>{ const [,w,,,c]=FISH[k]; return w===water&&(!c||c===G.wx||(c==='night'&&night(G))||(c==='cold'&&cold)||(c==='rain'&&G.wx==='storm')); }), w=k=>{ const q=FISH[k][2]; return (q+(q<5?(G.tools.rod2?1.5:0)+(G.perk.line?2:0)+(FISH[k][4]?2:0):0))*(G.fish[k]?1:2); };
   let a=pool.reduce((n,k)=>n+w(k),0)*r; for(const k of pool){ a-=w(k); if(a<=0) return k; } return pool[0]; }
-function land(G,k,size){ const F=FISH[k],first=!G.fish[k]; G.fish[k]=Math.max(G.fish[k]||0,size); gain(G,'fish',Math.round(F[3]*(.7+size*.6)),'ui'); if(first) gain(G,'relic',F[2]<4?2:F[2]<6?1:0,'ui'); if(F[2]<=2) gain(G,'pearl',2,'ui'); inc(G,'fishing'); return first; }
+function land(G,k,size){ const F=FISH[k],first=!G.fish[k]; G.fish[k]=Math.max(G.fish[k]||0,size); meet(G,'f:'+k); gain(G,'fish',Math.round(F[3]*(.7+size*.6)),'ui'); if(first) gain(G,'relic',F[2]<4?2:F[2]<6?1:0,'ui'); if(F[2]<=2) gain(G,'pearl',2,'ui'); inc(G,'fishing'); return first; }
 // ---- 과업과 찾아온 일 ----
 const qkey=(e,i)=>'q'+e+'_'+i;
 const quests=G=>QUEST[G.era].map((q,i)=>{ const done=!!G.done[qkey(G.era,i)],[a,b]=done?[1,1]:q.c(G); return {i,t:q.t,done,have:Math.min(a,b),need:b,give:q.give,go:q.go}; });
@@ -523,6 +549,6 @@ function tick(G,dt){
 }
 return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
-  WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
+  DEX,dexInfo,dexClaim,NEWS,WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
 if(typeof module!=='undefined') module.exports=Farm;
