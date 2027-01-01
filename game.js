@@ -232,7 +232,7 @@ function dist(i){ return Math.hypot((i%COLS)-3.5, Math.floor(i/COLS)-2.5); }
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
 // ---- 도감: 처음 만난 것을 지역별로 모은다. key는 j:둘레의 일, n:들의 것, p:길들인 동물, c:작물, f:물고기 ----
-const NEWS = 1; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
+const NEWS = 2; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
 const DEXN = {bushw:'산딸기',deerw:'들사슴',herb:'약초',rockw:'바위',woolly:'들양',rabbitw:'들토끼',copperw:'구리 바위',hard:'아름드리나무',boar:'멧돼지',mush:'숲버섯',stag:'흰사슴',pearl:'진주조개',duck:'물새',ironw:'철 바위',coalw:'석탄 바위',goat:'산양',crystal:'수정',fossil:'화석',cactus:'선인장',sandw:'규석 바위',oilw:'기름 웅덩이',gazelle:'영양',palm:'고무나무',salt:'소금밭',crab:'게',turtle:'바다거북',sulfur:'유황',obsid:'흑요석',lizard:'불도마뱀',frost:'서리꽃',star:'별조각',reindeer:'순록',wolfw:'눈늑대'};
 const DEX = (() => { const L=[['home','움막 들판',['wood','fiber','berry','stone','rabbit','clay','deer','wolf','copper','iron','coal','oil','sand'].map(j=>'j:'+j)],['crop','밭 작물',Object.keys(CROPS).map(c=>'c:'+c)]];
   for(const r of ['field','plain','valley','lake','mount','waste','isle','ember','snow']) L.push([r,World.REGIONS[r][0],[...new Set(World.nodes.filter(n=>n.r===r).map(n=>'n:'+n.kind)),...Object.keys(PET).filter(p=>PET[p].r===r).map(p=>'p:'+p)]]);
@@ -255,9 +255,62 @@ function recall(G){ const D=G.dex={}, used={}; for(const k in G.tools) Object.as
   for(const key of DEX[0][2]){ const j=key.slice(2), J=JOBS[j], out=j==='wood'||j==='stone'?[j]:Object.keys(J.out); // 사슴과 늑대는 가죽만으로는 알 수 없어 일손을 맡긴 적이 있을 때만
     if((J.era||0)<=G.era&&(G.work[j]>0||(j!=='deer'&&j!=='wolf'&&out.some(k=>has(G,k)>0||used[k])))) D[key]=1; } }
 
+// ---- 마을 사람들: 시대와 집 수에 맞춰 한 명씩 찾아오는 이웃. 이미 있는 일손에게 이름이 생기는 것이라 일손 수와 먹을 것은 바뀌지 않는다 ----
+const FOLKLV=[0,4,10,18,28], FOLKNAME=['처음 본 사이','아는 사이','이웃','친구','단짝'], FOLKGAP=200; // 친해진 단계의 문턱, 다음 이웃이 오기까지(초)
+// like 좋아하는 것(선물), gift 고마움으로 주는 것, ask 부탁 [종류, 대상, 수, 시대]: 도감 dex, 낚시 fish, 들의 것 node, 거두기 crop, 자취 poi, 별자리 sky, 길들이기 pet, 가져다주기 res
+const FOLK={
+  dalle:{name:'달래',job:'나물 캐는 아이',era:0,hands:2,like:['berry','herb','mush'],gift:['herb',4],ask:[['dex','',2],['node','herb',3],['res','berry',8],['node','mush',3,1],['dex','n:',2]],
+    say:{hi:'안녕하세요! 저는 달래예요. 나물 캐러 왔다가 여기가 좋아서 눌러앉기로 했어요.',rain:'비 오는 날엔 버섯이 쑥쑥 올라와요. 저는 그게 제일 신기해요!',cold:'겨울엔 캘 게 없어서 심심해요. 눈 밑에서 뭐가 자는지 궁금하지 않아요?',night:'밤에는 풀벌레 소리가 달라져요. 들어 봤어요?',fish:'물고기 낚았다면서요? 얼마나 컸어요? 이만큼?',dex:'도감에 새것 올렸죠! 저도 보여 주세요!',era:'마을이 자꾸 커져요. 길 잃어버리면 어떡하죠?',
+      idle:['저기 들 너머엔 뭐가 있어요? 가 봤어요?','오늘은 쑥이랑 냉이를 한 바구니 캤어요!','풀줄기로 반지 만들 줄 알아요? 가르쳐 줄게요!'],like:'저는 열매가 제일 좋아요. 약초 냄새도 좋고요!',ask:'부탁이 하나 있어요!',thx:'우와, 정말 해 줬네요! 고마워요!',wait:'제 부탁 잊지 않았죠?',gift:'저 주는 거예요? 아껴 먹을게요!'}},
+  gomchi:{name:'곰치',job:'낚시꾼 할아버지',era:0,hands:3,like:['fish','jerky'],gift:['fish',5],ask:[['fish','',2],['fish','river',2],['dex','f:',1],['res','fish',6],['fish','lake',2,3],['fish','sea',2,4]],
+    say:{hi:'허허, 나는 곰치라네. 물 좋은 데를 찾아 평생을 돌았는데 여기 강이 으뜸이구먼.',rain:'비 오는 날 무지개 송어가 문다는 말, 들어 봤는가?',cold:'겨울 물은 차도 고기는 살이 오르지. 바다에 나가 보게.',night:'밤낚시가 진짜 낚시일세. 돌 밑 메기는 어두워야 나오거든.',fish:'오, 손맛 좀 봤구먼! 찌가 쑥 들어갈 때 그 맛이지.',dex:'도감이 두툼해졌다지? 물고기 쪽도 채워 보게나.',era:'세상이 빨리도 바뀌는구먼. 강물만 그대로일세.',
+      idle:['낚시는 기다리는 게 절반이야. 나머지 절반도 기다리는 거고.','안개 낀 날엔 산천어가 강에 나온다네.','큰 놈은 폭풍 치는 날 호수에 있다더구먼. 나는 무서워서 못 가 봤네.'],like:'나는 물고기면 다 좋아. 절인 생선이면 더 좋고.',ask:'자네, 내 부탁 하나 들어주겠나.',thx:'허허, 고맙네. 이 은혜는 잊지 않음세.',wait:'천천히 하게. 낚시꾼은 기다릴 줄 알지.',gift:'이런, 귀한 걸. 잘 먹겠네.'}},
+  sori:{name:'솔이',job:'목수',era:1,hands:4,like:['wood','hard','plank'],gift:['wood',15],ask:[['res','wood',20],['dex','',2],['node','hard',3,2],['res','plank',4,2],['poi','',1]],
+    say:{hi:'반갑습니다, 목수 솔이예요! 집 지을 일 있으면 제가 제일 먼저 달려갑니다.',rain:'비 오면 나무가 불어요. 오늘은 대패질 쉬는 날이죠!',cold:'겨울 나무가 단단해서 집 짓기엔 제일 좋아요.',night:'밤에 창마다 불 켜진 걸 보면 지은 보람이 있죠.',fish:'낚싯대 부러지면 말해요. 튼튼한 걸로 깎아 줄게요!',dex:'도감 보니까 나무도 종류가 많더라고요. 아름드리나무 봤어요?',era:'새 시대엔 새 집이죠! 손이 근질근질합니다.',
+      idle:['지은 건물은 옮길 수도 있어요. 기둥째 들면 되죠, 하하!','좋은 집은 터가 절반이에요. 밭 옆 자리를 잘 골라 봐요.','망치 소리가 시끄러웠다면 미안해요. 곧 끝나요!'],like:'선물요? 나무면 충분해요. 단단한 나무나 들보면 춤을 추죠!',ask:'일손이 모자라서 그러는데, 좀 도와줄래요?',thx:'역시! 덕분에 일이 확 줄었어요. 고마워요!',wait:'부탁한 건 어떻게 돼 가요?',gift:'오, 좋은 나무네요! 잘 쓸게요!'}},
+  bori:{name:'보리',job:'빵 굽는 이',era:1,hands:6,like:['bread','wheat','carrot','pumpkin'],gift:['wheat',8],ask:[['crop','wheat',6],['crop','bean',6],['dex','c:',1],['res','bread',5,2],['crop','wheat',10]],
+    say:{hi:'어서 오세요, 보리랍니다. 밀 익는 냄새를 따라왔더니 여기였어요.',rain:'비가 오네요. 밭이 좋아하겠어요.',cold:'겨울엔 온상 곁의 밭만 자란답니다. 나머지는 푹 쉬게 두세요.',night:'밤새 반죽이 부풀어요. 아침에 들르면 따뜻한 걸 드릴게요.',fish:'물고기는 소금에 절이면 오래간답니다.',dex:'새것을 찾으셨다고요? 들에는 아직 모르는 씨앗이 많대요.',era:'시대가 바뀌어도 사람은 먹어야 살지요. 밭이 으뜸이에요.',
+      idle:['밀만 심으면 땅이 지쳐요. 콩을 번갈아 심어 보세요.','다 익은 밭은 오래 두지 말고 거두세요. 그래야 다음 씨가 들어가지요.','밥은 드셨어요? 일도 먹고 해야지요.'],like:'저는 빵과 밀이면 돼요. 당근이나 호박 같은 들 작물도 반갑고요.',ask:'저, 부탁 하나 드려도 될까요?',thx:'어머, 고마워요. 복 받으실 거예요.',wait:'부탁드린 건 천천히 하셔도 된답니다.',gift:'어머나, 이걸로 맛있는 걸 구워야겠어요.'}},
+  miru:{name:'미루',job:'길잡이',era:2,hands:6,site:1,like:['hide','jerky','potion'],gift:['hide',4],ask:[['poi','',1],['pet','',1],['dex','n:',2],['sky','',1],['poi','',2]],
+    say:{hi:'미루다. 길 위에서만 살았는데, 쉬어 갈 곳이 생겼군.',rain:'비 오는 날은 발자국이 깊지. 짐승 따라가기 좋아.',cold:'고원은 지금보다 훨씬 춥다. 가 보면 알지.',night:'맑은 밤엔 하늘을 올려다봐. 지역마다 별자리가 달라.',fish:'섬 쪽 바다엔 이상한 게 산다더군. 나는 못 낚았어.',dex:'도감이 늘었군. 아직 못 본 땅이 더 많을걸.',era:'새 도구가 생기면 막혔던 길이 열리지.',
+      idle:['옛사람이 남긴 자취가 곳곳에 있어. 지도를 잘 봐.','거점을 세워 두면 먼 길이 가까워져.','지도에서 어두운 곳이 제일 재미있는 곳이야.'],like:'가죽이나 절인 생선. 먼 길엔 그게 최고지.',ask:'부탁 하나 하지.',thx:'고맙군. 빚은 갚는 성미야.',wait:'서두를 것 없어. 길은 어디 안 가.',gift:'받아 두지. 잘 쓸게.'}},
+  soedol:{name:'쇠돌',job:'대장장이',era:3,hands:8,like:['ironbar','iron','coal'],gift:['iron',6],ask:[['node','ironw',4],['node','coalw',4],['node','crystal',2],['res','ironbar',5],['dex','',2]],
+    say:{hi:'...쇠돌이오. 쇠 만질 일 있으면 부르시오.',rain:'비 오는 날은 불이 잘 안 붙소.',cold:'겨울엔 화덕 옆이 제일이지.',night:'달군 쇠는 밤에 봐야 빛깔을 아오.',fish:'낚싯바늘 무뎌지면 가져오시오.',dex:'산에 수정이 있다던데. 봤소?',era:'좋은 쇠가 나오는 시대요. 일할 맛이 나오.',
+      idle:['...말주변이 없소.','철 바위는 산에 많소. 좋은 곡괭이를 들고 가시오.','석탄이 있어야 쇠가 나오오. 잊지 마시오.'],like:'쇠, 철광석, 석탄. 그거면 되오.',ask:'부탁이 있소.',thx:'...고맙소.',wait:'급할 것 없소.',gift:'...잘 쓰겠소.'}},
+  hanui:{name:'하늬',job:'별 보는 이',era:4,hands:10,like:['star','crystal','pearl'],gift:['crystal',2],ask:[['sky','',1],['dex','f:',1],['poi','',1],['res','pearl',2],['sky','',1]],
+    say:{hi:'안녕하세요, 하늬예요. 별이 잘 보이는 곳을 찾다가 여기까지 왔네요.',rain:'구름 뒤에도 별은 그대로 있대요. 그래서 괜찮아요.',cold:'겨울 하늘이 제일 맑아요. 손은 시리지만요.',night:'지금이에요. 고개를 들어 오래 보고 있으면 별자리가 보여요.',fish:'밤바다엔 해파리가 뜬대요. 꼭 별 같겠죠.',dex:'도감은 땅의 별자리 같아요. 하나씩 이어 가는 거죠.',era:'불빛이 늘어서 별이 조금 흐려졌어요. 그래도 좋아요.',
+      idle:['지역마다 숨은 별자리가 하나씩 있어요. 맑은 밤에 찾아보세요.','낮에도 별은 떠 있어요. 우리가 못 볼 뿐이죠.','별똥별이 떨어지면 꼭 가 보세요. 저 대신에요.'],like:'수정이나 진주처럼 반짝이는 게 좋아요. 별조각이면 더요.',ask:'혹시 부탁 하나 해도 될까요?',thx:'고마워요. 오늘 밤 별은 더 밝겠네요.',wait:'제 부탁은 천천히요. 별은 기다려 주니까요.',gift:'예뻐요. 창가에 둘게요.'}},
+  nuri:{name:'누리',job:'발명가',era:5,hands:12,like:['chip','cell','glass'],gift:['sand',6],ask:[['dex','',3],['pet','',1],['res','glass',4],['node','fossil',3],['res','chip',3]],
+    say:{hi:'안녕하세요! 누리예요! 여기서는 뭐든 만들 수 있다고 해서 왔거든요!',rain:'비로 전기를 만들 수 있을까요? 지금 재 보는 중이거든요!',cold:'추우면 전지가 빨리 닳아요. 그것도 고쳐 볼 거예요!',night:'밤에도 공장이 돌아가요. 멋지지 않아요?',fish:'물고기 크기 재는 기계를 만들까 봐요. 도감에 바로 적히게요!',dex:'도감 다 채우면 저한테 제일 먼저 보여 주세요!',era:'새 시대예요! 만들 게 또 늘었어요!',
+      idle:['반도체는 규석에서 시작해요. 모래가 생각을 한다니 신기하죠!','동물도 친해지면 타고 다닐 수 있다면서요? 기계보다 멋져요!','실패는 아직 안 된 성공이거든요!'],like:'반도체랑 전지요! 유리도 좋아요!',ask:'부탁이 있어요! 꼭이요!',thx:'최고예요! 이걸로 또 하나 만들 수 있겠어요!',wait:'부탁한 거 기다리고 있어요!',gift:'우와! 이걸로 뭘 만들까요!'}},
+};
+const folkLv=f=>FOLKLV.filter(v=>(f||0)>=v).length-1, today=G=>Math.floor(G.t/DAY);
+const askStat=(G,k,a)=>k==='dex'?Object.keys(G.dex).filter(x=>x[0]!=='!'&&x.startsWith(a)).length:k==='fish'?G.st[a?'f_'+a:'fishing']||0:k==='node'?G.st['n_'+a]||0:k==='crop'?G.st['h_'+a]||0:k==='poi'?Object.keys(G.poi).length:k==='sky'?Object.keys(G.sky).length:k==='pet'?Object.keys(PET).filter(p=>tamed(G,p)).length:has(G,a);
+const askMax=(G,k,a)=>k==='dex'?[...DEXALL].filter(x=>x.startsWith(a)).length:k==='poi'?World.pois.length:k==='sky'?Object.keys(SKY).length:k==='pet'?Object.keys(PET).filter(p=>(PET[p].era||0)<=G.era).length:1e9;
+const askText=([k,a,n])=>k==='dex'?`${{'':'도감에 새것','c:':'새 작물을 찾아 도감에','f:':'새 물고기를 낚아 도감에','n:':'들에서 새것을 찾아 도감에'}[a]} ${n}가지 올리기`:k==='fish'?`${a?{river:'강',lake:'호수',sea:'바다'}[a]+'에서 ':''}물고기 ${n}마리 낚기`:k==='node'?`${NODE[a].name} ${n}번`:k==='crop'?`${CROPS[a].name} ${n}번 거두기`:k==='poi'?`옛사람의 자취 ${n}곳 찾기`:k==='sky'?`별자리 ${n}개 찾기`:k==='pet'?`동물 ${n}마리 길들이기`:`${RES[a][0]} ${n}개 가져다주기`;
+const askCan=(G,[k,a,n,era=0])=>era<=G.era&&(k==='res'||askStat(G,k,a)+n<=askMax(G,k,a))&&((k!=='fish'&&a!=='f:')||!!G.tools.rod)&&(k!=='crop'||CROPS[a].era<=G.era)&&(k!=='node'||((NODE[a].era||0)<=G.era&&(!NODE[a].tool||!!G.tools[NODE[a].tool])&&World.nodes.some(n=>n.kind===a&&!shut(G,n.r)))); // 지금 할 수 있는 부탁만 한다
+function folkAsk(G,id){ const s=G.folk[id]; if(!s||!s.q) return null; const q=FOLK[id].ask[s.q.i], have=Math.max(0,Math.min(q[2],askStat(G,q[0],q[1])-s.q.b)); return {q,have,need:q[2],text:askText(q),done:have>=q[2]}; }
+function warm(G,id,n){ const s=G.folk[id], P=FOLK[id], l0=folkLv(s.f); s.f=Math.min(FOLKLV[4],(s.f||0)+n);
+  for(let l=l0+1;l<=folkLv(s.f);l++){ gain(G,P.gift[0],P.gift[1]*l,'ui'); if(l===4) gain(G,'relic',1,'ui'); say(G,`${josa(P.name,'과','와')} ${josa(FOLKNAME[l],'이','가')} 되었어요. 고마움의 선물을 받았습니다`,'good'); } }
+// 말 걸기: 첫인사, 부탁 끝내기, 새 부탁(마을에 둘까지), 아니면 날씨와 계절, 요즘 한 일에 맞춘 한마디. 하루에 처음 말을 걸면 조금 친해진다
+function talk(G,id){ const P=FOLK[id], s=G.folk[id]; if(!s) return '아직 오지 않은 이웃이에요'; const S=P.say, A=folkAsk(G,id); let text;
+  if(!s.met){ s.met=1; text=S.hi; }
+  else if(A&&A.done){ if(A.q[0]==='res') G.res[A.q[1]]-=A.need; s.q=null; s.qn=(s.qn||0)+1; s.next=G.t+DAY*.6; text=S.thx; gain(G,P.gift[0],P.gift[1],'ui'); warm(G,id,4); inc(G,'asks'); }
+  else if(A) text=`${S.wait} (${A.text}, ${A.have}/${A.need})`;
+  else { let pick=-1; const n=P.ask.length; if(G.t>=(s.next||0)&&Object.values(G.folk).filter(x=>x.q).length<2) for(let k=0;k<n&&pick<0;k++){ const i=((s.qn||0)+k)%n; if(askCan(G,P.ask[i])) pick=i; }
+    if(pick>=0){ const q=P.ask[pick]; s.q={i:pick,b:q[0]==='res'?0:askStat(G,q[0],q[1])}; text=`${S.ask} ${askText(q)}.`; }
+    else { const now={fish:G.st.fishing||0,dex:Object.keys(G.dex).length,era:G.era}, m=s.m, hot=m&&['era','fish','dex'].find(k=>now[k]>m[k]); s.m=now;
+      const pool=[...(G.wx==='rain'||G.wx==='storm'?[S.rain]:[]),...(season(G)===3?[S.cold]:[]),...(night(G)?[S.night]:[]),...S.idle,...(folkLv(s.f)>=1?[S.like]:[])]; text=hot?S[hot]:pool[(s.n=(s.n||0)+1)%pool.length]; } }
+  if(s.day!==today(G)){ s.day=today(G); warm(G,id,1); } G.ev.push({say:id,text}); return null; }
+const giftOf=(G,id)=>{ const s=G.folk[id]; return s&&s.met&&s.gd!==today(G)?FOLK[id].like.find(k=>has(G,k)>=1)||null:null; }; // 오늘 줄 수 있는 선물
+function present(G,id){ const s=G.folk[id], P=FOLK[id]; if(!s||!s.met) return '먼저 찾아가 말을 걸어 보세요'; if(s.gd===today(G)) return '오늘은 이미 선물했어요. 내일 또 줄 수 있어요';
+  const k=giftOf(G,id); if(!k) return `${josa(P.name,'이','가')} 좋아하는 것이 없어요: ${P.like.map(x=>RES[x][0]).join(', ')}`; G.res[k]--; s.gd=today(G); warm(G,id,2); G.ev.push({say:id,text:P.say.gift}); return null; }
+function folkCome(G){ if(G.t<(G.folkT||0)) return; const id=Object.keys(FOLK).find(k=>!G.folk[k]&&FOLK[k].era<=G.era&&hands(G)>=FOLK[k].hands&&(!FOLK[k].site||Object.values(G.site).some(v=>v>0)));
+  if(id){ G.folk[id]={f:0}; G.ev.push({folk:id}); G.folkT=G.t+FOLKGAP; } else G.folkT=G.t+15; } // 밀린 이웃도 한꺼번에 오지 않고 차례로 온다
+
 function create(){
   const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, vein:veins(), tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
-    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0, dex:{}, news:NEWS};
+    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0, dex:{}, news:NEWS, folk:{}, folkT:120};
   G.tiles[ORDER[0]] = {b:'hut', acc:0};
   explore(G,0,0,26); return G;
 }
@@ -270,6 +323,7 @@ function load(o){ // 저장본이 깨졌으면 null
   if(!G.pet||typeof G.pet!=='object') G.pet={}; if(!G.cart||typeof G.cart!=='object') G.cart={}; if(!owns(G,G.ride)) G.ride=null;
   if(!FISH.f1||!WX[G.wx]) G.wx='clear'; if(G.evt&&!EVENT[G.evt.id]) G.evt=null;
   if(!o.dex||typeof o.dex!=='object') recall(G); // 도감이 없던 때의 기록
+  if(!o.folk||typeof o.folk!=='object'){ G.folk={}; G.folkT=G.t+40; } for(const k in G.folk) if(!FOLK[k]) delete G.folk[k];
   if(!(o.news>=NEWS)){ G.ev.push({news:+o.news||0}); G.news=NEWS; } // 새로 생긴 것은 한 번만 알린다
   return G;
 }
@@ -466,7 +520,7 @@ function gaze(G,r){ if(!SKY[r]||G.sky[r]||!night(G)||!['clear'].includes(wxAt(G,
 // ---- 낚시 ----
 function bite(G,water,r=Math.random()){ const cold=season(G)===3,pool=Object.keys(FISH).filter(k=>{ const [,w,,,c]=FISH[k]; return w===water&&(!c||c===G.wx||(c==='night'&&night(G))||(c==='cold'&&cold)||(c==='rain'&&G.wx==='storm')); }), w=k=>{ const q=FISH[k][2]; return (q+(q<5?(G.tools.rod2?1.5:0)+(G.perk.line?2:0)+(FISH[k][4]?2:0):0))*(G.fish[k]?1:2); };
   let a=pool.reduce((n,k)=>n+w(k),0)*r; for(const k of pool){ a-=w(k); if(a<=0) return k; } return pool[0]; }
-function land(G,k,size){ const F=FISH[k],first=!G.fish[k]; G.fish[k]=Math.max(G.fish[k]||0,size); meet(G,'f:'+k); gain(G,'fish',Math.round(F[3]*(.7+size*.6)),'ui'); if(first) gain(G,'relic',F[2]<4?2:F[2]<6?1:0,'ui'); if(F[2]<=2) gain(G,'pearl',2,'ui'); inc(G,'fishing'); return first; }
+function land(G,k,size){ const F=FISH[k],first=!G.fish[k]; G.fish[k]=Math.max(G.fish[k]||0,size); meet(G,'f:'+k); gain(G,'fish',Math.round(F[3]*(.7+size*.6)),'ui'); if(first) gain(G,'relic',F[2]<4?2:F[2]<6?1:0,'ui'); if(F[2]<=2) gain(G,'pearl',2,'ui'); inc(G,'fishing'); inc(G,'f_'+F[1]); return first; }
 // ---- 과업과 찾아온 일 ----
 const qkey=(e,i)=>'q'+e+'_'+i;
 const quests=G=>QUEST[G.era].map((q,i)=>{ const done=!!G.done[qkey(G.era,i)],[a,b]=done?[1,1]:q.c(G); return {i,t:q.t,done,have:Math.min(a,b),need:b,give:q.give,go:q.go}; });
@@ -537,6 +591,7 @@ function tick(G,dt){
   });
   if(e.deer>9.5&&!count(G,'scare')&&(G.nib+=dt)>12){ G.nib=0;
     const t=G.tiles.find(t=>t&&t.crop&&t.g>.2&&t.g<1); if(t){ t.g*=.4; say(G,'사슴이 너무 늘어 밭을 뜯어 먹었어요. 허수아비를 세우거나 사냥하세요','bad'); } }
+  folkCome(G);
   // 일손: 일하는 사람만큼 먹는다
   let food=Math.max(0,busy(G)-robots(G))*.1*dt+(G.debt||0);
   while(food>0){ const k=EAT.find(k=>has(G,k)>=1+keep(k)&&k!=='lumen'); if(!k) break; G.res[k]--; food-=RES[k][3]; }
@@ -549,6 +604,6 @@ function tick(G,dt){
 }
 return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
-  DEX,dexInfo,dexClaim,NEWS,WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
+  DEX,dexInfo,dexClaim,NEWS,FOLK,FOLKLV,FOLKNAME,FOLKGAP,folkLv,folkAsk,talk,giftOf,present,WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
 if(typeof module!=='undefined') module.exports=Farm;
