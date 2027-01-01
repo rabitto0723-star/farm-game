@@ -15,6 +15,11 @@ adb shell input keyevent KEYCODE_HOME; sleep 4
 adb shell am force-stop $APP
 adb shell cmd connectivity airplane-mode enable; sleep 5
 open 30
+# 갓 켠 에뮬레이터는 구글 서비스가 스스로 다시 켜지면서 웹 화면을 쓰는 앱을 함께 끈다. 까닭이 그것일 때만 한 번 더 연다
+if ! adb shell pidof $APP >/dev/null && adb logcat -d | grep -q "Killing .*$APP.*dying proc com.google.android.gms"; then
+  echo '구글 서비스가 다시 켜지며 앱이 함께 꺼져 한 번 더 엽니다' | tee -a smoke/log.txt
+  open 50
+fi
 adb exec-out screencap -p > smoke/2.png
 ask 'JSON.stringify({again:1,t:JSON.parse(localStorage["farm-game-v1"]).t,online:navigator.onLine})' | tee -a smoke/log.txt
 adb logcat -d | grep -E 'FATAL EXCEPTION|Fatal signal|F DEBUG|chromium.*(CONSOLE|FATAL)|rabitto.*(died|kill|crash|finish)|(died|[Kk]ill|crash|finish).*rabitto|lowmemorykiller|Render process' | tail -70 | tee -a smoke/log.txt

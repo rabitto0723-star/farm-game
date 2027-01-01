@@ -4,7 +4,7 @@ plugins { id 'com.android.application' }
 def game = tasks.register('copyGame', Sync) {
     from(rootProject.file('..')) { include '*.js', 'index.html', 'manifest.webmanifest', 'icon-*.png' }
     from(rootProject.file('fonts')) { into 'fonts' }
-    // 글꼴도 앱 안의 것을 쓴다. 구글 글꼴을 쓰면 기기의 구글 서비스가 다시 켜질 때 앱이 함께 꺼진다
+    // 글꼴도 앱 안의 것을 써서 인터넷 없이 같은 모양으로 보인다
     filteringCharset = 'UTF-8'
     filesMatching('index.html') { filter { it.replaceAll('https://fonts\\.googleapis\\.com/[^"]*', 'fonts/fonts.css') } }
     into layout.buildDirectory.dir('game/assets')
