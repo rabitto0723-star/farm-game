@@ -4,7 +4,7 @@
 <meta name="claude:search" content="움막 한 채에서 시작해 밭을 일구고 일곱 시대를 거쳐 미래까지 발전하는 3D 오픈월드 농장 게임. 숲, 호수, 동굴, 화산, 설원, 섬을 걸어서 밝히고 거점을 세우며, 낚시와 사냥과 채집을 하고, 지역마다 다른 작물을 찾고 동물을 길들여 타고 시대마다 수레나 증기차 같은 탈것을 만든다. 지도를 찍으면 저절로 걸어간다. 휴대폰에서도 되고 진행은 계정에 저장된다. 낮과 밤, 날씨, 계절이 바뀐다. Open-world farming, exploration and civilization-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="움막에서 미래까지"><meta name="theme-color" content="#f5dca6">
-<link rel="manifest" href="manifest.webmanifest?v=2701011449"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2701011452"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#2b2a35;--soft:#6a6070;--paper:#fff5dc;--rose:#f5dca6;--line:#ead2a0;--leaf:#3d6b43;--sun:#f4b53f;--bad:#a8323a;--pw:372px}
@@ -138,14 +138,14 @@ html.low{--sb:4px}html.low body.fold #panel{background:var(--paper)}
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="dot"></div><div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button class="go" id="codecopy">저장 코드 복사</button> <button id="codeclose">닫기</button></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button></div></div>
-<script src="three.global.js?v=2701011449"></script><script src="places.js?v=2701011449"></script><script src="world.js?v=2701011449"></script><script src="game.js?v=2701011449"></script><script src="hero_data.js?v=2701011449"></script><script src="view.js?v=2701011449"></script><script src="sfx.js?v=2701011449"></script>
+<script src="three.global.js?v=2701011452"></script><script src="places.js?v=2701011452"></script><script src="world.js?v=2701011452"></script><script src="game.js?v=2701011452"></script><script src="hero_data.js?v=2701011452"></script><script src="view.js?v=2701011452"></script><script src="sfx.js?v=2701011452"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
 const ic=k=>`<svg class="ic" viewBox="0 0 18 18" fill="${F.RES[k][2]}" stroke="#2b2a3555" stroke-width=".8" aria-hidden="true">${ICON[F.RES[k][1]]}</svg>`;
 let saved=null; try{ saved=JSON.parse(localStorage.getItem(KEY)); }catch{}
 const phone=()=>innerWidth<=760||matchMedia('(pointer:coarse)').matches&&innerHeight<=520; // 휴대폰 크기의 화면 (세로든 가로든)
-let etc=false, row=false, evMin=false, evKey='', G, tab='goal', speed=1, mode=null, down=false, px=innerWidth/2, py=innerHeight/2, sure=false, hov=null, from=null, tapped=false, fold=true, near=null, back=false, way=null, cast=null, gz=0;
+let etc=false, row=false, evMin=false, evKey='', G, tab='goal', speed=1, mode=null, down=false, px=innerWidth/2, py=innerHeight/2, sure=false, hov=null, from=null, spot=null, tapped=false, fold=true, near=null, back=false, way=null, cast=null, gz=0;
 
 const costHtml=(c,n=1)=>Object.keys(c).map(k=>`<span class="${F.has(G,k)>=c[k]*n?'':'no'}">${F.RES[k][0]} ${c[k]*n}</span>`).join(', ')||'재료 없음';
 // 어떤 자원을 어디서 얻는지 규칙표에서 찾아낸다
@@ -306,7 +306,7 @@ function draw(){
   { const e=G.evt,E=e&&F.EVENT[e.id],key=e?e.id+'/'+e.until:'',v=$('evt'),bar=e&&`<div class="meter"><i style="width:${Math.max(0,Math.round((e.until-G.t)/E.sec*50)*2)}%"></i></div>`; const ex=e&&e.x!==undefined, ed=ex?Math.round(dist(e.x,e.z)):0, where=ex&&G.pos?`${['북','북동','동','남동','남','남서','서','북서'][Math.round(Math.atan2(e.x-G.pos[0],G.pos[1]-e.z)/(Math.PI/4)+8)%8]}쪽 ${ed}m`:''; if(key!==evKey){ evKey=key; evMin=false; } // 새로 찾아온 일은 펼쳐서 보여 주고, 접어 두면 남은 시간만 작게 남는다
     v.style.display=e&&!cast?'block':'none'; v.classList.toggle('min',evMin); if(e) put(v,evMin?`<button data-a="evmin" data-v="x" id="evmin-x" aria-label="${E.t}, 다시 펼치기"><b>${E.t}${where?' · '+where:''}</b>${bar}</button>`:`<button class="x" data-a="evmin" data-v="x" id="evmin-x" aria-label="접어 두기">✕</button><h2>${E.t}</h2><p>${E.m}</p>${ex?`<p class="far">지도의 주황 표시가 있는 곳, 여기서 <b>${where}</b></p>`:''}${bar}`+(ex?act('evgo','x','찾아가기',0)+act('map','x','지도에서 보기',0,''):'')+(E.trade?e.offers.map((o,i)=>act('choose',i,`${F.RES[o[0]][0]} ${o[1]}개 주고 ${F.RES[o[2]][0]} ${o[3]}개 받기`,F.has(G,o[0])<o[1],'')).join(''):E.opt?E.opt.map((o,i)=>act('choose',i,o[0]+(o[1].res?`, ${F.RES[o[1].res][0]} ${o[1].n}개`:''),o[1].en?G.en<o[1].en:F.has(G,o[1].res)<o[1].n,'')).join(''):'')); }
   const plots=View.near5()&&G.tiles.some(t=>t&&t.b==='plot');
-  put($('tools'),mode?`<button aria-pressed="true">${mode==='raze'?'허물 것을 누르세요':mode==='move'?(from===null?'옮길 것을 누르세요':F.BUILD[G.tiles[from].b].name+' 놓을 칸을 누르세요'):F.BUILD[mode].name+' 지을 땅을 누르세요'}</button>${F.BUILD[mode]?act('auto','x','알아서 놓기',0):''}${act('cancel','x','그만',0,'')}`:
+  put($('tools'),mode?`<button aria-pressed="true">${spot!==null?'초록 칸에 힘이 닿아요. 다시 누르면 놓여요':mode==='raze'?'허물 것을 누르세요':mode==='move'?(from===null?'옮길 것을 누르세요':F.BUILD[G.tiles[from].b].name+' 놓을 칸을 누르세요'):F.BUILD[mode].name+' 지을 땅을 누르세요'}</button>${F.BUILD[mode]?act('auto','x','알아서 놓기',0):''}${act('cancel','x','그만',0,'')}`:
    (()=>{ $('tools').classList.toggle('open',etc&&!mode); const farm=(View.walking?'':act('turn',-1,'↺ 돌리기',0,'')+act('turn',1,'돌리기 ↻',0,'')+act('turn',0,'처음 방향',0,''))+(plots?Object.keys(F.CROPS).filter(c=>F.CROPS[c].era<=G.era&&knows(c)).map(c=>`<button data-a="crop" data-v="${c}" id="crop-${c}" aria-pressed="${G.crop===c}">${ic(c)}${F.CROPS[c].name}</button>`).join('')+(()=>{ const P=G.tiles.filter(t=>t&&t.b==='plot'), e=P.filter(t=>!t.crop).length, r=P.filter(t=>t.crop&&t.g>=1).length; return act('all','plant','모두 심기 '+e,0,'')+act('all','harvest','모두 거두기 '+r,0,r?'go':'')+`<span class="grow">자라는 중 ${P.length-e-r}</span>`; })():''), rest=act('view','x',View.walking?'내려다보기':'걷기',0,'')+act('sound','x',VOLN[volI],0,'')+act('move','x','옮기기',0,'')+act('raze','x','허물기',0,'')+(matchMedia('(pointer:coarse)').matches?act('info','x','화면 정보'+(BUILD?`<small style="display:block;font-size:11px;opacity:.7">판 ${BUILD.slice(2,4)}.${BUILD.slice(4,6)} ${BUILD.slice(6,8)}:${BUILD.slice(8)}</small>`:''),0,''):'')+[0,1,2,4].map(v=>`<button data-a="speed" data-v="${v}" id="speed-${v}" aria-pressed="${speed===v}">${v?v+'배속':'멈춤'}</button>`).join(''), small=phone(); row=!!farm; return small?(etc?rest:farm):farm+rest; })());
   { const m=$('more'); m.textContent=etc?'닫기':'메뉴'; m.setAttribute('aria-pressed',etc); document.body.classList.toggle('bar',phone()&&!!(mode||row||etc&&innerWidth>760)); }
   { const v=$('seeds'), t=seedTile!==null&&G.tiles[seedTile]; if(!t||t.b!=='plot'||t.crop||cast||mode) seedTile=null; v.style.display=seedTile===null?'none':'block'; // 빈 밭을 누르면 심을 것을 그 자리에서 고른다
@@ -356,11 +356,13 @@ const P3=new THREE.Vector3();
 for(const n of ['pointerup','click','keydown','touchend']) addEventListener(n,()=>Sfx.wake(),true); document.addEventListener('visibilitychange',()=>Sfx.hush(document.hidden));
 function look(v){ View.walk(v); document.body.classList.toggle('walk',v); }
 // 짓거나 허물 때는 위에서 보고, 끝나면 걷던 자리로 돌아온다
-function setMode(m){ if(m&&View.walking){ look(false); back=true; } else if(!m&&back){ look(true); back=false; } mode=m; pickUp(null); View.ghost(m&&m!=='raze'&&m!=='move'?m:null); View.mark(null); }
-function pickUp(i){ from=i; View.lift(i); if(mode==='move') View.ghost(i===null?null:G.tiles[i].b); } // 옮길 것을 집는다 (null이면 내려놓는다)
+function setMode(m){ if(m&&View.walking){ look(false); back=true; } else if(!m&&back){ look(true); back=false; } mode=m; spot=null; pickUp(null); View.ghost(m&&m!=='raze'&&m!=='move'?m:null); View.mark(null); }
+const COARSE=matchMedia('(pointer:coarse)').matches, auraKind=()=>{ const b=mode==='move'?(from!==null&&G.tiles[from]?G.tiles[from].b:null):mode; return b&&F.BUILD[b]&&F.BUILD[b].aura?b:null; }; // 둘레 밭에 힘을 주는 건물을 놓는 중인가
+function pickUp(i){ from=i; spot=null; View.lift(i); if(mode==='move') View.ghost(i===null?null:G.tiles[i].b); } // 옮길 것을 집는다 (null이면 내려놓는다)
 const tell=m=>{ if(m){ toast(m,'bad'); hear('bad'); } return !m; }, did=(m,k)=>{ if(tell(m)){ hear(k); quiet=true; return true; } return false; };
 const josaMove=n=>`${F.josa(n,'을','를')} 옮겼어요.`;
 function tapTile(i){ const t=G.tiles[i];
+  if(COARSE&&auraKind()&&i!==from&&spot!==i&&F.open(G).includes(i)){ spot=i; return; } spot=null; // 손가락으로는 먼저 놓일 자리와 힘이 닿는 칸을 보고, 한 번 더 눌러 놓는다
   if(mode==='move'){ if(from===null) return t?pickUp(i):tell('옮길 것을 먼저 누르세요'); if(i===from) return pickUp(null); // 같은 칸을 다시 누르면 내려놓는다
     const B=F.BUILD[G.tiles[from].b], sw=!!t; if(!did(F.move(G,from,i),'build')) return; pickUp(null); const n=B.aura?F.near(i).filter(k=>G.tiles[k]&&G.tiles[k].b==='plot').length:-1;
     return toast(sw?'두 자리를 바꿨어요':josaMove(B.name)+(n>0?` 둘레 밭 ${n}칸이 힘을 받아요`:n?'':' 둘레에 밭이 없어 지금은 힘을 주지 못해요'),'good'); }
@@ -443,7 +445,7 @@ const on={
 const FIRST={fish:'물가예요. 낚시하기를 누르면 찌를 던져요. 찌가 물면 바로 누르고, 그 뒤에는 눌렀다 떼며 초록 칸을 지키세요.', rod:'물가예요. 제작 탭에서 낚싯대를 만들면 여기서 낚시를 할 수 있어요.', pet:'길들일 수 있는 동물이에요. 좋아하는 먹이를 세 번 주면 따라와요. 한 번 주면 잠시 뒤에 또 줄 수 있어요.'};
 function once(h){ const k=h&&h.water?'fish':h&&h.pet&&!F.tamed(G,h.pet)?'pet':!h&&View.walking&&!mode&&!G.tools.rod&&View.shore()?'rod':''; if(k&&!G.done['tip_'+k]){ G.done['tip_'+k]=1; toast(FIRST[k]); } }
 function tip(){ near=View.walking&&!mode&&!cast?View.near():null; if(!near){ const w=water(); if(w) near={water:w}; } once(near); $('halt').style.display=View.auto&&View.walking?'block':'none'; $('prompt').style.visibility=cast?'hidden':''; const pr=$('prompt'); pr.style.display=near?'block':'none'; if(near) put(pr,`<b>E</b>${label(near)}`);
-  const h=hov&&View.hit(hov[0],hov[1],!!mode), t=$('tip'); View.mark(h); $('c').style.cursor=h?'pointer':'grab'; t.style.display=h?'block':'none'; if(h){ t.textContent=label(h); t.style.left=Math.min(hov[0]+16,innerWidth-250)+'px'; t.style.top=hov[1]+18+'px'; } }
+  const h=(hov&&View.hit(hov[0],hov[1],!!mode))||(spot!==null?{tile:spot}:null), t=$('tip'); View.mark(h); View.aura(auraKind()&&h&&h.tile!==undefined&&h.tile!==from?h.tile:null); $('c').style.cursor=h?'pointer':'grab'; t.style.display=h&&hov?'block':'none'; if(h&&hov){ t.textContent=label(h); t.style.left=Math.min(hov[0]+16,innerWidth-250)+'px'; t.style.top=hov[1]+18+'px'; } }
 const snap=()=>JSON.stringify({...G,ev:[]});
 const save=()=>{ G.at=Date.now(); try{ localStorage.setItem(KEY,snap()); kept=true; }catch{ kept=false; } };
 // 계정 저장: 이 사람만 읽는 칸에 넣어 다른 기기에서도 이어 한다. 처음 읽기가 끝나기 전에는 쓰지 않는다
