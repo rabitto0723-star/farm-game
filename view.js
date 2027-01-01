@@ -398,17 +398,18 @@ function hero(e){ const g=new T.Group(), b=g.userData.body=new T.Group(), rig=ne
   const o=new T.SkinnedMesh(heroGeo,clay('#ffffff',heroSkin(e))); o.bind(new T.Skeleton(D.names.map(n=>B[n])),new T.Matrix4()); o.frustumCulled=false; o.castShadow=o.receiveShadow=true; rig.add(o); rig.scale.setScalar(1.69/1.85);
   const CL=heroClips(LEG), mx=new T.AnimationMixer(rig), A={}; for(const k in CL){ A[k]=mx.clipAction(CL[k]); A[k].play(); A[k].setEffectiveWeight(0); }
   let cur='Idle_Loop', use='Interact', still=1, wide=0, run=0, act=0, last=0; A[cur].setEffectiveWeight(1); const F=new T.Vector3(), Q=new T.Quaternion(), Qi=new T.Quaternion(), Rq=new T.Quaternion(), Qw=new T.Quaternion(), V=new T.Vector3();
-  const lean=(o,a)=>{ o.parent.getWorldQuaternion(Q); o.quaternion.premultiply(Rq.setFromAxisAngle(F,a).premultiply(Qi.copy(Q).invert()).multiply(Q)); }; // 세상 기준으로 뼈를 더 돌린다
+  const LN=[B.thigh_l,B.thigh_r,B.foot_l,B.foot_r,B.Head], lean=(o,a)=>{ o.parent.getWorldQuaternion(Q); o.quaternion.premultiply(Rq.setFromAxisAngle(F,a).premultiply(Qi.copy(Q).invert()).multiply(Q)); }; // 세상 기준으로 뼈를 더 돌린다
   // v 걷는 빠르기, mode 'drive' 'stand' 'ride' 'sit' 'air' 또는 '', hit 막 손을 쓴 남은 시간, chop 도끼질인지. 골반 높이를 돌려준다 (앉을 자리에 엉덩이를 맞추는 데 쓴다)
   g.userData.pose=(dt,v,mode,hit,chop)=>{ if(hit>last){ act=.8; use=chop?'TreeChopping_Loop':'Interact'; if(cur===use) A[use].time=0; } last=hit; act-=dt;
     const to=mode==='drive'?'Driving_Loop':mode==='stand'?'Stand_Drive':mode==='ride'?'Ride':mode==='sit'?'Sitting_Idle_Loop':mode==='air'?'Jump_Loop':v<.3?(act>0?use:'Idle_Loop'):v<2.2?'Walk_Loop':v<4.3?'Jog_Fwd_Loop':'Sprint_Loop';
     if(to!==cur){ A[to].reset().setEffectiveWeight(1).crossFadeFrom(A[cur],.18,false); A[to].play(); cur=to; }
     A[cur].timeScale=cur==='Walk_Loop'?Math.max(.7,v/1.5):cur==='Jog_Fwd_Loop'?v/2.8:cur==='Sprint_Loop'?v/4.6:cur==='Interact'?2.4:cur==='TreeChopping_Loop'?1.2:1; mx.update(dt);
     const k=Math.min(1,dt*6); still+=((cur==='Idle_Loop'||cur===use||cur==='Stand_Drive'?1:0)-still)*k; wide+=((cur==='Ride'?1:0)-wide)*k; run+=((cur==='Sprint_Loop'?1:cur==='Jog_Fwd_Loop'?.5:0)-run)*k;
+    for(const o of LN){ const u=o.userData; if(u.w&&o.quaternion.equals(u.w)) o.quaternion.copy(u.b); else (u.b||(u.b=new T.Quaternion())).copy(o.quaternion); } // 동작이 멈춰 있는 뼈는 mixer가 다시 써 주지 않는다. 지난번에 더 돌린 값이 남아 있으면 본래 값으로 되돌려 돌림이 쌓이지 않게 한다
     rig.updateMatrixWorld(true); V.setFromMatrixPosition(B.pelvis.matrixWorld); b.worldToLocal(V); rig.getWorldQuaternion(Qw); F.set(0,0,1).applyQuaternion(Qw);
     for(const [n,d] of [['l',-1],['r',1]]){ lean(B['thigh_'+n],d*.14*still); lean(B['foot_'+n],-d*.14*still); } // 쉴 때 벌어진 다리를 모은다
     if(wide>.01){ F.set(0,1,0); lean(B.thigh_l,.5*wide); lean(B.thigh_r,-.5*wide); } // 동물 등에서는 무릎을 벌린다
-    F.set(1,0,0).applyQuaternion(Qw); lean(B.Head,-.3*(.5+.5*still)-.4*run); return V.y; }; // 큰 머리가 앞으로 숙지 않게 든다. 달릴 때는 더 든다
+    F.set(1,0,0).applyQuaternion(Qw); lean(B.Head,-.3*(.5+.5*still)-.4*run); for(const o of LN) (o.userData.w||(o.userData.w=new T.Quaternion())).copy(o.quaternion); return V.y; }; // 큰 머리가 앞으로 숙지 않게 든다. 달릴 때는 더 든다
   return g; }
 
 
