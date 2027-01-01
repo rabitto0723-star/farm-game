@@ -14,6 +14,7 @@ ask 'JSON.stringify({url:location.href,size:[innerWidth,innerHeight],load:!!docu
 adb shell input keyevent KEYCODE_HOME; sleep 4
 adb shell am force-stop $APP
 adb shell cmd connectivity airplane-mode enable; sleep 5
+[ "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1 ] # 인터넷 권한이 없는 앱의 navigator.onLine은 늘 true라 기기 설정으로 본다
 open 30
 # 갓 켠 에뮬레이터는 구글 서비스가 스스로 다시 켜지면서 웹 화면을 쓰는 앱을 함께 끈다. 까닭이 그것일 때만 한 번 더 연다
 if ! adb shell pidof $APP >/dev/null && adb logcat -d | grep -q "Killing .*$APP.*dying proc com.google.android.gms"; then
@@ -21,7 +22,7 @@ if ! adb shell pidof $APP >/dev/null && adb logcat -d | grep -q "Killing .*$APP.
   open 50
 fi
 adb exec-out screencap -p > smoke/2.png
-ask 'JSON.stringify({again:1,t:JSON.parse(localStorage["farm-game-v1"]).t,online:navigator.onLine})' | tee -a smoke/log.txt
+ask 'JSON.stringify({again:1,t:JSON.parse(localStorage["farm-game-v1"]).t})' | tee -a smoke/log.txt
 adb logcat -d | grep -E 'FATAL EXCEPTION|Fatal signal|F DEBUG|chromium.*(CONSOLE|FATAL)|rabitto.*(died|kill|crash|finish)|(died|[Kk]ill|crash|finish).*rabitto|lowmemorykiller|Render process' | tail -70 | tee -a smoke/log.txt
 # 결과물을 내려받지 않아도 볼 수 있게 작은 화면을 기록에 남긴다
 for n in 1 2; do python3 -c "from PIL import Image; i=Image.open('smoke/$n.png').convert('RGB'); i.thumbnail((400,700)); i.save('smoke/$n.jpg',quality=60)"; echo "IMG$n $(base64 -w0 smoke/$n.jpg)"; done
@@ -30,5 +31,5 @@ for n in 1 2; do python3 -c "from PIL import Image; i=Image.open('smoke/$n.png')
 python3 - <<'PY'
 import json
 a, b = [json.loads(l) for l in open('smoke/log.txt') if l.startswith('{')][:2]
-assert not a['load'] and len(a['font']) >= 2 and a['t'] > 0 and b['t'] > a['t'] and not b['online'], (a, b)
+assert not a['load'] and len(a['font']) >= 2 and a['t'] > 0 and b['t'] > a['t'], (a, b)
 PY
