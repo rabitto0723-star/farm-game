@@ -526,6 +526,8 @@ function init(canvas){
   for(let i=0;i<14;i++){ const m=new T.Mesh(base.sph,new T.MeshBasicMaterial({color:'#f3e4dc',transparent:true,opacity:0,depthWrite:false})); m.visible=false; scene.add(m); puffs.push({m,a:i/14}); }
   controls(canvas); addEventListener('resize',size); size();
 }
+// 장면에서 뺄 때 그것만 쓰던 것(뼈대 텍스처, 수정 모양)을 함께 버린다. 그냥 빼기만 하면 돌아다닐수록 쌓인다
+const gone=o=>{ if(!o) return; scene.remove(o); o.traverse(a=>{ if(a.skeleton) a.skeleton.dispose(); if(a.geometry&&a.geometry.userData.own) a.geometry.dispose(); }); };
 const add=o=>{ o.scale.setScalar(.001); o.visible=false; scene.add(o); pick.push(o); return o; };
 const CX=(Farm.COLS-1)/2, CZ=(Farm.ROWS-1)/2, at=i=>new T.Vector3((i%Farm.COLS-CX)*W,0,(Math.floor(i/Farm.COLS)-CZ)*W);
 
@@ -645,7 +647,7 @@ function lay(fx,fz,all){ // 초점 둘레 4x4 조각을 갖춘다. all이면 한
   const keep=new Set(want.map(w=>w[1]*NC+w[0]));
   for(const [i,j] of want){ const q=j*NC+i,c=fineC.get(q),slot=(j%4)*4+i%4; if(c){ c.m.visible=true; low[q].visible=false; c.used=beat; if(inTurf.get(slot)!==q){ inTurf.set(slot,q); bakeTurf(c); } } }
   for(const [q,c] of fineC) if(!keep.has(q)){ c.m.visible=false; low[q].visible=true; }
-  if(fineC.size>48){ const o=[...fineC].filter(([q])=>!keep.has(q)).sort((x,y)=>x[1].used-y[1].used)[0]; if(o){ scene.remove(o[1].m); o[1].m.geometry.dispose(); fineC.delete(o[0]); } }
+  if(fineC.size>48){ const o=[...fineC].filter(([q])=>!keep.has(q)).sort((x,y)=>x[1].used-y[1].used)[0]; if(o){ gone(o[1].m); o[1].m.geometry.dispose(); fineC.delete(o[0]); } }
   const t0=performance.now();
   while(true){ if(!making){ const n=want.find(([i,j])=>!fineC.has(j*NC+i)); if(!n) return; making=chunkMaker(n[0],n[1],FINE,true); }
     const s=making.next(); if(s.done){ making=null; const c=s.value,q=c.cj*NC+c.ci; c.used=beat; fineC.set(q,c); if(!all){ if(!keep.has(q)) c.m.visible=false; return; } }
@@ -759,7 +761,7 @@ function gems(list){ const P=[],N=[],L=[],U=[],m=new T.Matrix4(),q=new T.Quatern
       c+=mix(vec3(.16,.78,.56),vec3(.60,.38,.95),U.z)*exp(-up*U.y*1.5)*.38*(.9+.1*sin(t*1.1+L.x)); // 발치의 이끼 빛
       c+=mix(vec3(.45,.85,1.),vec3(1.,.8,1.),U.z)*pow(1.-abs(dot(N1,e)),2.6)*.42;
       c=mix(c,fogc*1.3+vec3(.0,.03,.04),smoothstep(12.,46.,d)*.72);gl_FragColor=vec4(c,1.);}`});
-  const g=new T.BufferGeometry(); for(const [k,a] of [['position',P],['normal',N],['l',L],['u',U]]) g.setAttribute(k,new T.Float32BufferAttribute(a,3)); return new T.Mesh(g,gemMat); }
+  const g=new T.BufferGeometry(); g.userData.own=true; for(const [k,a] of [['position',P],['normal',N],['l',L],['u',U]]) g.setAttribute(k,new T.Float32BufferAttribute(a,3)); return new T.Mesh(g,gemMat); }
 const pillars=[], HERO=[64.4,247.6], clumps=[]; // 가장 큰 수정과 수정 무더기들 [x, z, 퍼진 너비]
 const deep=(x,z)=>ss(214,226,z); // 어귀는 옛 돌기둥과 횃불, 안쪽으로 갈수록 수정 동굴
 function crystalCave(){ let sd=97; const rnd=()=>(sd=sd*16807%2147483647)/2147483647, G1=[], near=(x,z,r)=>World.nodes.some(n=>Math.hypot(n.x-x,n.z-z)<r), fy=World.floorY;
@@ -852,13 +854,14 @@ function stuff(e){ const A=[-12.9,7.3],B=[12.9,7.4], crate=(x,z,y=0,s=.42,c='#b9
       ['box','#eef2f4',B[0],.32,B[1],1.05,.08,.38],['box','#eef2f4',B[0],.56,B[1]-.18,1.05,.24,.05],...[-1,1].map(q=>['box','#cfd8dc',B[0]+q*.42,.16,B[1],.06,.32,.3]),['box',NEO,B[0],.27,B[1]+.19,.95,.02,.01],['cyl','#cfd8dc',B[0],.5,B[1]+.75,.05,1,.05],['box','*#8ff5e0',B[0],1.25,B[1]+.75,.8,.44,.02],['box','#eef2f4',B[0],1.25,B[1]+.74,.86,.5,.02],['box','#eef2f4',B[0]-.9,.16,B[1]+.1,.44,.32,.44],['sph','*#9fffe8',B[0]-.98,.42,B[1]+.1,.14,.2,.14],['sph','*#7fe8ff',B[0]-.82,.46,B[1]+.14,.12,.26,.12],['sph','#4f9a8a',B[0]-.9,.36,B[1]+.06,.34,.16,.34]]
   ][e](); }
 let yard=null, yardEra=-1, lampMat=null;
-function dress(e){ if(yard) scene.remove(yard); yard=new T.Group(); const L=[], P=[...roadParts(e),...gateParts(e,L),...stuff(e)];
+function dress(e){ if(yard) gone(yard); yard=new T.Group(); const L=[], P=[...roadParts(e),...gateParts(e,L),...stuff(e)];
   for(const [x,z] of [[-11.9,8.55],[12,8.55],[-12.2,-8.75],[12.2,-8.75],[-5.9,8.55],[7.6,8.55],[0,-8.75]].slice(0,[0,2,4,7,7,7,7][e])) P.push(...lamp(e,x,z,L));
   yard.add(model('yard'+e,P)); if(!lampMat) lampMat=new T.SpriteMaterial({map:glowMat.map,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false});
   lampMat.color.set(e===6?'#6fe8d8':e===5?'#ffeccc':'#ffae5a'); for(const [x,y,z] of L){ const q=new T.Sprite(lampMat); q.position.set(x,y,z); q.scale.setScalar(e?3.2:2.4); yard.add(q); } scene.add(yard); }
+const FENCE=[[-12.2,12.2,-8.75],[-11.9,.2,8.55],[3.2,12,8.55]];
 function fence(){ // 농장 앞뒤의 나무 울타리
-  const parts=[]; for(const [x0,x1,z] of [[-12.2,12.2,-8.75],[-11.9,.2,8.55],[3.2,12,8.55]]){ for(let x=x0;x<x1;x+=.24){ const h=.5+hash(x,z)*.16; parts.push(['box',['#c07a42','#ad6a38','#cf8d50'][Math.floor(hash(z,x)*3)],x,h/2,z+(hash(x,1)-.5)*.03,.17,h,.05,0,(hash(x,9)-.5)*.12]); } parts.push(['box','#9c5a30',(x0+x1)/2,.32,z-.04,x1-x0,.06,.04]); }
-  scene.add(model('fence',parts)); blocks.push([.2,8.55,.05],[3.2,8.55,.05],[-12.9,7.3,.55],[12.9,7.4,.55]);
+  const parts=[]; for(const [x0,x1,z] of FENCE){ for(let x=x0;x<x1;x+=.24){ const h=.5+hash(x,z)*.16; parts.push(['box',['#c07a42','#ad6a38','#cf8d50'][Math.floor(hash(z,x)*3)],x,h/2,z+(hash(x,1)-.5)*.03,.17,h,.05,0,(hash(x,9)-.5)*.12]); } parts.push(['box','#9c5a30',(x0+x1)/2,.32,z-.04,x1-x0,.06,.04]); }
+  scene.add(model('fence',parts)); blocks.push([-12.9,7.3,.55],[12.9,7.4,.55]); for(const [x0,x1,z] of FENCE) for(let x=x0;x<=x1+.01;x+=.3) blocks.push([x,z,.1,height(x,z)+.62]);
 }
 
 // ---- 들의 채집물 ----
@@ -1032,10 +1035,10 @@ function settle(x,z){
   if(!bigs){ bigs=[]; for(const [a,b,s] of [[30,262,3.4],[-44,250,2.4],[96,254,2.6]]){ const o=model('crag',ART.crag); o.position.set(a,World.surf(a,b)-1.5,b); o.scale.setScalar(s); scene.add(o); bigs.push(o); }
     const c=model('peak',[['cone','*#bfe8ff',0,2,0,1.6,5,1.6],['cone','*#e8f8ff',.9,1.2,.3,.8,2.8,.8,0,-.3],['cone','*#e8f8ff',-.8,1.1,-.2,.8,2.6,.8,0,.35]]); c.position.set(30,World.surf(30,262)+16,262); c.scale.setScalar(1.6); scene.add(c); const b=new T.Mesh(new T.CylinderGeometry(.5,2.2,150,14,1,true),new T.MeshBasicMaterial({color:'#bfe8ff',transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide})); b.position.set(30,World.surf(30,262)+92,262); scene.add(b); }
   World.nodes.forEach((n,i)=>{ const d=Math.hypot(n.x-x,n.z-z),o=wild.get(i),far=n.kind==='hard'?150:85; if(d<far&&!o){ const m=nodeModel(n.kind,i),wet=n.kind==='pearl'||n.kind==='duck'; m.position.set(n.x,(wet?SEA+.02:height(n.x,n.z)),n.z); m.rotation.y=hash(i,4)*6.28; const live=!!BEAST[n.kind]||n.kind==='crab'||n.kind==='duck'; Object.assign(m.userData,{node:i,s:0,on:false,kind:n.kind,job2:n.kind,wait:hash(i,2)*4,ph:hash(i,3)*6,to:[n.x,n.z],wet}); if(live){ const q=n.kind==='stag'?7:4.5; m.userData.box=[n.x-q,n.x+q,n.z-q,n.z+q]; } wild.set(i,add(m)); }
-    else if(o&&d>far+15){ scene.remove(o); pick.splice(pick.indexOf(o),1); wild.delete(i); } });
+    else if(o&&d>far+15){ gone(o); pick.splice(pick.indexOf(o),1); wild.delete(i); } });
   for(const k in World.SITES){ const [a,b]=World.SITES[k],key='s'+k,l=G.site[k]||0,o=marks.get(key),d=Math.hypot(a-x,b-z); if(d<230&&(!o||o.userData.l!==l)){ if(o) drop(key); const m=siteModel(k,l); m.position.set(a,k==='bridge'?-.75:siteY(k),b); m.userData.site=k; m.userData.l=l; scene.add(m); marks.set(key,m); } else if(o&&d>250) drop(key); }
   World.pois.forEach((p,i)=>{ const key='p'+i,o=marks.get(key),d=Math.hypot(p.x-x,p.z-z); if(d<110&&!o){ const m=model('r'+p.shape,RUIN[p.shape]); m.position.set(p.x,height(p.x,p.z)-.05,p.z); m.rotation.y=hash(i,8)*6.28; m.scale.setScalar(1.15); m.userData.poi=i; scene.add(m); marks.set(key,m); } else if(o&&d>125) drop(key); }); }
-function drop(key){ const o=marks.get(key); o.traverse(a=>{ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); }); scene.remove(o); marks.delete(key); }
+function drop(key){ const o=marks.get(key); o.traverse(a=>{ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); }); gone(o); marks.delete(key); }
 // ---- 시대별 탈것 ----  앞은 +x, 타는 자리가 x=0. lift 앉거나 서는 높이, stand 서서 몬다
 const wheel=(k,r1,x,z,make)=>{ const o=model('wh'+k,make); o.position.set(x,r1,z); o.userData.r=r1; return o; };
 const spoked=(r1,c,hub,n=8)=>()=>[['tor',c,0,0,0,r1*2,r1*2,1.1],['tor',c,0,0,.02,r1*1.86,r1*1.86,1],['tor',c,0,0,-.02,r1*1.86,r1*1.86,1],['cyl',hub,0,0,0,r1*.36,.16,r1*.36,0,0,1.571],...[...Array(n/2)].map((_,i)=>['box',c,0,0,0,r1*1.86,.035,.035,0,i/n*6.283])];
@@ -1061,32 +1064,57 @@ const C={x:0,z:-1,yaw:0,d:36,pad:{r:0,b:0}}; let on={}, held=false, digOn=false,
 const L={yaw:0,pitch:.16,d:4.3}, keys={x:0,y:0,run:false}, eye=new T.Vector3();
 let air=0, vy=0, top=0, route=null, chop=false; // 점프: air 발밑 높이, vy 오르는 빠르기, top 발의 실제 높이 / route 지도에 찍은 곳까지의 길
 const bridge=()=>!!G.site.bridge, foot=(x,z,y)=>World.ground(x,z,y,bridge());
-const free=(x,z)=>{ const p=me.position,h=foot(x,z,p.y); if(blocks.some(([a,b,r])=>{ const q=Math.hypot(x-a,z-b); return q<r&&q<=Math.hypot(p.x-a,p.z-b); })||z>205&&z<275&&p.y<8&&pillars.some(([a,b,r])=>{ const q=Math.hypot(x-a,z-b); return q<r&&q<=Math.hypot(p.x-a,p.z-b); })||!World.inside(x,z,4)||(h-p.y-air)/Math.max(.02,Math.hypot(x-p.x,z-p.z))>1.7) return false; const need=World.gate(x,z,h,bridge()); if(need&&!G.tools[need]&&!(need==='raft'&&G.tools.ship)&&World.gate(p.x,p.z,p.y,bridge())!==need){ if(tick-lastWarn>3){ lastWarn=tick; on.blocked&&on.blocked(need); } return false; }
+// ---- 몸으로 막히는 것 ----  [x, z, 반지름, 윗면 높이]. 윗면이 있으면 그 높이까지 뛰어올라 밟고 설 수 있다. 풀, 덤불, 작물은 막지 않는다
+// 늘 있는 것(blocks와 흩어진 나무, 바위)은 8칸 격자에 담아 두고, 캐면 사라지는 것은 그때그때 살핀다
+const BODY=.22, HARD={oak:[.2],pine:[.3],fir:[.3],snowfir:[.3],palmt:[.18],dead:[.2],cacti:[.3],rock:[.55,.55],blackrock:[.55,.55],redrock:[.5,1.05],snowrock:[.5,.58],icerock:[.42,1.2]}, HARDN={rockw:[.62,.8],copperw:[.62,.8],ironw:[.62,.8],coalw:[.62,.8],sandw:[.62,.8],hard:[.55],palm:[.2],cactus:[.3]}, HARDP={rock:[.8],stele:[.6],cairn:[.7,.8],chest:[.5,.6]};
+const hardG=new Map(), hardC=new Set(), HL=[]; let hardN=0;
+const hput=b=>{ const k=Math.floor(b[0]/8)*4096+Math.floor(b[1]/8), L=hardG.get(k); L?L.push(b):hardG.set(k,[b]); };
+function hardList(x,z,live){ while(hardN<blocks.length) hput(blocks[hardN++]);
+  for(let j=Math.floor((z-3-World.Z0)/CH),j1=Math.floor((z+3-World.Z0)/CH);j<=j1;j++) for(let i=Math.floor((x-3-World.X0)/CH),i1=Math.floor((x+3-World.X0)/CH);i<=i1;i++){ const k=j*NC+i; if(i<0||j<0||i>=NC||j>=NC||hardC.has(k)) continue; hardC.add(k); for(const [kind,X,y,Z,s,ry,q] of scatter(i,j)){ const h=HARD[kind]; if(h) hput([X,Z,h[0]*s,h[1]?y+.08+h[1]*s*(.9+q*.25):undefined]); } }
+  HL.length=0; const a=Math.floor(x/8),b=Math.floor(z/8); for(let i=a-1;i<=a+1;i++) for(let j=b-1;j<=b+1;j++){ const L=hardG.get(i*4096+j); if(L) for(const q of L) HL.push(q); }
+  if(live){ for(const o of pick){ const u=o.userData,P=o.position; if(!u.on||Math.abs(P.x-x)>4||Math.abs(P.z-z)>4) continue; const h=u.node!==undefined?HARDN[u.kind]:u.spot!==undefined?HARDN.rockw:u.job==='wood'?HARD.oak:null; if(h) HL.push([P.x,P.z,h[0]*(u.job==='wood'?u.full:1),h[1]?P.y+h[1]:undefined]); }
+    for(const o of marks.values()){ const P=o.position,h=o.userData.poi!==undefined&&Math.abs(P.x-x)<4&&Math.abs(P.z-z)<4&&HARDP[World.pois[o.userData.poi].shape]; if(h) HL.push([P.x,P.z,h[0],h[1]?P.y+h[1]:undefined]); } }
+  return HL; }
+const over=(f,t)=>t!==undefined&&f>=t-.15; // 그 높이의 발이 윗면을 밟을 수 있는지
+function bump(x,z){ const p=me.position,f=p.y+air; for(const [a,b,r,t] of hardList(x,z,true)){ if(over(f,t)) continue; const q=Math.hypot(x-a,z-b); if(q<r+BODY&&q<=Math.hypot(p.x-a,p.z-b)) return true; } return false; } // 파고드는 걸음만 막는다. 안에 들어가 있으면 나올 수는 있다
+function shove(x,z){ const p=me.position,f=p.y+air; for(let n=0;n<2;n++) for(const [a,b,r,t] of hardList(x,z,true)){ if(over(f,t)) continue; const R=r+BODY+.01,q=Math.hypot(x-a,z-b); if(q<R&&q>.001&&Math.hypot(p.x-a,p.z-b)>R-.3){ x=a+(x-a)/q*R; z=b+(z-b)/q*R; } } return [x,z]; } // 비스듬히 닿으면 둘레를 따라 미끄러진다
+function perch(x,z,f){ let y=-1e9; for(const [a,b,r,t] of hardList(x,z,true)) if(over(f,t)&&t>y&&Math.hypot(x-a,z-b)<r+BODY) y=t; return y; }
+const rest=(x,z,y)=>Math.max(foot(x,z,y),perch(x,z,y+air)); // 발이 놓이는 높이: 땅이거나 밟고 선 바위
+// 오르막 기울기는 0.3 앞을 내다보고 잰다. 한 걸음마다 재면 땅의 잔 굴곡에 걸려 멈춘다
+// scr: 가파른 비탈(기울기 1.7까지)을 1.5초 넘게 밀고 있으면 느리게 기어오른다. 내려갔다가 못 올라와 갇히는 일을 막는다
+let scr=false;
+const climb=(p,x,z)=>{ const d=Math.hypot(x-p.x,z-p.z)||1,k=Math.max(1,.3/d); return (foot(p.x+(x-p.x)*k,p.z+(z-p.z)*k,p.y)-foot(p.x,p.z,p.y))/(d*k); };
+const free=(x,z)=>{ const p=me.position,h=foot(x,z,p.y); if(bump(x,z)||z>205&&z<275&&p.y<8&&pillars.some(([a,b,r])=>{ const q=Math.hypot(x-a,z-b); return q<r&&q<=Math.hypot(p.x-a,p.z-b); })||!World.inside(x,z,4)||climb(p,x,z)>(scr?1.7:World.steep(x,z))) return false; const need=World.gate(x,z,h,bridge()); if(need&&!G.tools[need]&&!(need==='raft'&&G.tools.ship)&&World.gate(p.x,p.z,p.y,bridge())!==need){ if(tick-lastWarn>3){ lastWarn=tick; on.blocked&&on.blocked(need); } return false; }
   const a=Math.round(x/W+CX),b=Math.round(z/W+CZ),t=a>=0&&b>=0&&a<Farm.COLS&&b<Farm.ROWS&&G.tiles[b*Farm.COLS+a];
   return !(t&&t.b!=='plot'&&Math.abs(x-(a-CX)*W)<.86&&Math.abs(z-(b-CZ)*W)<.86); };
 const afloat=()=>me&&!(bridge()&&World.deck(me.position.x,me.position.z))&&height(me.position.x,me.position.z)<SEA-.55;
 const inCave=()=>{ const p=me.position; return p.z>196&&p.z<285&&World.cave(p.x,p.z)<1.4&&p.y<World.ceilY(p.x,p.z)&&World.surf(p.x,p.z)>p.y+5; };
-function unstick(){ if(me&&Math.hypot(me.position.x,me.position.z)<30&&!free(me.position.x,me.position.z)) me.position.set(1.2,height(1.2,12.5),12.5); } // 서 있던 자리에 건물이 들어선 경우
+function unstick(){ if(!me) return; const p=me.position; for(let n=0;n<3;n++) for(const [a,b,r,t] of hardList(p.x,p.z,true)){ const R=r+BODY+.02,q=Math.hypot(p.x-a,p.z-b); if(q<R&&!over(p.y,t)){ const k=q>.001?R/q:0; p.x=k?a+(p.x-a)*k:a+R; p.z=k?b+(p.z-b)*k:b; } } if(Math.hypot(p.x,p.z)<30&&!free(p.x,p.z)) p.set(1.2,height(1.2,12.5),12.5); } // 나무나 바위 안에서 시작하면 밖으로 내보낸다 // 서 있던 자리에 건물이 들어선 경우
 // 지도에 찍은 곳까지의 길. 몸으로 막히는 것은 여기서 알려 주고, 나머지는 World.path가 찾는다
-function solid(x,z,top){ if(blocks.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+.3)||!top&&z>205&&z<275&&pillars.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+.3)) return true; const a=Math.round(x/W+CX),b=Math.round(z/W+CZ),t=a>=0&&b>=0&&a<Farm.COLS&&b<Farm.ROWS&&G.tiles[b*Farm.COLS+a]; return !!(t&&t.b!=='plot'&&Math.abs(x-(a-CX)*W)<1&&Math.abs(z-(b-CZ)*W)<1); }
+function solid(x,z,top){ for(const [a,b,r] of hardList(x,z)) if(Math.hypot(x-a,z-b)<r+.3) return true; if(!top&&z>205&&z<275&&pillars.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+.3)) return true; const a=Math.round(x/W+CX),b=Math.round(z/W+CZ),t=a>=0&&b>=0&&a<Farm.COLS&&b<Farm.ROWS&&G.tiles[b*Farm.COLS+a]; return !!(t&&t.b!=='plot'&&Math.abs(x-(a-CX)*W)<1&&Math.abs(z-(b-CZ)*W)<1); }
 function plan(x,z,bad=[]){ const p=me.position,find=World.pathing([p.x,p.z,p.y],[x,z],{has:k=>!!G.tools[k]||k==='raft'&&!!G.tools.ship,bridge:bridge(),solid:(a,b,t)=>solid(a,b,t)||bad.some(q=>Math.hypot(a-q[0],b-q[1])<1)}); return {find,x,z,bad,P:null,i:0,full:false}; }
 function seek(){ const t=performance.now(); let r; do r=route.find.next(); while(!r.done&&performance.now()-t<9); if(!r.done) return; if(r.value) Object.assign(route,r.value,{find:null}); else leave('none'); }
-function leave(why){ if(!route) return; const r=route; route=null; stuck=0; on.route&&on.route(why,r.full); }
+function leave(why){ if(!route) return; const r=route; route=null; stuck=0; if(r.then){ if(why==='done') goal=r.then; return; } on.route&&on.route(why,r.full,Math.hypot(r.x-me.position.x,r.z-me.position.z)); }
 const parked=()=>!!Farm.RIDE[G.ride]&&inCave(), stride=()=>afloat()?(G.tools.ship?1.7:1.05)*Farm.pace(G,true):Farm.pace(G,false,parked()); // 수레와 차는 동굴 밖에 세워 둔다
-function jump(){ if(!walking||!me||air>0||vy||afloat()) return false; vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
-function fly(dt){ if(!vy&&!air) return; const p=me.position; vy-=14*dt; top+=vy*dt; if(vy>0&&inCave()&&top+1.5>World.ceilY(p.x,p.z)) vy=0; if(top<=p.y||afloat()){ air=vy=0; on.jump&&on.jump(false); } else air=top-p.y; }
+// ask: 공중에서 누른 점프를 .15초 기억해 두었다가 땅에 닿자마자 뛴다. 연달아 넘을 때 누름이 씹히지 않는다
+let ask=0;
+function jump(){ if(!walking||!me||afloat()) return false; if(air>0||vy){ ask=.15; return false; } vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
+function fly(dt){ if(!vy&&!air) return; const p=me.position; vy-=14*dt; top+=vy*dt; if(vy>0&&inCave()&&top+1.5>World.ceilY(p.x,p.z)) vy=0; ask-=dt; if(top<=p.y||afloat()){ air=vy=0; on.jump&&on.jump(false); if(ask>0) jump(); ask=0; } else air=top-p.y; }
 function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(x,y),sp=0;
-  if(n>.05){ goal=null; leave('hand'); n=Math.max(1,n); dx=(x*Math.cos(L.yaw)-y*Math.sin(L.yaw))/n; dz=(-x*Math.sin(L.yaw)-y*Math.cos(L.yaw))/n; sp=(keys.run?5.2:3.3)*(G.tools.boots?1.2:1)*(G.perk.walk?1.12:1)*stride(); L.yaw-=x/n*dt*.75; }
-  else if(goal){ dx=goal.x-p.x; dz=goal.z-p.z; const d=Math.hypot(dx,dz); if(d<goal.reach||stuck>.6){ const f=goal.done; me.rotation.y=Math.atan2(dx,dz); goal=null; stuck=0; if(f){ armed=.45; chop=false; f(); } return; } dx/=d; dz/=d; sp=4.6*(G.tools.boots?1.2:1)*Math.min(1.6,stride()); }
+  if(n>.05){ goal=null; leave('hand'); n=Math.max(1,n); dx=(x*Math.cos(L.yaw)-y*Math.sin(L.yaw))/n; dz=(-x*Math.sin(L.yaw)-y*Math.cos(L.yaw))/n; sp=(keys.run?5.2:3.3)*(G.tools.boots?1.2:1)*(G.perk.walk?1.12:1)*stride(); L.yaw-=x/n*dt*.75; if(stuck>1.5) scr=true; if(scr) sp=Math.min(sp,1.5); }
+  else if(goal){ dx=goal.x-p.x; dz=goal.z-p.z; const d=Math.hypot(dx,dz); if(d>=goal.reach+1&&stuck>.6){ const g=goal; goal=null; stuck=0; if(!g.tried){ g.tried=1; route=plan(g.x,g.z); route.then=g; } return; } // 막혔으면 돌아가는 길을 찾고, 그래도 못 가면 멈춘다
+    if(d<goal.reach||stuck>.6){ const f=goal.done; me.rotation.y=Math.atan2(dx,dz); goal=null; stuck=0; if(f){ armed=.45; chop=false; f(); } return; } dx/=d; dz/=d; sp=4.6*(G.tools.boots?1.2:1)*Math.min(1.6,stride()); }
   else if(route&&route.find) seek();
   else if(route){ while(route.i<route.P.length&&Math.hypot(route.P[route.i][0]-p.x,route.P[route.i][1]-p.z)<(route.i<route.P.length-1?.5:.25)) route.i++;
-    if(stuck>.5){ const t=route.P[Math.min(route.i,route.P.length-1)],a=Math.atan2(t[0]-p.x,t[1]-p.z),bad=[...route.bad,[p.x+Math.sin(a)*1.3,p.z+Math.cos(a)*1.3]],q=bad.length<9; stuck=0; if(q) route=plan(route.x,route.z,bad); else leave('lost'); } // 막히면 그 자리를 피해 다시 찾는다
+    if(stuck>.5){ const t=route.P[Math.min(route.i,route.P.length-1)],a=Math.atan2(t[0]-p.x,t[1]-p.z),bad=[...route.bad,[p.x+Math.sin(a)*1.3,p.z+Math.cos(a)*1.3]],q=bad.length<9; stuck=0; if(q){ const g=route.then; route=plan(route.x,route.z,bad); route.then=g; } else leave('lost'); } // 막히면 그 자리를 피해 다시 찾는다
     else if(route.i>=route.P.length) leave('done');
     else { dx=route.P[route.i][0]-p.x; dz=route.P[route.i][1]-p.z; const d=Math.hypot(dx,dz); dx/=d; dz/=d; sp=Math.min(d/dt,5.2*(G.tools.boots?1.2:1)*(G.perk.walk?1.12:1)*stride()); let a=Math.atan2(dx,dz)+Math.PI-L.yaw; a=Math.atan2(Math.sin(a),Math.cos(a)); if(!held) L.yaw+=a*Math.min(1,dt*1.3); } }
   const m=Math.hypot(dx,dz)*sp;
-  if(m>.05){ const s=dt*sp,ox=p.x,oz=p.z; if(free(p.x+dx*s,p.z+dz*s)){ p.x+=dx*s; p.z+=dz*s; } else if(free(p.x+dx*s,p.z)) p.x+=dx*s; else if(free(p.x,p.z+dz*s)) p.z+=dz*s;
-    stuck=Math.hypot(p.x-ox,p.z-oz)<s*.3?stuck+dt:0; let a=Math.atan2(dx,dz)-me.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); me.rotation.y+=a*Math.min(1,dt*11); if(!air) phase+=dt*sp*3.6; }
-  const wet=afloat(); { const n=Math.floor(phase/Math.PI); if(n!==stepAt){ stepAt=n; if(!wet&&!air&&!steed&&!G.tools.hover&&W8.dark<.4) footprint(); } } const sit=wet&&!!G.tools.ship; p.y=lerp(p.y,wet?SEA+(sit?.06:.32)+Math.sin(tick*1.7)*.05:foot(p.x,p.z,p.y),air?1:Math.min(1,dt*14)); fly(dt); const rd=!wet&&Farm.owns(G,G.ride)&&!parked()?G.ride:null; if(rd!==steedKind){ if(steed) scene.remove(steed); steedKind=rd; steed=rd?steedOf(rd):null; if(steed) scene.add(steed); }
+  if(m>.05){ const ox=p.x,oz=p.z,far=dt*sp,nn=Math.ceil(far/.2),s=far/nn;
+    // 탈것으로 빨리 달려도 울타리나 가는 나무를 건너뛰지 않게 한 걸음을 잘게 나눈다
+    for(let i=0;i<nn;i++){ if(scr&&(n<=.05||climb(p,p.x+dx*s,p.z+dz*s)<World.steep(p.x,p.z)*.8)) scr=false; const [nx,nz]=shove(p.x+dx*s,p.z+dz*s); if(free(nx,nz)){ p.x=nx; p.z=nz; } else if(free(p.x+dx*s,p.z)) p.x+=dx*s; else if(free(p.x,p.z+dz*s)) p.z+=dz*s; else break; }
+    stuck=Math.hypot(p.x-ox,p.z-oz)<far*.3?stuck+dt:0; let a=Math.atan2(dx,dz)-me.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); me.rotation.y+=a*Math.min(1,dt*11); if(!air) phase+=dt*sp*3.6; }
+  const wet=afloat(); { const n=Math.floor(phase/Math.PI); if(n!==stepAt){ stepAt=n; if(!wet&&!air&&!steed&&!G.tools.hover&&W8.dark<.4) footprint(); } } const sit=wet&&!!G.tools.ship; p.y=lerp(p.y,wet?SEA+(sit?.06:.32)+Math.sin(tick*1.7)*.05:rest(p.x,p.z,p.y),air?1:Math.min(1,dt*14)); fly(dt); const rd=!wet&&Farm.owns(G,G.ride)&&!parked()?G.ride:null; if(rd!==steedKind){ if(steed) gone(steed); steedKind=rd; steed=rd?steedOf(rd):null; if(steed) scene.add(steed); }
   if(steed){ const S=steed.userData.size*petSize(rd); steed.scale.setScalar(S); steed.position.set(p.x,p.y+air,p.z); steed.rotation.y=me.rotation.y-Math.PI/2; const car=steed.userData.car; if(car){ drive(steed,dt,m>.05?m:0); lift=car.lift+(car.float?.1+Math.sin(tick*2.2)*.035:0); } else { pose(steed,dt,m>.05?Math.min(2.2,m*.3):0); steed.userData.eat=false; lift=S*(rd==='camel'?1.16:1.0)-.2+Math.abs(Math.sin(steed.userData.ph||0))*.03; } } else lift=0;
   const u=me.userData,l=u.limbs,low=l&&l.map(o=>o.userData.low),car=steed&&steed.userData.car,up=car&&car.stand,seat=steed&&!up||sit;
   if(u.pose){ const hip=u.pose(dt,m>.05&&!wet&&!G.tools.hover&&!steed?m:0,car?(up?'stand':'drive'):steed?'ride':sit?'sit':air?'air':bob&&bob.visible?'stand':'',armed,chop); u.body.position.set(0,(seat?.34-hip:0)+(lift+air)/.75,steed&&!car?.16:0); }
@@ -1097,13 +1125,17 @@ function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(
   else if(sit){ l[0].rotation.x=l[1].rotation.x=-1.4; low[0].rotation.x=low[1].rotation.x=.35; l[2].rotation.x=-.75+Math.sin(tick*1.3)*.06; l[3].rotation.x=-.85+Math.sin(tick*1.3+.6)*.06; low[2].rotation.x=low[3].rotation.x=-.5; }
   else if(air){ const k=Math.min(1,air*3); l[0].rotation.x=-.75*k; low[0].rotation.x=1.15*k; l[1].rotation.x=.15*k; low[1].rotation.x=.75*k; l[2].rotation.x=-.5*k; l[3].rotation.x=-.8*k; low[2].rotation.x=low[3].rotation.x=-.8*k; }
   u.body.position.y+=(lift+air)/.75; u.body.position.z=steed&&!car?.16:0; }
-  const kind=wet?(G.tools.ship?'boat':'raft'):null; if(kind!==boatKind){ if(boat) scene.remove(boat); boatKind=kind; boat=kind?model(kind,ART[kind]):null; if(boat) scene.add(boat); } if(boat){ boat.position.set(p.x,p.y-(sit?.08:.34),p.z); boat.rotation.set(Math.sin(tick*1.3)*.03,me.rotation.y,Math.sin(tick*1.7)*.04+(sit?-Math.min(.06,m*.012):0)); } if(wet||TRAIL.length) wash(dt,p.x,p.z,me.rotation.y,wet?m:0);
+  const kind=wet?(G.tools.ship?'boat':'raft'):null; if(kind!==boatKind){ if(boat) gone(boat); boatKind=kind; boat=kind?model(kind,ART[kind]):null; if(boat) scene.add(boat); } if(boat){ boat.position.set(p.x,p.y-(sit?.08:.34),p.z); boat.rotation.set(Math.sin(tick*1.3)*.03,me.rotation.y,Math.sin(tick*1.7)*.04+(sit?-Math.min(.06,m*.012):0)); } if(wet||TRAIL.length) wash(dt,p.x,p.z,me.rotation.y,wet?m:0);
   const hv=G.tools.hover&&!wet&&!steed; if(hv&&!hoverDisc) scene.add(hoverDisc=model('hover',[['cyl','#e8f2f2',0,.0,0,.8,.06,.8],['cyl','*#8ff5e0',0,-.05,0,.62,.04,.62]])); if(hoverDisc){ hoverDisc.visible=!!hv; hoverDisc.position.set(p.x,p.y+air+.06,p.z); if(hv) me.position.y+=0; } if(armed>0){ armed-=dt; if(l){ l[3].rotation.x=-1.7+Math.sin(armed*18)*.7; low[3].rotation.x=-.45; } } }
 // 고개를 숙이면 카메라가 위로, 들면 낮은 자리에서 하늘을 올려다본다
+let camK=1;
 function placeWalk(snap,dt){ const p=me.position, k=1-Math.exp(-dt*12), t=new T.Vector3(p.x,p.y+.8+lift*.8+air*.45,p.z); if(snap) eye.copy(t); else eye.lerp(t,k);
   const q=Math.max(L.pitch,.1), up=Math.min(0,L.pitch-.1), cv=inCave(), dirx=Math.sin(L.yaw)*Math.cos(q),diry=Math.sin(q),dirz=Math.cos(L.yaw)*Math.cos(q); let d=L.d*(1+up*.35)*(steed&&steed.userData.car?1.35:1);
   if(cv) for(let s=.5;s<=d;s+=.3){ const x=eye.x+dirx*s,z=eye.z+dirz*s,y=eye.y+diry*s,c=World.cave(x,z); if(c>-.1&&World.surf(x,z)>y||y>World.ceilY(x,z,c)-.25&&c<1.3){ d=Math.max(.9,s-.35); break; } }
-  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g; }
+  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g;
+    // 언덕 마루나 벼랑 턱이 주인공과 카메라 사이를 막으면 그 앞까지(2.4보다 가깝게는 말고) 당겨 와 비탈 위에서 내려다본다. 당길 때는 빨리, 풀 때는 천천히
+    const cx=cam.position.x-eye.x,cy=cam.position.y-eye.y,cz=cam.position.z-eye.z,len=Math.hypot(cx,cy,cz); let f=1; for(let s=.6;s<len-.2;s+=.35){ const r=s/len,y=eye.y+cy*r; if(foot(eye.x+cx*r,eye.z+cz*r,y)>y+.05){ f=Math.min(1,Math.max(2.4,s-.45)/len); break; } }
+    camK=snap?f:lerp(camK,f,1-Math.exp(-dt*(f<camK?16:2.5))); if(camK<.999){ cam.position.set(eye.x+cx*camK,eye.y+cy*camK,eye.z+cz*camK); const g2=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.45; if(cam.position.y<g2) cam.position.y=g2; } }
   const v=new T.Vector3(eye.x,eye.y+.35,eye.z).sub(cam.position).normalize(); if(up<0){ const h=Math.hypot(v.x,v.z),a=Math.min(1.5,Math.atan2(v.y,h)-up*1.35); v.set(v.x/h*Math.cos(a),Math.sin(a),v.z/h*Math.cos(a)); } cam.lookAt(cam.position.x+v.x,cam.position.y+v.y,cam.position.z+v.z); }
 function place(){ const k=ss(12,33,C.d), pitch=lerp(.72,.34,k); cam.position.set(C.x+Math.sin(C.yaw)*Math.cos(pitch)*C.d,Math.sin(pitch)*C.d+1,C.z+Math.cos(C.yaw)*Math.cos(pitch)*C.d);
   const g=height(cam.position.x,cam.position.z)+2.5; if(cam.position.y<g) cam.position.y=g; cam.lookAt(C.x,1+k*3.2,C.z); }
@@ -1162,7 +1194,7 @@ function sync(){
   const op=new Set(Farm.open(G)), reach=new Set(auraAt==null?[]:Farm.near(auraAt)), dg=new Set(digOn?Farm.digs(G):[]);
   G.tiles.forEach((t,i)=>{ const V=tiles[i], key=!t?'':t.b==='plot'?'p'+(t.crop||''):t.b;
     ground[i].visible=dg.has(i)||op.has(i)&&!!(ghost||!walking); uni.tile.value[i]=t?1:op.has(i)?.55:0; ground[i].material.opacity=ghost&&!t?.75:t&&t.b!=='plot'?.55:.22; ground[i].material.color.set(ghost&&!t?'#fff0b8':'#b7a066'); ground[i].position.y=.03; if(dg.has(i)){ ground[i].material.opacity=.8; ground[i].material.color.set('#ffd36a'); } if(reach.has(i)){ ground[i].material.opacity=t?.5:.9; ground[i].material.color.set('#7fd47a'); if(t&&t.b==='plot') ground[i].position.y=.37; } // 밭 위에도 보이게 살짝 띄운다 // 놓으려는 건물의 힘이 닿는 칸
-    if(V.key!==key){ if(V.o){ scene.remove(V.o); for(const a of V.o.children){ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); } } V.key=key; V.o=null; V.crop=null; V.pad=null; V.padEra=-1;
+    if(V.key!==key){ if(V.o){ gone(V.o); for(const a of V.o.children){ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); } } V.key=key; V.o=null; V.crop=null; V.pad=null; V.padEra=-1;
       if(t){ if(t.b==='plot'){ V.o=new T.Group(); V.soil=model('soil',[['box','#ffffff',0,.1,0,1.72,.2,1.72],...[-.56,0,.56].map(z=>['cyl','#ffffff',0,.19,z,.3,1.68,.3,0,1.571])]); V.soil.children[0].material=new T.MeshLambertMaterial({vertexColors:true}); V.o.add(V.soil);
           V.o.add(model('bed',[...[-1,1].flatMap(e=>[['box','#ecd6a4',0,.15,e*.9,1.92,.3,.12],['box','#e2c88e',e*.9,.15,0,.12,.3,1.7],['box','#f6e6bc',0,.31,e*.9,1.96,.04,.16],['box','#f6e6bc',e*.9,.31,0,.16,.04,1.74]])])); // 밝은 나무 틀을 두른 두둑
           if(t.crop){ V.crop=model('c'+t.crop,cropParts(t.crop)); V.crop.position.y=.2; V.o.add(V.crop); V.flag=model('flag',[['pyr','*#ffe08a',0,.16,0,.26,.32,.26],['pyr','*#ffc94a',0,-.12,0,.26,.24,.26,0,Math.PI]]); V.flag.scale.setScalar(.6); V.flag.visible=false; V.o.add(V.flag); V.bar=growBar(); V.o.add(V.bar); } }
@@ -1172,15 +1204,15 @@ function sync(){
     if(t&&t.b==='plot'){ V.soil.children[0].material.color.set('#9a7350').lerp(col.set('#4c3226'),t.soil/100); if(V.crop){ const s=.18+.82*t.g; V.crop.scale.set(.6+.4*t.g,s,.6+.4*t.g); V.ripe=t.g>=1; V.g=t.g; V.stall=!Farm.grows(G,i); } }
   });
   const ids=Object.keys(G.folk||{}).filter(k=>LOOK[k]), want=Math.min(12,Math.max(Farm.hands(G),ids.length)), key='person'+G.era+ids;
-  if(people.length!==want||people.key!==key){ const old=people.map(p=>p.position.clone()); people.forEach(p=>scene.remove(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const K=LOOK[ids[i]], N3=MD&&MD[ids[i]||'farmer'], o=N3?villager(ids[i]||'farmer',i):person(G.era,false,i,K), ks=N3?o.scale.x:K?K.s:.7, ty=N3?1.85+.2/ks:1.92; o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2,folk:K&&ids[i]}); if(old[i]){ o.position.copy(old[i]); o.userData.to=[old[i].x,old[i].z]; } o.scale.setScalar(ks);
+  if(people.length!==want||people.key!==key){ const old=people.map(p=>p.position.clone()); people.forEach(p=>gone(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const K=LOOK[ids[i]], N3=MD&&MD[ids[i]||'farmer'], o=N3?villager(ids[i]||'farmer',i):person(G.era,false,i,K), ks=N3?o.scale.x:K?K.s:.7, ty=N3?1.85+.2/ks:1.92; o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2,folk:K&&ids[i]}); if(old[i]){ o.position.copy(old[i]); o.userData.to=[old[i].x,old[i].z]; } else for(let n=0;n<30&&solid(o.position.x,o.position.z);n++) o.position.set(Math.random()*24-12,0,Math.random()*16-8); o.scale.setScalar(ks);
       if(K){ const u=o.userData, n=Farm.FOLK[ids[i]].name; u.tag=tag(n,'#2b2a35','#fff',34+n.length*32); u.tag.position.y=ty; u.tag.scale.multiplyScalar(1/ks); u.bang=tag('!','#f2b632','#2b2a35',56); u.bang.position.y=ty+.44/ks; u.bang.scale.multiplyScalar(1/ks); o.add(u.tag,u.bang); }
       scene.add(o); people.push(o); } }
-  if(ZOO.dog&&!dog!==!ids.length){ if(dog){ scene.remove(dog); dog=null; } else { dog=baked('dog'); dog.position.set(2.5,0,8.6); Object.assign(dog.userData,{to:[2.5,8.6],wait:1}); scene.add(dog); } } // 마을 개는 첫 이웃과 함께 온다
-  if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ scene.remove(old); if(heroTex[old.era]){ heroTex[old.era].dispose(); delete heroTex[old.era]; } me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,13.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); }
+  if(ZOO.dog&&!dog!==!ids.length){ if(dog){ gone(dog); dog=null; } else { dog=baked('dog'); dog.position.set(2.5,0,8.6); Object.assign(dog.userData,{to:[2.5,8.6],wait:1}); scene.add(dog); } } // 마을 개는 첫 이웃과 함께 온다
+  if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ gone(old); if(heroTex[old.era]){ heroTex[old.era].dispose(); delete heroTex[old.era]; } me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,13.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); if(!old) unstick(); }
   if(yardEra!==G.era){ yardEra=G.era; dress(G.era); }
-  if(markEra!==G.era){ if(landmark) scene.remove(landmark); markEra=G.era; landmark=model('mark'+G.era,MARK[G.era]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
+  if(markEra!==G.era){ if(landmark) gone(landmark); markEra=G.era; landmark=model('mark'+G.era,MARK[G.era]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
   if(G.won&&!orbit){ orbit=model('orbit',ORBIT); orbit.position.set(-6,17,-75); orbit.rotation.y=.3; scene.add(orbit); }
-  if(!G.won&&orbit){ scene.remove(orbit); orbit=null; }
+  if(!G.won&&orbit){ gone(orbit); orbit=null; }
 }
 // ---- 마을 사람들: 일손 가운데 앞의 몇이 이름과 제 모습을 가진 이웃이 된다 ----
 let dog=null;
@@ -1190,8 +1222,9 @@ function tag(text,bg,fg,w){ const c=document.createElement('canvas'); c.width=w;
   const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; const s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,fog:false})); s.scale.set(w/190,56/190,1); s.visible=false; return s; }
 function walk(o,box,speed,dt,flatY){ const u=o.userData; if((u.wait-=dt)>0) return;
   const dx=u.to[0]-o.position.x,dz=u.to[1]-o.position.z,d=Math.hypot(dx,dz);
-  if(d<.15){ u.wait=1+Math.random()*4; u.to=[lerp(box[0],box[1],Math.random()),lerp(box[2],box[3],Math.random())]; return; }
-  o.position.x+=dx/d*speed*dt; o.position.z+=dz/d*speed*dt; const y=flatY?0:u.wet?SEA+.02:Math.max(height(o.position.x,o.position.z),SEA-.2); const R=u.rig;
+  if(d<.15){ u.wait=1+Math.random()*4; for(let n=0;n<6;n++){ u.to=[lerp(box[0],box[1],Math.random()),lerp(box[2],box[3],Math.random())]; if(!solid(u.to[0],u.to[1])) break; } return; }
+  // 건물, 나무, 울타리 앞에서는 돌아선다
+  { const nx=o.position.x+dx/d*speed*dt,nz=o.position.z+dz/d*speed*dt; if(!u.wet&&solid(nx,nz)&&!solid(o.position.x,o.position.z)){ u.to=[o.position.x,o.position.z]; return; } o.position.x=nx; o.position.z=nz; } const y=flatY?0:u.wet?SEA+.02:Math.max(height(o.position.x,o.position.z),SEA-.2); const R=u.rig;
   if(R&&R.hop){ u.hop=(u.hop||0)+dt*9; o.position.y=y+Math.max(0,Math.sin(u.hop))*.15; } else o.position.y=y+(R?Math.abs(Math.sin(u.ph||0))*.012:Math.abs(Math.sin(tick*speed*5))*.09*speed);
   let a=Math.atan2(-dz,dx); if(R){ a-=o.rotation.y; a=o.rotation.y+Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*5); } o.rotation.y=a; }
 // ---- 하루와 날씨 ----
@@ -1248,13 +1281,13 @@ function frame(dt){
     if(bed!==!!u.bed){ u.bed=bed; if(bed){ const H=tiles.filter(t=>t.o&&Farm.BUILD[t.key]&&Farm.BUILD[t.key].hands&&t.key!=='drone'), h=H.length&&H[p.id%H.length].o.position; if(h) u.to=[h.x,h.z+.8]; u.wait=0; } else p.visible=true; }
     if(bed&&(!p.visible||Math.hypot(u.to[0]-p.position.x,u.to[1]-p.position.z)<.3)){ p.visible=false; continue; }
     if(u.folk&&walking&&d<2.4&&!bed){ const a=Math.atan2(me.position.x-p.position.x,me.position.z-p.position.z)-p.rotation.y; p.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6); swing(p,0,0); u.body.rotation.x=0; continue; } // 다가오면 일을 멈추고 돌아본다
-    walk(p,[-12.8,12.8,-8.3,9.2],.9,dt); if(u.wait>0&&!u.busy){ u.busy=1; u.wait+=4; } // 한자리에서 일하는 시간을 넉넉히
+    walk(p,[-12.8,12.8,-8.3,8.1],.9,dt); if(u.wait>0&&!u.busy){ u.busy=1; u.wait+=4; } // 한자리에서 일하는 시간을 넉넉히
     if(u.wait<=0){ u.busy=0; p.rotation.y+=Math.PI/2; swing(p,.6,tick*7+p.id); u.body.rotation.x=0; }
     else { swing(p,0,0); const a=Math.sin(tick*5.5+p.id), pick=people.indexOf(p)%2; const lean=u.body.rotation.x=pick?.5:.16+a*.05; u.limbs[0].rotation.x=u.limbs[1].rotation.x=-lean; for(const i of [2,3]){ const l=u.limbs[i]; l.rotation.x=pick?-.55+Math.sin(tick*5.5+p.id+i*2)*.25:-1.15+a*.5; l.userData.low.rotation.x=pick?-.25:-.55; } } } // 멈춰 선 일꾼은 괭이질을 하거나 허리를 굽혀 작물을 돌본다 (다리는 반대로 돌려 곧게 세운다)
   if(dog&&!calm){ const u=dog.userData, q=dog.position, m=me.position, d=Math.hypot(m.x-q.x,m.z-q.z), yard=walking&&Math.abs(m.x)<17&&m.z>-11&&m.z<17, run=yard&&d>4&&d<9; // 마당에 들어온 주인공을 따라다니고, 밤에는 집 앞에서 잔다
     if(bed){ const h=tiles.find(t=>t.o&&Farm.BUILD[t.key]&&Farm.BUILD[t.key].hands); if(h){ u.to=[h.o.position.x+1,h.o.position.z+.9]; if(Math.hypot(u.to[0]-q.x,u.to[1]-q.z)<.3) u.wait=1; } }
     else if(yard&&d<9){ if(d>1.7){ u.to=[m.x,m.z]; u.wait=0; } else u.wait=Math.max(u.wait,.5); }
-    const x=q.x, z=q.z; walk(dog,[-12.8,12.8,-8.3,9.2],run?2.7:1.1,dt); pose(dog,dt,Math.hypot(q.x-x,q.z-z)>1e-5?(run?1.6:.6):0); }
+    const x=q.x, z=q.z; walk(dog,[-12.8,12.8,-8.3,8.1],run?2.7:1.1,dt); pose(dog,dt,Math.hypot(q.x-x,q.z-z)>1e-5?(run?1.6:.6):0); }
   if(walking) stroll(dt);
   feel(dt);
   if(!calm) for(const q of herd) pose(q,dt,0);
@@ -1283,7 +1316,7 @@ function frame(dt){
 }
 const waterAt=(x,z)=>World.lakeQ(x,z)<78?'lake':(x>60&&x<140&&z>-30&&z<100)||(x<-55&&z>25)&&World.region(x,z)!=='sea'?'river':'sea';
 return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
-  bind(g,h){ if(G!==g&&me){ scene.remove(me); me=null; route=null; air=vy=0; } G=g; on=h; markEra=-1; }, get pos(){ return me&&[me.position.x,me.position.z]; }, get yaw(){ return L.yaw; }, get heading(){ return me?me.rotation.y:0; }, get eye(){ return walking?null:[C.x,C.z,C.yaw]; }, get pitch(){ return L.pitch; }, get region(){ return place_; }, get cave(){ return W8.dark>.4; }, get afloat(){ return !!boatKind; }, get air(){ return air; }, jump, get auto(){ return route; }, travel(x,z){ goal=null; stuck=0; route=plan(x,z); }, halt(){ route=null; },
+  bind(g,h){ if(G!==g&&me){ gone(me); me=null; route=null; air=vy=0; } G=g; on=h; markEra=-1; }, get pos(){ return me&&[me.position.x,me.position.z]; }, get yaw(){ return L.yaw; }, get heading(){ return me?me.rotation.y:0; }, get eye(){ return walking?null:[C.x,C.z,C.yaw]; }, get pitch(){ return L.pitch; }, get region(){ return place_; }, get cave(){ return W8.dark>.4; }, get afloat(){ return !!boatKind; }, get air(){ return air; }, jump, get auto(){ return route; }, travel(x,z){ goal=null; stuck=0; route=plan(x,z); }, halt(){ route=null; },
   look(y,p){ L.yaw=y; L.pitch=p; }, teleport(x,z){ me.position.set(x,foot(x,z,-50),z); goal=route=null; air=vy=0; stand=[1e9,1e9]; lay(x,z,true); placeWalk(true,0); sync(); },
   near5(){ return !walking||!me||Math.hypot(me.position.x,me.position.z)<40; },
   cast(on){ if(!bob){ bob=new T.Group(); bob.add(model('bob',[['sph','#e2483c',0,.06,0,.22,.22,.22],['cyl','#fff4dc',0,.2,0,.05,.22,.05]]),new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#fff8e8'})),model('rod',[['tap','#8a5d3b',0,.7,0,.05,1.5,.05]])); scene.add(bob); } bob.visible=!!on; bob.userData.bite=on==='bite'; if(!on||on==='bite') return; const a=me.rotation.y,p=me.position,s=Math.sin(a),c=Math.cos(a); let d=2.5; while(d<8&&height(p.x+s*d,p.z+c*d)>SEA-.3) d+=.5; d+=1;
@@ -1299,7 +1332,7 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
   turn(a){ C.spin=(C.spin||0)+a; },
   digs(v){ digOn=!!v; sync(); }, // 땅을 일구는 중인지
-  ghost(b){ if(ghost) scene.remove(ghost); ghost=null; if(b){ ghost=b==='plot'?model('soilg',[['box','#8a6244',0,.06,0,1.84,.14,1.84]]):bld(b); ghost.visible=false; scene.add(ghost); } sync(); },
+  ghost(b){ if(ghost) gone(ghost); ghost=null; if(b){ ghost=b==='plot'?model('soilg',[['box','#8a6244',0,.06,0,1.84,.14,1.84]]):bld(b); ghost.visible=false; scene.add(ghost); } sync(); },
   aura(i){ if(i===auraAt) return; auraAt=i; sync(); }, // 힘이 닿는 둘레 칸을 초록으로 보인다 (null이면 지운다)
   lift(i){ for(const V of tiles) if(V.o) V.o.position.y=0; if(i!=null&&tiles[i].o) tiles[i].o.position.y=.45; }, // 옮기려고 고른 것을 들어 보인다
   mark(h){ ringMesh.visible=!!h; if(ghost) ghost.visible=!!h&&h.tile!==undefined; if(!h) return; if(h.o){ ringMesh.position.copy(h.o.position); ringMesh.scale.setScalar(h.site?2.4:h.poi!==undefined?1.8:h.o.userData.job==='rabbit'?.55:1); } else { ringMesh.position.copy(at(h.tile)); ringMesh.scale.setScalar(1.05); if(ghost){ ghost.position.x=ringMesh.position.x; ghost.position.z=ringMesh.position.z; } } ringMesh.position.y+=.12; },

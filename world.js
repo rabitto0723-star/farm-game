@@ -19,9 +19,10 @@ const CAVE=[[[30,184],[30,214],[16,232],[34,250],[62,254],[84,242]],[[16,232],[-
 const TORS=[[52,-142,14,23],[29,-147,8,13],[196,-123,9,15],[-132,-109,9,14],[118,-155,5.5,8],[-247,-111,7,11],[288,-75,4.5,7]];
 const inPeak=(x,z,m=0)=>z<-55&&TORS.some(([a,b,r])=>hyp(x-a,z-b)<r+m);
 const SITES={ field:[-20,108], bridge:[70,22], plain:[152,6], valley:[-150,62], lake:[56,120], cave:[30,178], waste:[190,290], isle:[38,-112], light:[190,-104], ember:[178,56], snow:[-138,322], obs:[-60,392] };
-const PATHS=[[[4,24],[2.5,17],[1,13],[1.6,9.5],[12.9,9.2],[13.4,0],[13.2,-9.4],[14,-15.5],[14,-21]],[[1.6,9.5],[-5,9.3],[-13.1,8.2],[-13.3,-8.6],[-16,-12.5],[-19,-15]], // 마을 땅(가로 ±12, 세로 ±8)을 둘러 가는 길
+const PATHS=[[[4,24],[2.5,17],[1,13],[1.6,9.5],[12.9,9.2],[13.4,0],[13.2,-9.4],[12.3,-15.5],[10.5,-19],[8.8,-22.6],[9.2,-24.8],[10.8,-25.6,1.7],[12.8,-24.5,2.7],[15,-24.1,3.6],[17.3,-24.5,4.5],[19.3,-25.6,5.4],[20.9,-27.3,6.4],[18.9,-30.6,6.4],[15.5,-31.5,6.4]],[[1.6,9.5],[-5,9.3],[-13.1,8.2],[-13.3,-8.6],[-16,-11.8],[-18.6,-13.2,.3],[-20.7,-12.9,1.1],[-22.9,-11.9,2.1],[-25.3,-11.6,3],[-27.7,-12.1,4],[-29.8,-13.4,5],[-31.4,-15.2,6],[-32.2,-17.5,6.9],[-32.3,-19.9,7.9],[-28.7,-21.4,7.9],[-25.5,-19.5,7.9]], // 마을 땅(가로 ±12, 세로 ±8)을 둘러 가는 길. 끝은 뒷동산 두 곳을 감아 오른다 (세 번째 값은 그 자리의 높이)
   [[4,24],[-2,46],[-14,74],[-20,108],[0,140],[30,178],[30,190]],[[4,24],[30,30],[54,24],[70,22],[106,22],[128,8],[152,6],[168,24],[178,56]],[[-2,46],[-34,48],[-66,46]],VALLEY.slice(0,8),
-  [[-20,108],[20,112],[56,120],[52,168],[110,196],[158,232],[190,290],[190,340]],[[0,140],[-60,180],[-108,226],[-126,270],[-138,322],[-100,360],[-60,392]]];
+  [[-20,108],[20,112],[56,120],[52,168],[110,196],[158,232],[190,290],[190,340]],[[0,140],[-60,180],[-108,226],[-126,270],[-138,322],[-100,360],[-60,392]],
+  [[30,176],[40,174],[48,182],[48,192],[55,197],[59,202],[56,206],[50,210]]]; // 마지막은 갱도 어귀에서 산 중턱으로 오르는 길
 const box=P=>[Math.min(...P.map(p=>p[0]))-3,Math.max(...P.map(p=>p[0]))+3,Math.min(...P.map(p=>p[1]))-3,Math.max(...P.map(p=>p[1]))+3], PB=PATHS.map(box);
 function trail(x,z){ let d=99; for(let i=0;i<PATHS.length;i++){ const b=PB[i]; if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]) d=Math.min(d,pd(PATHS[i],x,z)); } return d>2?0:ss(1.15,.5,d+(noise(x*1.3,z*1.3)-.5)*.6)*(cave(x,z)<1?0:1); }
 
@@ -36,7 +37,8 @@ function cave(x,z){ if(x<-60||x>110||z<180||z>280) return 99; let d=Math.min(pd(
 const hole=(x,z)=>HOLES.some(([a,b,r])=>hyp(x-a,z-b)<r+(noise(x,z)-.5));
 const floorY=(x,z)=>1.2+(fbm(x*.2,z*.2)-.5)*.8, ceilY=(x,z,c=cave(x,z))=>floorY(x,z)+1.4+(c<-6?6:4.2)*Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,c+3.6)/5.4,2)))+(noise(x*.9,z*.9)-.5)*.8;
 
-function raw(x,z){
+function raw(x,z){ const h=raw0(x,z); return GRADE?grade(x,z,h):h; }
+function raw0(x,z){
   const d=hyp(x/1.3,z)-13.5; // 마을 터는 평평하다
   let h=ss(0,16,d)*(fbm(x*.07+3,z*.07+9)*9-3.2);
   if(z>8) h-=ss(8,34,z)*2*(1-ss(40,70,z));
@@ -58,6 +60,23 @@ function raw(x,z){
   for(const [a,b,r,H] of ISLES){ const q=hyp(x-a,z-b); if(q<r+8) { const j=q+(noise(x*.13,z*.13)-.5)*8,f=fbm(x*.08,z*.08),top=lerp(SEA+2.1+f,H*(.45+f),ss(.45,-.1,(z-b)/r)); h=Math.max(h,lerp(-9,SEA+1.2,ss(r*1.02,r*.8,j))+(top-SEA-1.2)*ss(r*.8,r*.5,j)); } }
   for(const [a,b,r,H] of MESAS){ if(Math.abs(x-a)>r+7||Math.abs(z-b)>r+7) continue; const q=hyp(x-a,z-b)+(fbm(x*.22,z*.22)-.5)*5; h=Math.max(h,lerp(-9,H+(fbm(x*.2,z*.2)-.5)*1.2,ss(r+2.6,r-.6,q))); }
   return h; }
+// 길을 따라 땅을 다듬는다. 길 가운데의 높이를 길을 따라 완만하게(기울기 GK 이하) 잇고, 가파른 데는 깎거나 돋워 눈에 보이는 길턱을 만든다
+// STEEP은 걸어 오를 수 있는 가장 가파른 기울기. 울퉁불퉁한 동굴 안에서만 예전처럼 너그럽다
+// 길의 꼭짓점에 [x, z, 높이]처럼 높이를 적으면 그 사이는 적은 높이를 따른다(둔덕을 감아 오르는 길). 물과 동굴 안은 건드리지 않는다
+const GK=.42, STEEP=1, steep=(x,z)=>z>180&&z<285&&cave(x,z)<2?1.7:STEEP, GB=PATHS.map(P=>box(P).map((v,i)=>v+(i%2?2:-2)));
+function soft(b,k){ const n=b.length,U=b.slice(),L=b.slice(); for(let i=1;i<n;i++){ U[i]=Math.min(U[i],U[i-1]+k); L[i]=Math.max(L[i],L[i-1]-k); } for(let i=n-2;i>=0;i--){ U[i]=Math.min(U[i],U[i+1]+k); L[i]=Math.max(L[i],L[i+1]-k); } return b.map((v,i)=>(U[i]+L[i])/2); } // 기울기가 k를 넘지 않게 하는, 원래 모양에 가장 가까운 높이
+let GRADE=null; GRADE=PATHS.map(P=>{ const cum=[0]; for(let i=1;i<P.length;i++) cum.push(cum[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  const n=Math.ceil(cum[cum.length-1]),H=new Float32Array(n+2),runs=[]; let run=null, seg=1;
+  for(let j=0;j<=n+1;j++){ const s=Math.min(j,cum[cum.length-1]); while(seg<P.length-1&&cum[seg]<s) seg++; const a=P[seg-1],b=P[seg],t=(s-cum[seg-1])/Math.max(1e-6,cum[seg]-cum[seg-1]),x=lerp(a[0],b[0],t),z=lerp(a[1],b[1],t),g=raw0(x,z);
+    H[j]=a[2]!==undefined&&b[2]!==undefined?lerp(a[2],b[2],t):g; if(g<SEA+.6||cave(x,z)<1){ H[j]=g; run=null; } else { if(!run) runs.push(run=[j,j]); run[1]=j; } }
+  for(const [a,b] of runs){ const q=soft(soft(Array.from(H.subarray(a,b+1)),GK*2),GK); H.set(q,a); } // 벼랑은 짧은 비탈로, 긴 비탈은 완만하게
+  return {P,cum,H}; });
+const GQ=new Float32Array(64), GS=new Float32Array(64);
+function grade(x,z,h){ let sw=0,sh=0,wm=0; for(let k=0;k<GRADE.length;k++){ const b=GB[k]; if(x<b[0]||x>b[1]||z<b[2]||z>b[3]) continue; const {P,cum,H}=GRADE[k]; let d=1e9,n=0;
+    for(let i=1;i<P.length;i++){ const a=P[i-1][0],c=P[i-1][1],u=P[i][0]-a,v=P[i][1]-c; let t=((x-a)*u+(z-c)*v)/(u*u+v*v); t=t<0?0:t>1?1:t; const q=hyp(x-a-u*t,z-c-v*t); if(q<5.2){ GQ[n]=q; GS[n++]=cum[i-1]+t*(cum[i]-cum[i-1]); if(q<d) d=q; } }
+    if(d<4.4){ let s=0,e=0; for(let i=0;i<n;i++){ const w=ss(d+.8,d,GQ[i]); s+=w*GS[i]; e+=w; } s/=e; // 굽이 안쪽에서 가까운 구간이 바뀔 때 높이가 뚝 끊기지 않게 섞는다
+      const j=Math.floor(s),w=ss(4.4,1.5,d); sw+=w; sh+=w*lerp(H[j],H[j+1],s-j); if(w>wm) wm=w; } }
+  return sw?lerp(h,sh/sw,wm*ss(SEA+.2,SEA+1.2,h)*(cave(x,z)<1?0:1)):h; }
 const POND=[-96,348,9]; // 설원의 얼어붙은 못
 const PADS=[[70,22,-.8,4],[104,22,-.8,4],[POND[0],POND[1],raw(POND[0],POND[1])-.5,POND[2]],...Object.entries(SITES).filter(([k])=>k!=='bridge').map(([k,[x,z]])=>[x,z,k==='cave'?1.2:Math.max(raw(x,z),SEA+1.8),8])];
 // 용암: 분화구에서 흘러 기슭의 용암 호수로 떨어진다. FLOW는 [x, z, 용암 높이], 높이는 내려가기만 한다
@@ -92,21 +111,24 @@ const inside=(x,z,m=2)=>x>X0+m&&x<X0+SIZE-m&&z>Z0+m&&z<Z0+SIZE-m;
 
 // 걸어서 가는 길. 물, 절벽, 막힌 것을 돌아가고, 닿지 못하면 가장 가까운 곳까지 간다. from [x,z,y], to [x,z], o {has(도구), bridge, solid(x,z,산 위인지)}
 // 두 칸(2)마다 밟아 보고 사이는 0.5마다 살핀다. 동굴이 있는 곳은 안(0)과 산 위(1)를 따로 센다
-let PH=null, PK=null, psig='';
+let PH=null, PK=null, psig='', RD=null;
+const ROAD=.6, road=(x,z)=>{ const D=SIZE/2+1,k=Math.round((z-Z0)/2)*D+Math.round((x-X0)/2); if(!RD) RD=new Uint8Array(D*D); if(!RD[k]){ let d=9; for(let i=0;i<PATHS.length;i++){ const b=PB[i]; if(x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]) d=Math.min(d,pd(PATHS[i],x,z)); } RD[k]=d<1.7?2:1; } return RD[k]===2; }; // 길 위의 걸음은 싸게 쳐서, 자동 이동이 길을 따라가게 한다
 function* pathing(from,to,o){
   const M=SIZE*2+1, D=SIZE/2+1, sig=String(o.bridge)+['raft','ship','torch','flask','suit','coat'].map(o.has); if(!PH) PH=new Float32Array(M*M*2); if(!PK) PK=new Uint8Array(M*M*2); if(psig!==sig){ PK.fill(0); psig=sig; }
   const S={y:0,t:0,w:0}, step=(x,z,y)=>{ if(!inside(x,z,5)) return false; const t=z>180&&z<280&&covered(x,z)&&y>ceilY(x,z)-.5?1:0, i=(x-X0)*2, j=(z-Z0)*2, whole=Number.isInteger(i)&&Number.isInteger(j), k=whole?(j*M+i)*2+t:-1; let g,c=whole?PK[k]:0;
     if(c) g=PH[k]; else { g=ground(x,z,y,o.bridge); const n=gate(x,z,g,o.bridge); c=!n?1:n==='never'||!o.has(n)?3:n==='raft'||n==='ship'?2:1; if(whole){ PK[k]=c; PH[k]=g; } }
     S.y=g; S.t=t; S.w=c===2; return c<3&&!(hyp(x-from[0],z-from[1])>1.6&&o.solid&&o.solid(x,z,t)); };
-  const walk=(ax,az,y,bx,bz,lim,n)=>{ const d=hyp(bx-ax,bz-az)/n; let c=0; for(let s=1;s<=n;s++){ if(!step(ax+(bx-ax)*s/n,az+(bz-az)*s/n,y)) return -1; const q=(S.y-y)/d; if(q>lim||lim<1&&(q<-1.3||S.w)) return -1; c+=d*(S.w?1.3:1)*(q>.9?4:q<-2?7:1); y=S.y; } return c; }; // 가파른 데는 되도록 피한다
+  const walk=(ax,az,y,bx,bz,lim,n)=>{ const d=hyp(bx-ax,bz-az)/n; let c=0; for(let s=1;s<=n;s++){ const px=ax+(bx-ax)*s/n,pz=az+(bz-az)*s/n; if(!step(px,pz,y)) return -1; const q=(S.y-y)/d; if(q>steep(px,pz)+lim||lim<-.1&&(q<-1.3||S.w)) return -1; c+=d*(S.w?1.3:1)*(q>.9?4:q<-2?7:1); y=S.y; } return c; }; // 가파른 데는 되도록 피한다
   const G1=new Float32Array(D*D*2).fill(1e9), Y=new Float32Array(D*D*2), up=new Int32Array(D*D*2).fill(-1), done=new Uint8Array(D*D*2), X=k=>X0+((k>>1)%D)*2, Zz=k=>Z0+Math.floor((k>>1)/D)*2, H=[], F=[];
   const push=(k,f)=>{ let i=H.length; H.push(k); F.push(f); while(i){ const p=(i-1)>>1; if(F[p]<=f) break; H[i]=H[p]; F[i]=F[p]; i=p; } H[i]=k; F[i]=f; }, pop=()=>{ const r=H[0],k=H.pop(),f=F.pop(),n=H.length; if(n){ let i=0; for(;;){ let c=i*2+1; if(c>=n) break; if(c+1<n&&F[c+1]<F[c]) c++; if(F[c]>=f) break; H[i]=H[c]; F[i]=F[c]; i=c; } H[i]=k; F[i]=f; } return r; };
   const near=k=>hyp(X(k)-to[0],Zz(k)-to[1]), a0=Math.round((from[0]-X0)/2), b0=Math.round((from[1]-Z0)/2); // 선 자리 둘레의 칸에서 시작한다
-  for(let b=b0-1;b<=b0+1;b++) for(let a=a0-1;a<=a0+1;a++){ const x=X0+a*2,z=Z0+b*2,c=walk(from[0],from[1],from[2],x,z,1.7,5); if(c<0) continue; const k=(b*D+a)*2+S.t; G1[k]=c; Y[k]=S.y; push(k,c+near(k)); }
-  let best=-1,bd=1e9,cnt=0; while(H.length){ if(++cnt%200===0) yield; const k=pop(); if(done[k]) continue; done[k]=1; const x=X(k),z=Zz(k),d=near(k); if(d<bd){ bd=d; best=k; } if(d<1.5) break;
-    for(let e=-1;e<=1;e++) for(let a=-1;a<=1;a++){ if(!a&&!e) continue; const c=walk(x,z,Y[k],x+a*2,z+e*2,1.6,4); if(c<0) continue; const q=k-(k&1)+(e*D+a)*2+S.t,g=G1[k]+c; if(g<G1[q]-1e-4&&!done[q]){ G1[q]=g; Y[q]=S.y; up[q]=k; push(q,g+hyp(x+a*2-to[0],z+e*2-to[1])); } } }
+  for(let b=b0-1;b<=b0+1;b++) for(let a=a0-1;a<=a0+1;a++){ const x=X0+a*2,z=Z0+b*2,c=walk(from[0],from[1],from[2],x,z,0,5); if(c<0) continue; const k=(b*D+a)*2+S.t; G1[k]=c; Y[k]=S.y; push(k,c+ROAD*near(k)); }
+  // lost: 찍은 곳이 지금 도구로는 못 들어가는 데(물, 용암 같은 곳)면 끝까지 뒤지지 않는다. 더 가까워지지 않은 채 CUT칸을 펼치면 그때까지의 가장 가까운 곳으로 간다
+  const gn=inside(to[0],to[1],5)?gate(to[0],to[1],1e3,o.bridge):'never', lost=!!gn&&(gn==='never'||!o.has(gn)), CUT=12000;
+  let best=-1,bd=1e9,cnt=0,last=0; while(H.length){ if(++cnt%200===0) yield; if(lost&&cnt-last>CUT) break; const k=pop(); if(done[k]) continue; done[k]=1; const x=X(k),z=Zz(k),d=near(k); if(d<bd){ bd=d; best=k; last=cnt; } if(d<1.5) break;
+    for(let e=-1;e<=1;e++) for(let a=-1;a<=1;a++){ if(!a&&!e) continue; let c=walk(x,z,Y[k],x+a*2,z+e*2,-.05,4); if(c<0) continue; if(road(x+a*2,z+e*2)) c*=ROAD; const q=k-(k&1)+(e*D+a)*2+S.t,g=G1[k]+c; if(g<G1[q]-1e-4&&!done[q]){ G1[q]=g; Y[q]=S.y; up[q]=k; push(q,g+ROAD*hyp(x+a*2-to[0],z+e*2-to[1])); } } }
   if(best<0) return null; const C=[]; for(let k=best;k>=0;k=up[k]) C.unshift([X(k),Zz(k),Y[k]]); const full=bd<1.5; if(full&&step(to[0],to[1],Y[best])) C.push([to[0],to[1],S.y]);
-  const P=[]; let p=from,i=0; while(i<C.length){ let n=i; for(let q=i+1;q<Math.min(C.length,i+14);q++){ const d=hyp(C[q][0]-p[0],C[q][1]-p[1]); if(walk(p[0],p[1],p[2],C[q][0],C[q][1],.9,Math.max(2,Math.ceil(d/.4)))>=0&&Math.abs(S.y-C[q][2])<1) n=q; } p=C[n]; P.push([p[0],p[1]]); i=n+1; } // 곧게 갈 수 있는 데는 편다
+  const P=[]; let p=from,i=0; while(i<C.length){ let n=i; for(let q=i+1;q<Math.min(C.length,i+14);q++){ const d=hyp(C[q][0]-p[0],C[q][1]-p[1]); if(walk(p[0],p[1],p[2],C[q][0],C[q][1],-.2,Math.max(2,Math.ceil(d/.4)))>=0&&Math.abs(S.y-C[q][2])<1) n=q; } p=C[n]; P.push([p[0],p[1]]); i=n+1; } // 곧게 갈 수 있는 데는 편다
   return {P,full}; }
 function path(...a){ const g=pathing(...a); let r; do r=g.next(); while(!r.done); return r.value; }
 
@@ -114,6 +136,6 @@ function path(...a){ const g=pathing(...a); let r; do r=g.next(); while(!r.done)
 const cells=[], total={}; for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const r=region(X0+(i+.5)*CELL,Z0+(j+.5)*CELL); cells.push(r); total[r]=(total[r]||0)+1; }
 
 const {nodes,pois}=typeof PLACES!=='undefined'?PLACES:(()=>{ try{ return require('./places.js'); }catch{ return {nodes:[],pois:[]}; } })();
-return {POND,MESAS,TORS,inPeak,ISLES,SEA,X0,Z0,SIZE,CELL,N,lerp,ss,hash,noise,fbm,pd,trail,cave,ceilY,floorY,surf,height,covered,deck,ground,region,gate,inside,path,pathing,REGIONS,SITES,VALLEY,cells,total,nodes,pois,lakeQ,volcQ,VOLC,LAVA,POOL,CRATER,FLOW,lavaD,poolQ,hole,HOLES,ROOMS,CAVE,STREAM,RIVER,RIDGE,PATHS,B,biome,hot};
+return {STEEP,steep,GK,raw0,POND,MESAS,TORS,inPeak,ISLES,SEA,X0,Z0,SIZE,CELL,N,lerp,ss,hash,noise,fbm,pd,trail,cave,ceilY,floorY,surf,height,covered,deck,ground,region,gate,inside,path,pathing,REGIONS,SITES,VALLEY,cells,total,nodes,pois,lakeQ,volcQ,VOLC,LAVA,POOL,CRATER,FLOW,lavaD,poolQ,hole,HOLES,ROOMS,CAVE,STREAM,RIVER,RIDGE,PATHS,B,biome,hot};
 })();
 if(typeof module!=='undefined') module.exports=World;
