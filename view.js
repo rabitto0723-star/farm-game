@@ -401,6 +401,9 @@ const spots={ // [x,z] 목록
 };
 const roam={rabbit:[9,12.5,-5.5,3.6,10],deer:[-10,11,-15,-10.8,12],wolf:[-21,-17,-6,7,5]}; // x0,x1,z0,z1,수
 const veins={stone:[-10.4,5.6,S],clay:[-9.6,8.4,'#b3694a'],copper:[-10.8,2.2,'#c97b4a'],iron:[-10.8,-1.2,'#7c4d48'],coal:[-10.6,-4.4,'#2f2f38'],sand:[10.4,8.2,'#e2d2a8'],oil:[10.6,5.2,'#2b2733']};
+// 돌무더기와 광맥이 생길 자리: 종류마다 제 터에서 가까운 순서로 여러 곳. 밭, 길, 물, 짐승 터, 다른 채집물과 겹치지 않게 고른다 (늘 같은 자리라 저장본의 자리 번호와 맞는다)
+const veinAt={}; { const taken=Object.values(spots).flat(), box=Object.values(roam), ok=(x,z)=>!(Math.abs(x)<9.2&&Math.abs(z)<7.2)&&trail(x,z)<.25&&height(x,z)>SEA+.5&&!World.deck(x,z)&&Math.hypot(x-1.2,z-11.5)>3&&!box.some(b=>x>b[0]-1&&x<b[1]+1&&z>b[2]-1&&z<b[3]+1)&&taken.every(p=>Math.hypot(p[0]-x,p[1]-z)>2.3);
+  for(const k in veins){ const [ax,az]=veins[k], L=veinAt[k]=[]; for(let i=0;L.length<Farm.VEIN_SPOTS&&i<600;i++){ const a=i*2.39996, r=Math.sqrt(i)*1.5, x=ax+Math.cos(a)*r, z=az+Math.sin(a)*r; if(ok(x,z)){ L.push([x,z]); taken.push([x,z]); } } } }
 
 const eco={}, vein={}, tiles=[], pick=[], people=[]; let ground=[], ringMesh, ghost, ghostKey, landmark, markEra=-1, orbit, puffs=[];
 const V3=(x,z,y=0)=>new T.Vector3(x,height(x,z)+y,z);
@@ -450,7 +453,7 @@ function init(canvas){
       :model('fish',[['tor','*#fff0dc',0,.06,0,1.8,1.8,.4,0,0,1.571],['sph','#7f9fb0',0,.3,0,1,.3,.3,0,.4],['cone','#7f9fb0',-.55,.08,0,.4,.4,.14,0,-1.1]]);
     o.position.copy(k==='fish'?new T.Vector3(x,SEA+.1,z):V3(x,z,-.05)); o.rotation.y=k==='fish'?0:rnd()*6; o.userData={job:{tree:'wood',grass:'fiber'}[k]||k,full:k==='tree'?1.25+rnd()*.5:k==='grass'?.8:1,s:0,on:false}; return add(o); });
   for(const k in roam){ const [x0,x1,z0,z1,n]=roam[k]; eco[k]=[...Array(n)].map((_,i)=>{ const o=k==='deer'?deer(['buck','doe','doe','fawn'][i%4]):k==='wolf'?wolf():rabbit(i%3?'rabbit':'hare'); const x=lerp(x0,x1,rnd()),z=lerp(z0,z1,rnd()); o.position.copy(V3(x,z)); Object.assign(o.userData,{job:k,full:(k==='rabbit'?.8:.95)*(o.userData.size||1),s:0,on:false,box:roam[k],to:[x,z],wait:rnd()*4,ph:rnd()*6}); o.rotation.y=rnd()*6.283; return add(o); }); }
-  for(const k in veins){ const [x,z,c]=veins[k]; const o=model('v'+k,k==='oil'?[['cyl',c,0,.05,0,1.8,.1,1.5],['rock',D,.8,.2,.3,.5,.5,.5],['rock',D,-.8,.15,-.3,.6,.4,.5]]:[['rock',k==='clay'||k==='sand'?c:'#8b8388',0,.35,0,1.5,1.1,1.3],['rock',c,.6,.3,.35,.8,.7,.7],['rock',c,-.45,.6,.3,.6,.6,.55],['rock',c,.1,.85,-.1,.55,.5,.5]]); o.position.copy(V3(x,z)); o.userData={job:k,s:0,full:1,on:false}; vein[k]=add(o); }
+  for(const k in veins){ const c=veins[k][2]; vein[k]=veinAt[k].map(([x,z],i)=>{ const o=model('v'+k,k==='oil'?[['cyl',c,0,.05,0,1.8,.1,1.5],['rock',D,.8,.2,.3,.5,.5,.5],['rock',D,-.8,.15,-.3,.6,.4,.5]]:[['rock',k==='clay'||k==='sand'?c:'#8b8388',0,.35,0,1.5,1.1,1.3],['rock',c,.6,.3,.35,.8,.7,.7],['rock',c,-.45,.6,.3,.6,.6,.55],['rock',c,.1,.85,-.1,.55,.5,.5]]); o.position.copy(V3(x,z)); o.rotation.y=i*1.7; o.userData={job:k,spot:i,s:0,full:1,on:false}; return add(o); }); }
   // 칸
   const pg=new T.PlaneGeometry(W*.94,W*.94); pg.rotateX(-Math.PI/2);
   for(let i=0;i<Farm.COLS*Farm.ROWS;i++){ const m=new T.Mesh(pg,new T.MeshLambertMaterial({color:'#b7b26a',transparent:true,opacity:.3,depthWrite:false})); m.position.copy(at(i)).y=.03; m.receiveShadow=true; scene.add(m); ground.push(m); tiles.push({key:'',o:null}); }
@@ -1076,7 +1079,7 @@ function sync(){
     if(have>n&&lastHit&&L.includes(lastHit)&&lastHit.userData.on){ lastHit.userData.on=false; have--; }
     for(const o of L){ if(have<n&&!o.userData.on){ o.userData.on=true; have++; } else if(have>n&&o.userData.on){ o.userData.on=false; have--; } } }
   lastHit=null;
-  for(const k in vein) vein[k].userData.on=(Farm.JOBS[k].era||0)<=G.era;
+  for(const k in vein){ const R=(Farm.JOBS[k].era||0)<=G.era?G.vein[k].r:[]; for(const o of vein[k]){ const u=o.userData, r=R.find(r=>r[0]===u.spot); u.on=!!r; if(r){ u.left=r[1]; u.full=(.5+.08*r[2])*(.5+.5*r[1]/r[2]); } } } // 큰 무더기는 오래 캐고, 캘수록 작아진다
   for(const [i,o] of wild) o.userData.on=!Farm.cool(G,i); if(me) settle(walking?me.position.x:0,walking?me.position.z:0);
   const op=new Set(Farm.open(G));
   G.tiles.forEach((t,i)=>{ const V=tiles[i], key=!t?'':t.b==='plot'?'p'+(t.crop||''):t.b;
@@ -1125,7 +1128,7 @@ function atmosphere(dt){ const p=walking?me.position:{x:0,y:0,z:0}; if((fresh-=d
 // ---- 안내: 찾을 것의 작은 그림과 그 위에 띄우는 표시 ----
 // 작은 그림은 게임 속 물건을 화면 한구석에 잠깐 그려서 뜬다. 같은 frame의 본 그림이 그 자리를 덮으므로 눈에 보이지 않는다
 const shots={}, shotKind={}, shotQ=[], wants=[]; let kid, shotScene, shotCam, shotCan, shotS=-1, wantList=[];
-function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]||pick.find(o=>o.userData.job===id)):(shotKind[id]=shotKind[id]||nodeModel(id,0)); // 들의 것은 한 번 만든 모형을 다시 쓴다 shots[key]=''; if(!o) return;
+function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]?vein[id][0]:pick.find(o=>o.userData.job===id)):(shotKind[id]=shotKind[id]||nodeModel(id,0)); // 들의 것은 한 번 만든 모형을 다시 쓴다 shots[key]=''; if(!o) return;
   if(!shotScene){ shotScene=new T.Scene(); shotScene.background=new T.Color('#fff6cf'); shotScene.add(new T.HemisphereLight('#fffaf0','#a89878',2.4)); const d=new T.DirectionalLight('#fff2d8',2.2); d.position.set(4,7,5); shotScene.add(d); shotCam=new T.PerspectiveCamera(28,1,.1,400); shotCan=document.createElement('canvas'); shotCan.width=shotCan.height=128; }
   const par=o.parent, p=o.position.clone(), r=o.rotation.clone(), s=o.scale.clone(), v=o.visible; shotScene.add(o); o.position.set(0,0,0); o.rotation.set(0,.6,0); o.scale.setScalar(o.userData.full||1); o.visible=true; o.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(o), c=box.getCenter(new T.Vector3()), rad=box.getSize(new T.Vector3()).length()/2; shotCam.position.set(.5,.42,1).normalize().multiplyScalar(rad/Math.sin(.244)).add(c); shotCam.lookAt(c); shotCam.updateMatrixWorld();
@@ -1187,7 +1190,7 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   keys, get walking(){ return walking; }, walk(v){ walking=v; goal=route=null; air=vy=0; keys.x=keys.y=0; if(!v&&me){ C.x=clamp(me.position.x*.5,-6,6); C.z=-1; } unstick(); size(); if(v&&me) placeWalk(true,0); }, unstick,
   go(h,done){ route=null; const p=h.far||(h.o?h.o.position:at(h.tile)), r=h.site?4.5:h.pet?2.4:h.sign!==undefined?2.6:h.poi!==undefined?3:h.job==='fish'?9:h.tile!==undefined?1.5:1.6; if(h.job==='fish'&&me.position.z>-20) goal={x:3,z:-24,reach:1.5,done}; else goal={x:p.x,z:p.z,reach:r,done}; stuck=0; },
   stroll(x,y){ P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam); const o=ray.ray.origin,d=ray.ray.direction; for(let t=1;t<90;t+=.35){ const X=o.x+d.x*t,Z=o.z+d.z*t,Y=o.y+d.y*t; if(Y<foot(X,Z,me.position.y)){ goal={x:X,z:Z,reach:.2}; route=null; stuck=0; return; } } },
-  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9; for(const o of pick) if(o.userData.on){ const q=Math.hypot(o.position.x-p.x,o.position.z-p.z)-(vein[o.userData.job]===o?.5:0); if(q<d){ d=q; b=o; } }
+  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9; for(const o of pick) if(o.userData.on){ const q=Math.hypot(o.position.x-p.x,o.position.z-p.z)-(o.userData.spot!==undefined?.5:0); if(q<d){ d=q; b=o; } }
     for(const k of [0,.9,1.5]){ const a=Math.round((p.x+Math.sin(me.rotation.y)*k)/W+3.5),c=Math.round((p.z+Math.cos(me.rotation.y)*k)/W+2.5); if(a>=0&&c>=0&&a<Farm.COLS&&c<Farm.ROWS&&G.tiles[c*Farm.COLS+a]) return {tile:c*Farm.COLS+a}; }
     if(b) return b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}; for(const o of marks.values()) if((o.userData.pet||o.userData.sign!==undefined)&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<3.2) return o.userData.pet?{pet:o.userData.pet,o}:{sign:o.userData.sign,o}; for(const o of marks.values()) if(o.userData.site&&(G.site[o.userData.site]||0)<Farm.SITE[o.userData.site].cost.length&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<6) return {site:o.userData.site,o}; return null; },
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
@@ -1197,8 +1200,8 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   struck(h){ lastHit=h.o; h.o.userData.shake=.45; },
   spot(id){ // 일이나 칸의 화면 위치
     if(id==='ui') return null; if(id[0]==='n'&&wild.has(+id.slice(1))) return screen(wild.get(+id.slice(1)).position,1.4); if(id[0]==='t'&&!isNaN(id.slice(1))) return screen(at(+id.slice(1)),1.2);
-    const o=vein[id]||pick.find(o=>o.userData.job===id&&o.userData.on); return o?screen(o.position,1.4):null; },
-  pickFor(id){ return vein[id]||pick.find(o=>o.userData.job===id&&o.userData.on); },
+    const o=pick.find(o=>o.userData.job===id&&o.userData.on); return o?screen(o.position,1.4):null; },
+  pickFor(id){ return pick.find(o=>o.userData.job===id&&o.userData.on); },
   seek(test){ if(!me) return null; let b=null,d=1e9; for(const o of pick) if(o.userData.on&&test(o.userData)){ const q=Math.hypot(o.position.x-me.position.x,o.position.z-me.position.z); if(q<d){ d=q; b=o; } } return b&&(b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}); }, // 조건에 맞는 가장 가까운 것
   want(L){ wantList=L||[]; }, thumb(key){ if(shots[key]===undefined&&!shotQ.includes(key)) shotQ.push(key); return shots[key]||''; },
 };

@@ -45,6 +45,10 @@ const ECO = {
   tree:{name:'나무', K:26, r:.046, winter:.3}, grass:{name:'풀', K:14, r:.09, winter:.25}, berry:{name:'열매 덤불', K:10, r:.08, winter:0},
   fish:{name:'물고기', K:8, r:.046, winter:.6}, rabbit:{name:'토끼', K:10, r:.046, winter:.4}, deer:{name:'사슴', K:12, r:.025, winter:.5}, wolf:{name:'늑대', K:5},
 };
+// 농장 둘레의 돌무더기와 광맥. 하나마다 캘 수 있는 횟수가 있고, 다 캐면 사라졌다가 cd초 뒤 다른 자리에 새로 생긴다 (자리는 SPOTS곳 가운데 하나, 한 번에 MAX곳까지). 일손은 깊은 데서 캐 와서 이것을 줄이지 않는다
+const VEIN = {stone:{name:'돌무더기', cd:35, n:4}, clay:{name:'점토 더미', cd:40, n:4}, copper:{name:'구리 광맥', cd:50, n:4}, iron:{name:'철 광맥', cd:60, n:3}, coal:{name:'석탄 광맥', cd:60, n:3}, oil:{name:'원유 샘', cd:75, n:3}, sand:{name:'규석 더미', cd:75, n:3}}, VEIN_SPOTS = 8, VEIN_MAX = 3; // 귀할수록 덜 들어 있고 늦게 생긴다
+function sprout(V,k){ const free=[...Array(VEIN_SPOTS).keys()].filter(i=>i!==V.last&&!V.r.some(r=>r[0]===i)), of=VEIN[k].n+Math.floor(Math.random()*4); V.r.push([free[Math.floor(Math.random()*free.length)],of,of]); } // [자리, 남은 횟수, 처음 횟수]
+const veins = () => { const o={}; for(const k in VEIN){ o[k]={r:[],t:0}; for(let i=0;i<VEIN_MAX;i++) sprout(o[k],k); } return o; };
 const JOBS = {
   wood:{name:'나무 베기', eco:'tree', en:2}, fiber:{name:'풀 뜯기', eco:'grass', en:1, out:{fiber:2}}, berry:{name:'열매 따기', eco:'berry', en:1, out:{berry:3}},
   stone:{name:'돌 캐기', en:2}, rabbit:{name:'토끼 사냥', eco:'rabbit', en:3, tool:'spear', out:{meat:2,hide:1}},
@@ -228,7 +232,7 @@ function dist(i){ return Math.hypot((i%COLS)-3.5, Math.floor(i/COLS)-2.5); }
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
 function create(){
-  const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
+  const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, vein:veins(), tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
     seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0};
   G.tiles[ORDER[0]] = {b:'hut', acc:0};
   explore(G,0,0,26); return G;
@@ -237,7 +241,7 @@ function load(o){ // 저장본이 깨졌으면 null
   if(!o || o.v!==1 || !Array.isArray(o.tiles) || o.tiles.length!==COLS*ROWS || !ERAS[o.era]) return null;
   const G = {...create(), ...o, ev:[]};
   if(o.cal===undefined) G.cal=(+o.t||0)/240*SEASON_SEC-(+o.t||0); // 한 철이 240초이던 때의 기록: 지금 철과 해, 철이 흐른 정도를 그대로 잇는다
-  G.eco = {...create().eco, ...o.eco};
+  G.eco = {...create().eco, ...o.eco}; { const V=veins(); for(const k in V){ const v=o.vein&&o.vein[k]; if(v&&Array.isArray(v.r)) V[k]=v; } G.vein=V; } // 옛 기록에는 돌무더기가 새로 놓인다
   if(!Array.isArray(G.seen)||G.seen.length!==200) G.seen=create().seen;
   if(!G.pet||typeof G.pet!=='object') G.pet={}; if(!G.cart||typeof G.cart!=='object') G.cart={}; if(!owns(G,G.ride)) G.ride=null;
   if(!FISH.f1||!WX[G.wx]) G.wx='clear'; if(G.evt&&!EVENT[G.evt.id]) G.evt=null;
@@ -267,14 +271,18 @@ const inc = (G,k,n=1) => { G.st[k]=(G.st[k]||0)+n; };
 const spend = (G,n) => { if(G.en<n) return '기력이 부족해요. 무언가를 먹거나 잠시 쉬세요'; G.en-=n; return null; };
 
 // 채집·사냥. who='hand'면 일손이 하는 일이라 기력이 들지 않고, 씨가 마르지 않게 남겨 둔다
-function gather(G,id,who='me',at=id){
+function gather(G,id,who='me',at=id,spot){
   const j=JOBS[id];
   if((j.era||0)>G.era) return ERAS[j.era].name+'부터 할 수 있어요';
   if(j.tool&&!G.tools[j.tool]) return josa(TOOLS[j.tool].name,'이','가')+' 필요해요';
   if(id==='farm') return tend(G);
   const e=j.eco, hand=who==='hand';
   if(e && G.eco[e]<(hand?Math.max(1,ECO[e].K*.5):1)) return josa(ECO[e].name,'이','가')+' 거의 남지 않았어요. 돌아올 때까지 기다려 주세요';
-  if(!hand){ const m=spend(G,j.en); if(m) return m; }
+  if(VEIN[id]&&!hand){ const V=G.vein[id], i=Math.max(0,V.r.findIndex(r=>r[0]===spot)), r=V.r[i]; // 손으로 캘 때는 다가간 그 무더기에서
+    if(!r) return `가까이에 남은 ${josa(VEIN[id].name,'이','가')} 없어요. 조금 지나면 다른 자리에 새로 생겨요`;
+    const m=spend(G,j.en); if(m) return m;
+    if(--r[1]<=0){ V.r.splice(i,1); V.last=r[0]; V.t=Math.max(V.t,G.t+VEIN[id].cd); say(G,`${josa(VEIN[id].name,'을','를')} 다 캤어요. 다른 자리에 새로 생길 거예요`); }
+  } else if(!hand){ const m=spend(G,j.en); if(m) return m; }
   const mark=hand?undefined:at;
   if(id==='wood'){
     const n=G.tools.saw?14:G.tools.axe2?7:G.tools.axe1?4:1;
@@ -471,6 +479,7 @@ function tick(G,dt){
   const was=season(G); G.t+=dt; const s=season(G), cold=s===3;
   if(s!==was) say(G,['봄이 왔어요. 짐승이 새끼를 치고 씨 뿌리기 좋은 때예요','여름이에요. 모든 작물이 자라요','가을이에요. 겨울이 오기 전에 거두세요','겨울이에요. 밭이 멈추고 열매도 열리지 않아요. 짚 온상 곁의 밭은 천천히 자라요'][s],'season');
   G.en=Math.min(maxEn(G),G.en+dt*(G.perk.sleep?1.4:1)*(1.5+.25*G.era)*(cold&&!count(G,'fire')?.4:1));
+  for(const k in VEIN){ const V=G.vein[k]; if(V.r.length<VEIN_MAX&&G.t>=V.t){ sprout(V,k); V.t=G.t+VEIN[k].cd; } }
   // 자연: 수가 많을수록 빨리 늘다가 땅의 한계에서 멈춘다. 늑대는 사슴을 먹고, 사슴이 없으면 굶는다
   const e=G.eco;
   for(const k in ECO){ const E=ECO[k]; if(!E.r) continue;
@@ -506,7 +515,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
