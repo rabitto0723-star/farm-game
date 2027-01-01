@@ -216,7 +216,7 @@ function deer(kind){
   o.userData.rig={neck,head,ears,tail,legs,down:-2.15,nod:.75,gait:4.6}; if(kind==='horse') o.userData.size=1.08; else if(kind==='camel') o.userData.size=1.18; else if(kind==='whiterein') o.userData.size=1.05; else if(kind==='fawn') o.userData.size=.62; else if(kind==='doe') o.userData.size=.92; else if(kind==='stag') o.userData.size=1.25; else if(kind==='goat'||kind==='gaz') o.userData.size=.8; return o; }
 // ---- 구운 동물 (Quaternius, CC0): 뼈대에 붙은 한 덩어리 몸을 걷기, 달리기, 서 있기, 풀 뜯기 동작으로 움직인다. 앞은 +x ----
 const ZOO=typeof ANIMAL_DATA!=='undefined'?ANIMAL_DATA:{}, zooMade={}; let zooBuf;
-const ZTINT={horse:{Main:HIDE.horse,Main_Dark:'#5a351f',Main_Light:'#c08a52',Hooves:'#3a2c24',Hair:'#2c1c14',Muzzle:'#4a3428',Eye_White:'#ffffff',Eye_Black:'#20160f'}};
+const ZTINT={horse:{Main:HIDE.horse,Main_Dark:'#5a351f',Main_Light:'#c08a52',Hooves:'#3a2c24',Hair:'#2c1c14',Muzzle:'#4a3428',Eye_White:'#ffffff',Eye_Black:'#20160f'}, dog:{Main:['#c98a4a','#dba05c','#f3e2c4'],Black:'#2a2320',Main_Light:'#f6ead2',Eyes_Black:'#20160f',Eyes_White:'#ffffff',Eyes_Pupil:'#20160f'}};
 function baked(kind){ const D=ZOO[kind], arr=(r,C=Float32Array)=>new C(zooBuf||(zooBuf=Uint8Array.from(atob(ZOO.bin),c=>c.charCodeAt(0)).buffer),r[0],r[1]);
   const M=zooMade[kind]||(zooMade[kind]=(()=>{ const g=new T.BufferGeometry(), m=D.mesh, N=arr(m.nor), mt=arr(m.mat,Uint8Array), c=new Float32Array(N.length), tint=D.mats.map(n=>{ const t=ZTINT[kind][n]; return Array.isArray(t)?coat(...t):plain(t); });
       for(let i=0;i<mt.length;i++){ const k=tint[mt[i]](0,N[i*3+1]); c[i*3]=k.r; c[i*3+1]=k.g; c[i*3+2]=k.b; } // 등은 짙게, 배는 밝게
@@ -228,7 +228,7 @@ function baked(kind){ const D=ZOO[kind], arr=(r,C=Float32Array)=>new C(zooBuf||(
   o.userData.rig={mx,A,cur:'Idle',gait:4.6}; o.userData.size=1.08; return o; }
 const horse=()=>ZOO.horse?baked('horse'):deer('horse');
 // 구운 동물의 동작 고르기: 빠르면 달리고, 걸으면 걷고, 서면 풀을 뜯거나 둘러본다. 사람이 다가오면 고개를 든다
-function clipPose(o,dt,go,near){ const u=o.userData, R=u.rig, to=go>1.15?'Gallop':go?'Walk':u.eat&&!near?'Eating':'Idle';
+function clipPose(o,dt,go,near){ const u=o.userData, R=u.rig, to=go>1.15?'Gallop':go?'Walk':u.eat&&!near&&R.A.Eating?'Eating':'Idle';
   if(to!==R.cur){ R.A[to].reset().setEffectiveWeight(1).crossFadeFrom(R.A[R.cur],to==='Eating'||R.cur==='Eating'?.6:.25,false); R.A[to].play(); R.cur=to; }
   R.A[to].timeScale=to==='Walk'?clamp(go/.55,.6,2.2):to==='Gallop'?clamp(go/1.7,.75,1.3):1; R.mx.update(dt); }
 function wolf(kind='wolf'){
@@ -356,11 +356,11 @@ function hat(e){ const [c,band,R1]=HATS[e],soft=e>3, y0=HEAD+.085; return fuse([
 function gear(){ const red='#d8452f', strap=(y,z,x)=>[x,y,z,.006,.016]; return fuse([surfc(5,14,(t,q)=>{ const a=Math.PI+(q-.5)*3.5,w=Math.abs(q-.5)*2,r=lerp(.088,.098+.028*(1-w),t); return [Math.sin(a)*r*lerp(1,1.28,t),lerp(1.128,1.06-.17*(1-w),t),Math.cos(a)*r*lerp(1,.9,t)-.012*Math.sin(t*3.1),tone(red,.92+.14*Math.sin(t*5+q*9)*t)]; }),
   loft([[-.11,1.1,.03,.014,.02],[-.06,1.085,.084,.016,.02],[0,1.068,.102,.018,.022],[.06,1.085,.084,.016,.02],[.11,1.1,.03,.014,.02]],()=>C3(red),12,8), merge([['sph','#b8341f',0,1.064,.11,.04,.036,.03]]), loft([[.004,1.06,.11,.012,.008],[.022,1.02,.118,.018,.007],[.03,.975,.116,.022,.005],[.032,.965,.115,.003,.003]],()=>C3(red),6,8), loft([[-.004,1.06,.11,.012,.008],[-.02,1.03,.117,.016,.007],[-.03,.995,.116,.02,.005],[-.031,.988,.115,.003,.003]],()=>tone(red,.88),6,8),
   loft([strap(1.1,.01,-.1),strap(1.02,.096,-.07),strap(.93,.1,.02),strap(.82,.096,.1),strap(.74,.03,.16),strap(.74,-.05,.16),strap(.86,-.1,.08),strap(.98,-.098,-.03),strap(1.08,-.05,-.1),strap(1.1,.01,-.1)],()=>C3('#6a4030'),30,6), merge([['box','#9a6238',.172,.68,-.01,.05,.13,.15],['box','#b87a48',.186,.71,-.01,.04,.08,.16],['sph','#e8c060',.208,.675,-.01,.014,.024,.024]])]); }
-function person(e,farmer,i=0){ const g=new T.Group(), b=g.userData.body=new T.Group(), skin=farmer?SKIN[0]:SKIN[i%4], hair=farmer?HAIR[0]:HAIR[(i*3+e+1)%7], tied=!farmer&&i%2===1, c=farmer?TUNIC[e]:['#efe2c4','#dccaa6','#e6dcd0'][i%3], o1=['#8a6a48','#6f7a58','#54698c'][(i+(e>3?2:0))%3], PT=farmer?'':o1;
+function person(e,farmer,i=0,K){ const g=new T.Group(), b=g.userData.body=new T.Group(), skin=K?SKIN[K.skin]:farmer?SKIN[0]:SKIN[i%4], hair=K?K.hair:farmer?HAIR[0]:HAIR[(i*3+e+1)%7], tied=K?K.tied:!farmer&&i%2===1, c=K?K.c:farmer?TUNIC[e]:['#efe2c4','#dccaa6','#e6dcd0'][i%3], o1=K?K.o:['#8a6a48','#6f7a58','#54698c'][(i+(e>3?2:0))%3], PT=farmer?'':o1, he=K?K.hat:e; // K: 마을 사람의 제 모습, hat -1은 맨머리
   const put=(p,k,make,x,y,z,m=mats.man)=>{ const o=new T.Mesh(g3(k,make),m), q=new T.Group(); o.castShadow=o.receiveShadow=true; q.position.set(x,y,z); q.add(o); p.add(q); return q; }, fk=skin+hair; g.add(b);
   if(farmer){ put(b,'mtrunk'+c+skin,()=>fuse([trunk(c,skin),gear()]),0,0,0); g.userData.skirt=put(b,'mskirt'+c,()=>skirt(c),0,HIP,0); }
-  else put(b,'mwork'+c+o1+skin+e,()=>fuse([overall(c,o1,skin),hat(e)]),0,0,0);
-  put(b,'mhair'+hair+tied+farmer,()=>hairdo(hair,tied,!farmer),0,0,0);
+  else put(b,'mwork'+c+o1+skin+he,()=>fuse([overall(c,o1,skin),...(he<0?[]:[hat(he)])]),0,0,0);
+  put(b,'mhair'+hair+tied+farmer+(he<0),()=>hairdo(hair,tied,!farmer&&he>=0),0,0,0);
   put(b,'mskull',skull,0,HEAD,0,mats[fk]||(mats[fk]=new T.MeshLambertMaterial({map:faceTex(skin,hair)})));
   g.userData.limbs=[...[-1,1].map(d=>{ const o=put(b,'mthigh'+PT,()=>thigh(PT||PANTS),d*.07,HIP,0); o.userData.low=put(o,'mshin'+PT,farmer?shin:()=>slacks(o1),0,-.3,0); return o; }),...[-1,1].map(d=>{ const o=put(b,'mupper'+c,()=>upper(c),d*.137,1.03,0); o.rotation.z=d*.15; o.userData.low=put(o,'mfore'+c+skin+d+farmer,()=>fore(c,skin,d,!farmer),0,-.19,0); return o; })]; return g; }
 // 걷기: 앞으로 내딛는 다리는 무릎이 굽고, 팔꿈치는 늘 조금 굽어 있다
@@ -1067,11 +1067,11 @@ function size(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.asp
 const ray=new T.Raycaster(), P=new T.Vector2(), flat=new T.Plane(new T.Vector3(0,1,0),0);
 function hit(x,y,tilesOnly){
   P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam);
-  const objs=tilesOnly?[]:pick.filter(o=>o.visible&&(!walking||Math.hypot(o.position.x-cam.position.x,o.position.z-cam.position.z)<70)).concat([...marks.values()]).concat(tiles.filter(t=>t.o&&t.key[0]!=='p').map(t=>t.o));
+  const objs=tilesOnly?[]:pick.filter(o=>o.visible&&(!walking||Math.hypot(o.position.x-cam.position.x,o.position.z-cam.position.z)<70)).concat([...marks.values()]).concat(tiles.filter(t=>t.o&&t.key[0]!=='p').map(t=>t.o)).concat(people.filter(o=>o.userData.folk&&o.visible));
   const h=ray.intersectObjects(tilesOnly?objs:[...objs,woods],true)[0];
   if(h&&h.object===woods){ // 배경 나무를 눌러도 가장 가까운 벨 수 있는 나무를 벤다
     const o=pick.filter(o=>o.userData.job==='wood'&&o.userData.on).sort((a,b)=>a.position.distanceTo(h.point)-b.position.distanceTo(h.point))[0]; return o&&(!walking||Math.hypot(h.point.x-me.position.x,h.point.z-me.position.z)<60)?{job:'wood',o,far:h.point}:null; }
-  if(h){ let o=h.object; while(o&&!o.userData.job&&o.userData.tile===undefined&&o.userData.node===undefined&&!o.userData.site&&o.userData.poi===undefined&&!o.userData.pet&&o.userData.sign===undefined) o=o.parent; if(o&&o.userData.pet) return {pet:o.userData.pet,o}; if(o&&o.userData.sign!==undefined) return {sign:o.userData.sign,o}; if(o&&o.userData.node!==undefined) return {node:o.userData.node,o}; if(o&&o.userData.site) return {site:o.userData.site,o}; if(o&&o.userData.poi!==undefined) return {poi:o.userData.poi,o}; if(o) return o.userData.job?{job:o.userData.job,o}:{tile:o.userData.tile}; }
+  if(h){ let o=h.object; while(o&&!o.userData.job&&o.userData.tile===undefined&&o.userData.node===undefined&&!o.userData.site&&o.userData.poi===undefined&&!o.userData.pet&&o.userData.sign===undefined&&!o.userData.folk) o=o.parent; if(o&&o.userData.folk) return {folk:o.userData.folk,o}; if(o&&o.userData.pet) return {pet:o.userData.pet,o}; if(o&&o.userData.sign!==undefined) return {sign:o.userData.sign,o}; if(o&&o.userData.node!==undefined) return {node:o.userData.node,o}; if(o&&o.userData.site) return {site:o.userData.site,o}; if(o&&o.userData.poi!==undefined) return {poi:o.userData.poi,o}; if(o) return o.userData.job?{job:o.userData.job,o}:{tile:o.userData.tile}; }
   const v=ray.ray.intersectPlane(flat,new T.Vector3()); if(v){ const a=Math.round(v.x/W+3.5),b=Math.round(v.z/W+2.5); if(a>=0&&b>=0&&a<Farm.COLS&&b<Farm.ROWS) return {tile:b*Farm.COLS+a}; }
   if(!tilesOnly) for(const o of pick) if(o.visible){ const q=screen(o.position,.4); if(Math.hypot(q.x-x,q.y-y)<20) return o.userData.node!==undefined?{node:o.userData.node,o}:{job:o.userData.job,o}; } // 작은 짐승도 누르기 쉽게
   return null;
@@ -1127,14 +1127,23 @@ function sync(){
     if(V.o&&t&&t.b!=='plot'&&!NOPAD.has(t.b)&&V.padEra!==G.era){ if(V.pad) V.o.remove(V.pad); V.pad=model('pad'+G.era,padParts(G.era)); V.o.add(V.pad); V.padEra=G.era; }
     if(t&&t.b==='plot'){ V.soil.children[0].material.color.set('#9a7350').lerp(col.set('#4c3226'),t.soil/100); if(V.crop){ const s=.18+.82*t.g; V.crop.scale.set(.6+.4*t.g,s,.6+.4*t.g); V.ripe=t.g>=1; V.g=t.g; V.stall=!Farm.grows(G,i); } }
   });
-  const want=Math.min(12,Farm.hands(G)), key='person'+G.era;
-  if(people.length!==want||people.key!==key){ people.forEach(p=>scene.remove(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const o=person(G.era,false,i); o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2}); o.scale.setScalar(.7); scene.add(o); people.push(o); } }
+  const ids=Object.keys(G.folk||{}).filter(k=>LOOK[k]), want=Math.min(12,Math.max(Farm.hands(G),ids.length)), key='person'+G.era+ids;
+  if(people.length!==want||people.key!==key){ const old=people.map(p=>p.position.clone()); people.forEach(p=>scene.remove(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const K=LOOK[ids[i]], o=person(G.era,false,i,K); o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2,folk:K&&ids[i]}); if(old[i]){ o.position.copy(old[i]); o.userData.to=[old[i].x,old[i].z]; } o.scale.setScalar(K?K.s:.7);
+      if(K){ const u=o.userData, n=Farm.FOLK[ids[i]].name; u.tag=tag(n,'#2b2a35','#fff',34+n.length*32); u.tag.position.y=1.92; u.tag.scale.multiplyScalar(1/K.s); u.bang=tag('!','#f2b632','#2b2a35',56); u.bang.position.y=1.92+.44/K.s; u.bang.scale.multiplyScalar(1/K.s); o.add(u.tag,u.bang); }
+      scene.add(o); people.push(o); } }
+  if(ZOO.dog&&!dog!==!ids.length){ if(dog){ scene.remove(dog); dog=null; } else { dog=baked('dog'); dog.position.set(2.5,0,8.6); Object.assign(dog.userData,{to:[2.5,8.6],wait:1}); scene.add(dog); } } // 마을 개는 첫 이웃과 함께 온다
   if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ scene.remove(old); me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,11.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); }
   if(yardEra!==G.era){ yardEra=G.era; dress(G.era); }
   if(markEra!==G.era){ if(landmark) scene.remove(landmark); markEra=G.era; landmark=model('mark'+G.era,MARK[G.era]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
   if(G.won&&!orbit){ orbit=model('orbit',ORBIT); orbit.position.set(-6,17,-75); orbit.rotation.y=.3; scene.add(orbit); }
   if(!G.won&&orbit){ scene.remove(orbit); orbit=null; }
 }
+// ---- 마을 사람들: 일손 가운데 앞의 몇이 이름과 제 모습을 가진 이웃이 된다 ----
+let dog=null;
+const LOOK={dalle:{skin:2,hair:'#7a4a2a',tied:true,c:'#f4d9a0',o:'#c96f5a',hat:-1,s:.56}, gomchi:{skin:1,hair:'#d9d6d0',tied:false,c:'#dfe6ea',o:'#4f6a7a',hat:0,s:.68}, sori:{skin:3,hair:'#3a2a26',tied:false,c:'#efe2c4',o:'#a8743c',hat:-1,s:.73}, bori:{skin:0,hair:'#8a5a34',tied:true,c:'#fff4e0',o:'#d9b98a',hat:6,s:.7},
+  miru:{skin:3,hair:'#2f2c3a',tied:true,c:'#8a9a6a',o:'#5a4a3a',hat:2,s:.74}, soedol:{skin:1,hair:'#2a2422',tied:false,c:'#8d8d92',o:'#3c3a40',hat:-1,s:.79}, hanui:{skin:2,hair:'#4a4a7a',tied:true,c:'#d9d4ee',o:'#3f4a7c',hat:-1,s:.7}, nuri:{skin:0,hair:'#c9653a',tied:false,c:'#e9f4f2',o:'#2fa39a',hat:5,s:.66}};
+function tag(text,bg,fg,w){ const c=document.createElement('canvas'); c.width=w; c.height=56; const x=c.getContext('2d'); x.fillStyle=bg; x.beginPath(); x.roundRect?x.roundRect(2,2,w-4,52,26):x.rect(2,2,w-4,52); x.fill(); x.fillStyle=fg; x.font='600 30px "IBM Plex Sans KR",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,w/2,30);
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; const s=new T.Sprite(new T.SpriteMaterial({map:t,depthWrite:false,fog:false})); s.scale.set(w/190,56/190,1); s.visible=false; return s; }
 function walk(o,box,speed,dt,flatY){ const u=o.userData; if((u.wait-=dt)>0) return;
   const dx=u.to[0]-o.position.x,dz=u.to[1]-o.position.z,d=Math.hypot(dx,dz);
   if(d<.15){ u.wait=1+Math.random()*4; u.to=[lerp(box[0],box[1],Math.random()),lerp(box[2],box[3],Math.random())]; return; }
@@ -1162,7 +1171,7 @@ function atmosphere(dt){ const p=walking?me.position:{x:0,y:0,z:0}; if((fresh-=d
 // ---- 안내: 찾을 것의 작은 그림과 그 위에 띄우는 표시 ----
 // 작은 그림은 게임 속 물건을 화면 한구석에 잠깐 그려서 뜬다. 같은 frame의 본 그림이 그 자리를 덮으므로 눈에 보이지 않는다
 const shots={}, shotKind={}, shotQ=[], wants=[]; let kid, shotScene, shotCam, shotCan, shotDark, shotS=-1, wantList=[];
-function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]?vein[id][0]:pick.find(o=>o.userData.job===id)):(shotKind[key]=shotKind[key]||(kind==='pet'?petModel(id):kind==='crop'?model('c'+id,cropParts(id)):nodeModel(id,0))); // 들의 것은 한 번 만든 모형을 다시 쓴다 shots[key]=''; if(!o) return;
+function shoot(){ const key=shotQ.shift(), [kind,id]=key.split(':'), own=kind==='job', o=own?(vein[id]?vein[id][0]:pick.find(o=>o.userData.job===id)):(shotKind[key]=shotKind[key]||(kind==='pet'?petModel(id):kind==='folk'?person(0,false,0,LOOK[id]):kind==='crop'?model('c'+id,cropParts(id)):nodeModel(id,0))); // 들의 것은 한 번 만든 모형을 다시 쓴다 shots[key]=''; if(!o) return;
   if(!shotScene){ shotScene=new T.Scene(); shotScene.background=new T.Color('#fff6cf'); shotScene.add(new T.HemisphereLight('#fffaf0','#a89878',2.4)); const d=new T.DirectionalLight('#fff2d8',2.2); d.position.set(4,7,5); shotScene.add(d); shotCam=new T.PerspectiveCamera(28,1,.1,400); shotCan=document.createElement('canvas'); shotCan.width=shotCan.height=128; }
   const par=o.parent, p=o.position.clone(), r=o.rotation.clone(), s=o.scale.clone(), v=o.visible; shotScene.add(o); o.position.set(0,0,0); o.rotation.set(0,.6,0); o.scale.setScalar(o.userData.full||1); o.visible=true; o.updateMatrixWorld(true);
   const box=new T.Box3().setFromObject(o), c=box.getCenter(new T.Vector3()), rad=box.getSize(new T.Vector3()).length()/2; shotCam.position.set(.5,.42,1).normalize().multiplyScalar(rad/Math.sin(.244)).add(c); shotCam.lookAt(c); shotCam.updateMatrixWorld();
@@ -1188,9 +1197,20 @@ function frame(dt){
     if(u.shake>0&&!u.q0){ u.shake-=dt; o.rotation.z=calm?0:Math.sin(u.shake*45)*u.shake*.35; } }
   for(const t of tiles) if(t.o){ if(t.pop<1){ t.pop=calm?1:Math.min(1,t.pop+dt*3.4); const q=t.pop; t.o.scale.setScalar(1+Math.sin(q*Math.PI*2)*.12*(1-q)-(1-q)*.35); } if(t.crop){ const x=t.o.position.x,z=t.o.position.z; if(!calm){ t.crop.rotation.z=Math.sin(tick*1.7+x*1.3)*.045; t.crop.rotation.x=Math.cos(tick*1.3+z*1.7)*.035; } // 작물이 바람에 흔들린다
     const close=!walking||Math.hypot(x-me.position.x,z-me.position.z)<7; t.flag.visible=t.ripe&&close; t.bar.visible=!t.ripe&&close; if(t.bar.visible){ const b=t.bar.children[1], g=Math.max(.04,t.g); t.bar.quaternion.copy(cam.quaternion); b.material=t.stall?BAR.stall:BAR.grow; b.scale.set(g,.13,1); b.position.x=(g-1)/2; } if(t.flag.visible){ t.flag.position.y=1.5+(calm?0:Math.sin(tick*3+x)*.08); t.flag.rotation.y=tick; } } } // 다 익었다는 표시는 가까이 있는 밭에만 띄운다
-  if(!calm) for(const p of people){ walk(p,[-8.8,8.8,-6.3,7.2],.9,dt); const u=p.userData; if(u.wait>0&&!u.busy){ u.busy=1; u.wait+=4; } // 한자리에서 일하는 시간을 넉넉히
+  const hr=Farm.hour(G), bed=hr<.17||hr>.9; // 깊은 밤에는 집으로 들어간다
+  for(const p of people){ const u=p.userData, d=Math.hypot(me.position.x-p.position.x,me.position.z-p.position.z);
+    if(u.folk){ const s=G.folk[u.folk], a=s&&Farm.folkAsk(G,u.folk); u.tag.visible=walking&&d<11; u.bang.visible=u.tag.visible&&!!s&&(!s.met||!!(a&&a.done)); }
+    if(calm) continue;
+    if(bed!==!!u.bed){ u.bed=bed; if(bed){ const H=tiles.filter(t=>t.o&&Farm.BUILD[t.key]&&Farm.BUILD[t.key].hands&&t.key!=='drone'), h=H.length&&H[p.id%H.length].o.position; if(h) u.to=[h.x,h.z+.8]; u.wait=0; } else p.visible=true; }
+    if(bed&&(!p.visible||Math.hypot(u.to[0]-p.position.x,u.to[1]-p.position.z)<.3)){ p.visible=false; continue; }
+    if(u.folk&&walking&&d<2.4&&!bed){ const a=Math.atan2(me.position.x-p.position.x,me.position.z-p.position.z)-p.rotation.y; p.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6); swing(p,0,0); u.body.rotation.x=0; continue; } // 다가오면 일을 멈추고 돌아본다
+    walk(p,[-8.8,8.8,-6.3,7.2],.9,dt); if(u.wait>0&&!u.busy){ u.busy=1; u.wait+=4; } // 한자리에서 일하는 시간을 넉넉히
     if(u.wait<=0){ u.busy=0; p.rotation.y+=Math.PI/2; swing(p,.6,tick*7+p.id); u.body.rotation.x=0; }
     else { swing(p,0,0); const a=Math.sin(tick*5.5+p.id), pick=people.indexOf(p)%2; const lean=u.body.rotation.x=pick?.5:.16+a*.05; u.limbs[0].rotation.x=u.limbs[1].rotation.x=-lean; for(const i of [2,3]){ const l=u.limbs[i]; l.rotation.x=pick?-.55+Math.sin(tick*5.5+p.id+i*2)*.25:-1.15+a*.5; l.userData.low.rotation.x=pick?-.25:-.55; } } } // 멈춰 선 일꾼은 괭이질을 하거나 허리를 굽혀 작물을 돌본다 (다리는 반대로 돌려 곧게 세운다)
+  if(dog&&!calm){ const u=dog.userData, q=dog.position, m=me.position, d=Math.hypot(m.x-q.x,m.z-q.z), yard=walking&&Math.abs(m.x)<13&&m.z>-9&&m.z<15, run=yard&&d>4&&d<9; // 마당에 들어온 주인공을 따라다니고, 밤에는 집 앞에서 잔다
+    if(bed){ const h=tiles.find(t=>t.o&&Farm.BUILD[t.key]&&Farm.BUILD[t.key].hands); if(h){ u.to=[h.o.position.x+1,h.o.position.z+.9]; if(Math.hypot(u.to[0]-q.x,u.to[1]-q.z)<.3) u.wait=1; } }
+    else if(yard&&d<9){ if(d>1.7){ u.to=[m.x,m.z]; u.wait=0; } else u.wait=Math.max(u.wait,.5); }
+    const x=q.x, z=q.z; walk(dog,[-8.8,8.8,-6.3,7.2],run?2.7:1.1,dt); pose(dog,dt,Math.hypot(q.x-x,q.z-z)>1e-5?(run?1.6:.6):0); }
   if(walking) stroll(dt);
   feel(dt);
   if(!calm) for(const q of herd) pose(q,dt,0);
@@ -1228,7 +1248,8 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
   keys, get walking(){ return walking; }, walk(v){ walking=v; goal=route=null; air=vy=0; keys.x=keys.y=0; if(!v&&me){ C.x=clamp(me.position.x*.5,-6,6); C.z=-1; } unstick(); size(); if(v&&me) placeWalk(true,0); }, unstick,
   go(h,done){ route=null; const p=h.far||(h.o?h.o.position:at(h.tile)), r=h.site?4.5:h.pet?2.4:h.sign!==undefined?2.6:h.poi!==undefined?3:h.job==='fish'?9:h.tile!==undefined?1.5:1.6; if(h.job==='fish'&&me.position.z>-20) goal={x:3,z:-24,reach:1.5,done}; else goal={x:p.x,z:p.z,reach:r,done}; stuck=0; },
   stroll(x,y){ P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam); const o=ray.ray.origin,d=ray.ray.direction; for(let t=1;t<90;t+=.35){ const X=o.x+d.x*t,Z=o.z+d.z*t,Y=o.y+d.y*t; if(Y<foot(X,Z,me.position.y)){ goal={x:X,z:Z,reach:.2}; route=null; stuck=0; return; } } },
-  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9; for(const o of pick) if(o.userData.on){ const q=Math.hypot(o.position.x-p.x,o.position.z-p.z)-(o.userData.spot!==undefined?.5:0); if(q<d){ d=q; b=o; } }
+  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9; for(const o of people) if(o.userData.folk&&o.visible){ const dx=o.position.x-p.x,dz=o.position.z-p.z,q=Math.hypot(dx,dz); if(q<2.2&&(dx*Math.sin(me.rotation.y)+dz*Math.cos(me.rotation.y))>q*.3) return {folk:o.userData.folk,o}; } // 바라보고 선 이웃이 먼저
+    for(const o of pick) if(o.userData.on){ const q=Math.hypot(o.position.x-p.x,o.position.z-p.z)-(o.userData.spot!==undefined?.5:0); if(q<d){ d=q; b=o; } }
     for(const k of [0,.9,1.5]){ const a=Math.round((p.x+Math.sin(me.rotation.y)*k)/W+3.5),c=Math.round((p.z+Math.cos(me.rotation.y)*k)/W+2.5); if(a>=0&&c>=0&&a<Farm.COLS&&c<Farm.ROWS&&G.tiles[c*Farm.COLS+a]) return {tile:c*Farm.COLS+a}; }
     if(b) return b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}; for(const o of marks.values()) if((o.userData.pet||o.userData.sign!==undefined)&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<3.2) return o.userData.pet?{pet:o.userData.pet,o}:{sign:o.userData.sign,o}; for(const o of marks.values()) if(o.userData.site&&(G.site[o.userData.site]||0)<Farm.SITE[o.userData.site].cost.length&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<6) return {site:o.userData.site,o}; return null; },
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
@@ -1243,6 +1264,7 @@ return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
     const o=pick.find(o=>o.userData.job===id&&o.userData.on); return o?screen(o.position,1.4):null; },
   pickFor(id){ return pick.find(o=>o.userData.job===id&&o.userData.on); },
   seek(test){ if(!me) return null; let b=null,d=1e9; for(const o of pick) if(o.userData.on&&test(o.userData)){ const q=Math.hypot(o.position.x-me.position.x,o.position.z-me.position.z); if(q<d){ d=q; b=o; } } return b&&(b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}); }, // 조건에 맞는 가장 가까운 것
+  folkAt(id){ const o=people.find(o=>o.userData.folk===id); return o&&o.visible?o.position:null; },
   want(L){ wantList=L||[]; }, thumb(key,dark){ if(shots[key]===undefined&&!shotQ.includes(key)) shotQ.push(key); return shots[(dark?'!':'')+key]||''; },
 };
 })();

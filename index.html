@@ -4,7 +4,7 @@
 <meta name="claude:search" content="움막 한 채에서 시작해 밭을 일구고 일곱 시대를 거쳐 미래까지 발전하는 3D 오픈월드 농장 게임. 숲, 호수, 동굴, 화산, 설원, 섬을 걸어서 밝히고 거점을 세우며, 낚시와 사냥과 채집을 하고, 지역마다 다른 작물을 찾고 동물을 길들여 타고 시대마다 수레나 증기차 같은 탈것을 만든다. 지도를 찍으면 저절로 걸어간다. 휴대폰에서도 되고 진행은 계정에 저장된다. 낮과 밤, 날씨, 계절이 바뀐다. Open-world farming, exploration and civilization-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="움막에서 미래까지"><meta name="theme-color" content="#f5dca6">
-<link rel="manifest" href="manifest.webmanifest?v=2701011537"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2701011555"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#2b2a35;--soft:#6a6070;--paper:#fff5dc;--rose:#f5dca6;--line:#ead2a0;--leaf:#3d6b43;--sun:#f4b53f;--bad:#a8323a;--pw:372px}
@@ -45,6 +45,7 @@ svg.ic{width:18px;height:18px;flex:none}
 #tools button{background:var(--paper);display:flex;align-items:center;gap:6px}#tools button[aria-pressed=true]{background:var(--ink)}#tools button.go{background:var(--leaf)}
 body.fold{--pw:0px}body.fold #panel{width:372px;bottom:auto;height:auto;background:none}body.fold #body{display:none}
 #hint{display:none;margin:0 12px;background:var(--paper);border-radius:12px;padding:10px 12px}body.fold #hint{display:block}
+#say{position:fixed;left:calc((100% - var(--pw))/2);bottom:140px;transform:translateX(-50%);display:none;width:min(360px,calc(100vw - 24px));background:var(--paper);color:var(--ink);border-radius:14px;padding:10px 14px;box-shadow:0 3px 0 var(--line),0 6px 18px #2b2a3533;z-index:3}#say small{color:var(--soft);margin-left:8px;font-size:13px}#say p{margin:4px 30px 2px 0;line-height:1.45}#say button{min-height:36px;padding:4px 12px;margin-top:6px}#say .x{position:absolute;right:6px;top:4px;margin:0;min-height:32px;width:32px;padding:0;background:none;font-size:18px;color:var(--soft)}.row>.th{width:52px;height:52px;border-radius:8px;flex:none}
 #prompt{position:fixed;left:calc((100% - var(--pw))/2);bottom:92px;transform:translateX(-50%);display:none;background:var(--ink);color:#fff;font-weight:600;z-index:3}#prompt b{background:var(--sun);color:var(--ink);border-radius:5px;padding:1px 8px;margin-right:8px}
 #stick{position:fixed;left:22px;bottom:80px;width:116px;height:116px;border-radius:50%;background:#fff5dc99;display:none;touch-action:none;z-index:3}#stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:var(--ink);opacity:.8}
 @media(pointer:coarse){body.walk #stick{display:block}}
@@ -133,14 +134,14 @@ html.low{--sb:4px}html.low body.fold #panel{background:var(--paper)}
  <div id="res"></div><button id="todo" data-a="todo" data-v="x" aria-label="지금 할 일. 누르면 그곳으로 가거나 해당 탭을 엽니다"></button></div>
 <div id="tools"></div><button id="more" data-a="etc" aria-pressed="false">메뉴</button>
 <section id="panel"><div id="tabs" role="tablist"></div><div id="hint" data-a="todo" data-v="x" role="button" tabindex="0" aria-label="지금 할 일. 누르면 그곳으로 가거나 해당 탭을 엽니다"></div><div id="body"></div></section>
-<button id="prompt" data-a="use"></button><button id="jump" data-a="jump">점프</button><button id="halt" data-a="halt">걸어가는 중, 멈추기</button><div id="stick" aria-hidden="true"><i></i></div>
+<button id="prompt" data-a="use"></button><div id="say" role="status" aria-live="polite"></div><button id="jump" data-a="jump">점프</button><button id="halt" data-a="halt">걸어가는 중, 멈추기</button><div id="stick" aria-hidden="true"><i></i></div>
 <button id="mini" data-a="map" aria-label="지도 펼치기"><canvas width="368" height="368"></canvas><span></span></button>
 <div id="place" aria-live="polite"></div><div id="evt" role="region" aria-label="찾아온 일"></div><div id="seeds" role="dialog" aria-label="심을 씨앗 고르기"></div><div id="fish" role="status"></div>
 <div id="map" role="dialog" aria-modal="true" aria-label="섬 지도"><div><div class="top"><h2>섬 지도</h2><span></span><button data-a="mapz" data-v="in" aria-label="키우기">＋</button><button data-a="mapz" data-v="out" aria-label="줄이기">－</button><button data-a="mapz" data-v="me">내 위치</button><button data-a="mapz" data-v="all">전체</button><button data-a="map">닫기</button></div><div style="position:relative;overflow:hidden;border-radius:10px"><canvas width="1100" height="1100"></canvas><div class="spots"></div></div><p class="key"><span><i style="background:#a8323a"></i>나</span> <span><i style="background:#e8452f"></i>목적지</span> <span><i style="background:#ff8a1f"></i>찾아온 일</span> <span><i style="background:#3d6b43"></i>농장과 거점</span> <span><i style="background:#c8643c"></i>세울 곳</span> <span><i style="background:#f4b53f"></i>안 읽은 안내판</span> <span><i style="background:#8a5fb0"></i>옛사람의 자취</span> <span><i style="background:#ff6f91"></i>길들일 동물</span></p><p class="key">두 손가락이나 휠로 키우고, 끌어서 옮겨 보세요. 거점 이름을 누르면 그곳으로 가고, 다른 곳을 누르면 거기까지 걸어갑니다.</p></div></div>
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="dot"></div><div id="code" role="dialog" aria-modal="true" aria-labelledby="codeh"><div><h2 id="codeh">저장 코드</h2><p id="codep"></p><textarea id="codet" rows="5" spellcheck="false" aria-label="저장 코드"></textarea><button class="go" id="codeload">이 코드로 이어 하기</button> <button class="go" id="codecopy">저장 코드 복사</button> <button id="codeclose">닫기</button></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button></div></div>
-<script src="three.global.js?v=2701011537"></script><script src="places.js?v=2701011537"></script><script src="world.js?v=2701011537"></script><script src="game.js?v=2701011537"></script><script src="hero_data.js?v=2701011537"></script><script src="animal_data.js?v=2701011537"></script><script src="view.js?v=2701011537"></script><script src="sfx.js?v=2701011537"></script>
+<script src="three.global.js?v=2701011555"></script><script src="places.js?v=2701011555"></script><script src="world.js?v=2701011555"></script><script src="game.js?v=2701011555"></script><script src="hero_data.js?v=2701011555"></script><script src="animal_data.js?v=2701011555"></script><script src="view.js?v=2701011555"></script><script src="sfx.js?v=2701011555"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
@@ -233,8 +234,8 @@ const TABS={
   return `<h2>${G.won?'하늘의 밭':G.era<6?F.ERAS[G.era+1].name+'로':'하늘에 씨 뿌리기'}</h2><p>${E.story}</p><div id="next">${thumbNow?`<img class="th" src="${thumbNow}" alt="">`:''}${next()}</div>`+
    (G.won?'':g.map(x=>`<div class="row"><div>${x.name}<small>${x.t}${x.res?', '+source(x.res):''}</small></div><span class="${x.have>=x.need?'ok':''}">${x.have>=x.need?'✓ ':''}${x.have} / ${x.need}</span></div>`).join('')+
    act('advance','x',G.era<6?'다음 시대로 나아가기':'궤도 온실 띄우기',g.some(x=>x.have<x.need)||F.quests(G).some(q=>!q.done),'go wide'))+
-   `<h3>이 시대의 과업 ${F.quests(G).filter(q=>q.done).length}/${F.quests(G).length}</h3>`+(G.won?'':F.quests(G).sort((a,b)=>a.done-b.done).map(q=>`<div class="row"><div>${q.t}${q.done?'':`<small>${q.have} / ${q.need}</small><div class="meter"><i style="width:${Math.min(100,q.have/q.need*100)}%"></i></div>`}</div>${q.done?'<span class="ok">✓</span>':q.give?act('give',q.i,'건네기',q.have<q.need):q.go?act('aim',q.i,G.aim===q.i?'안내 중':'찾아가기',0,''):''}</div>`).join(''))+
-   `<h3>놀이 기록</h3><p>${cloudNote()}</p>${act('code','copy','저장 코드 복사',0,'')} ${act('code','paste','저장 코드 넣기',0,'')} ${act('reset','x',sure?'정말 지우고 새로 시작':'처음부터 다시',0,'')}`; }],
+   Object.keys(G.folk).map(id=>{ const a=F.folkAsk(G,id); return a?`<div class="row"><div>${F.FOLK[id].name}의 부탁<small>${a.text}${a.done?'. 가서 알려 주세요':''}</small></div><span class="${a.done?'ok':''}">${a.done?'✓ ':''}${a.have} / ${a.need}</span>${act('meet',id,'찾아가기',0,'')}</div>`:''; }).join('')+`<h3>이 시대의 과업 ${F.quests(G).filter(q=>q.done).length}/${F.quests(G).length}</h3>`+(G.won?'':F.quests(G).sort((a,b)=>a.done-b.done).map(q=>`<div class="row"><div>${q.t}${q.done?'':`<small>${q.have} / ${q.need}</small><div class="meter"><i style="width:${Math.min(100,q.have/q.need*100)}%"></i></div>`}</div>${q.done?'<span class="ok">✓</span>':q.give?act('give',q.i,'건네기',q.have<q.need):q.go?act('aim',q.i,G.aim===q.i?'안내 중':'찾아가기',0,''):''}</div>`).join(''))+
+   folkList()+`<h3>놀이 기록</h3><p>${cloudNote()}</p>${act('code','copy','저장 코드 복사',0,'')} ${act('code','paste','저장 코드 넣기',0,'')} ${act('reset','x',sure?'정말 지우고 새로 시작':'처음부터 다시',0,'')}`; }],
  work:['채집',()=>handHead()+'<p>직접 모으려면 농장 둘레에 있는 것에 다가가 누르세요. 찾아가기를 누르면 가장 가까운 곳으로 걸어갑니다.</p>'+Object.keys(F.JOBS).filter(j=>(F.JOBS[j].era||0)<=G.era).map(j=>{ const J=F.JOBS[j], e=J.eco&&F.ECO[J.eco], lock=J.tool&&!G.tools[J.tool]?F.TOOLS[J.tool].name+' 필요':0;
   return `<div class="row"><div>${J.name}<small>${lock?`<span class="no">${lock}</span>`:J.worker?'일손이 거두고 다시 심습니다':`기력 ${J.en}`}${e?`, 남은 ${e.name} ${Math.floor(G.eco[J.eco])}`:F.VEIN[j]?`, 둘레에 ${F.VEIN[j].name} ${G.vein[j].r.length}곳`:''}</small></div>${hand(j)}${J.worker?'':act('seekjob',j,'찾아가기',0,'')}</div>`; }).join('')],
  make:['제작',()=>`<h3>도구</h3>`+Object.keys(F.TOOLS).filter(k=>F.TOOLS[k].era<=G.era).sort((a,b)=>(G.tools[a]||0)-(G.tools[b]||0)).map(k=>{ const T=F.TOOLS[k]; return `<div class="row"><div>${T.name}<small>${T.tip}</small>${G.tools[k]?'':`<small>${costHtml(T.cost)}</small>`}</div>${G.tools[k]?'<span class="ok">✓ 있음</span>':act('tool',k,'만들기',F.lack(G,T.cost).length)}</div>`; }).join('')+
@@ -334,6 +335,16 @@ function toast(msg,kind=''){ const d=document.createElement('div'); d.className=
 function pop(text,x,y){ const d=document.createElement('div'); d.className='pop'; d.textContent=text; d.style.left=x+'px'; d.style.top=y+'px'; document.body.append(d); setTimeout(()=>d.remove(),1100); }
 function big(t,p,b){ $('bigt').textContent=t; $('bigp').textContent=p; $('bigb').textContent=b; $('big').style.display='grid'; $('bigb').focus(); }
 $('bigb').onclick=()=>$('big').style.display='none';
+// 이웃의 말: 말 걸기 단추 바로 위에 뜬다. 화면 가운데를 가리지 않고, 멀어지면 닫힌다
+let sayId=null, sayAt=0;
+function speak(id,text){ const P=F.FOLK[id], s=G.folk[id], k=F.giftOf(G,id); sayId=id; sayAt=performance.now(); hear('click');
+  put($('say'),`<b>${P.name}</b><small>${P.job}, ${F.FOLKNAME[F.folkLv(s.f)]}</small><p>${text}</p>${k?act('gift',id,F.RES[k][0]+' 선물하기',0,''):''}<button class="x" data-a="sayx" data-v="x" aria-label="닫기">×</button>`); sayPlace(); $('say').style.display='block'; }
+function sayPlace(){ const r=$('prompt').getBoundingClientRect(), s=$('say').style; if(r.width){ s.bottom=innerHeight-r.top+10+'px'; s.left=r.left+r.width/2+'px'; } }
+function sayTick(){ if(sayId===null) return; const p=View.folkAt(sayId); if(!p||dist(p.x,p.z)>6||performance.now()-sayAt>14000){ sayId=null; $('say').style.display='none'; } else sayPlace(); }
+function folkList(){ const ids=Object.keys(G.folk), all=Object.keys(F.FOLK), nx=all.find(k=>!G.folk[k]), N=nx&&F.FOLK[nx];
+  return `<h3>마을 사람들 ${ids.length}/${all.length}</h3>`+ids.map(id=>{ const P=F.FOLK[id], s=G.folk[id], l=F.folkLv(s.f), a=F.folkAsk(G,id), n=F.FOLKLV[l+1], th=View.thumb('folk:'+id);
+    return `<div class="row">${th?`<img class="th" src="${th}" alt="">`:''}<div>${P.name}<small>${P.job}, ${s.met?F.FOLKNAME[l]:'아직 인사하지 않았어요'}${l?'. 좋아하는 것: '+P.like.map(k=>F.RES[k][0]).join(', '):''}</small>${a?`<small>부탁: ${a.text} ${a.have}/${a.need}${a.done?'. 가서 알려 주세요':''}</small>`:''}${n?`<div class="meter"><i style="width:${(s.f-F.FOLKLV[l])/(n-F.FOLKLV[l])*100}%"></i></div>`:''}</div>${act('meet',id,'찾아가기',0,'')}</div>`; }).join('')+
+   (N?`<p>${ids.length?'다음 이웃은 ':'이웃은 '}${N.era>G.era?F.ERAS[N.era].name+'에':F.hands(G)<N.hands?`집을 더 지어 일손이 ${N.hands}명이 되면`:N.site&&!Object.values(G.site).some(v=>v>0)?'탐험 거점을 하나 세우면':'곧'} 찾아옵니다.</p>`:''); }
 function flush(){ const seen={}; ring(G.ev);
   for(const e of G.ev.splice(0)){
     if(e.msg) toast(e.msg,e.kind);
@@ -345,8 +356,10 @@ function flush(){ const seen={}; ring(G.ev);
     else if('sign' in e){ const p=F.SIGN[e.sign]; banner(p[2],'안내판'); toast(p[3],'sign'); }
     else if(e.raised){ const l=G.site[e.raised]; banner(F.SITE[e.raised].name,l>1?l+'단계로 자랐습니다':'새로 세웠습니다'); }
     else if(e.wx){ if(e.wx==='storm') toast('폭풍이 몰려옵니다'); }
+    else if(e.folk){ const P=F.FOLK[e.folk]; banner(P.name,P.job+', 마을에 새 이웃이 왔어요'); toast('농장 마당에서 '+F.josa(P.name,'을','를')+' 찾아 말을 걸어 보세요','good'); }
+    else if(e.say) speak(e.say,e.text);
     else if(e.dex){ if(!/^[fp]/.test(e.dex)) toast('도감에 올랐어요: '+F.dexInfo(G,e.dex)[0],'good'); }
-    else if('news' in e) big('새로 생긴 것','도감 탭이 생겼어요. 하던 기록에서 이미 만난 것은 채워 두었습니다.\n배경음악이 흐릅니다. 메뉴에서 음악만 끌 수 있어요.\n지은 것은 건설 탭의 옮기기로 자리를 바꿀 수 있습니다.','이어 하기');
+    else if('news' in e) big('새로 생긴 것','마을에 이웃이 한 명씩 찾아옵니다. 다가가 말을 걸고, 부탁을 들어주거나 좋아하는 것을 선물해 보세요. 과업 탭 아래에서 이웃들을 볼 수 있어요.'+(e.news<1?'\n도감 탭이 생겼어요. 하던 기록에서 이미 만난 것은 채워 두었습니다.\n배경음악이 흐릅니다. 메뉴에서 음악만 끌 수 있어요.\n지은 것은 건설 탭의 옮기기로 자리를 바꿀 수 있습니다.':''),'이어 하기');
     else if('era' in e){ setMode(null); tab='goal'; e.won?big('하늘의 밭',`움막 한 채에서 ${F.year(G)}년.\n궤도 온실이 섬 위로 떠올랐습니다.\n땅에서 배운 대로, 하늘에서도 씨를 뿌리고 기다립니다.`,'계속 가꾸기'):big(F.ERAS[e.era].name,F.ERAS[e.era].story+'\n쓸 수 있는 땅과 새 도구, 건물이 열렸습니다.','시작하기'); save(); }
   }
 }
@@ -399,6 +412,8 @@ const A={
   tab:v=>{ if(tab===v||fold){ fold=!fold; layout(); } tab=v; sure=false; $('body').scrollTop=0; }, eat:()=>did(F.eat(G),'eat'),
   seekjob:v=>{ if(!View.walking) look(true); const t=View.seek(u=>u.node===undefined&&u.job===v); if(!t) return toast(`지금은 둘레에 남은 것이 없어요. 조금 지나면 다시 생겨요`); const p=t.o.position; if(phone()&&!fold){ fold=true; layout(); }
     if(dist(p.x,p.z)>30){ way=[p.x,p.z,F.JOBS[v].name]; View.travel(p.x,p.z); } else View.go(t,()=>{}); toast('가장 가까운 곳으로 걸어가요. 다가가서 눌러 보세요'); },
+  meet:v=>{ const p=View.folkAt(v); if(!p) return toast('지금은 집에서 쉬고 있어요. 아침에 다시 찾아가 보세요'); if(!View.walking) look(true); if(phone()&&!fold){ fold=true; layout(); } View.travel(p.x,p.z+1.2); toast(F.FOLK[v].name+'에게 걸어가요. 다가가서 말을 걸어 보세요'); },
+  gift:v=>did(F.present(G,v),'get'), sayx:()=>{ sayId=null; $('say').style.display='none'; },
   tool:v=>did(F.makeTool(G,v),'craft'), craft:v=>did(F.craft(G,v),'craft'), build:v=>{ if(tell(F.buildLock(G,v))) setMode(v); },
   more:v=>tell(F.assign(G,v,1)), less:v=>F.assign(G,v,-1), advance:()=>tell(F.advance(G)), crop:v=>G.crop=v, speed:v=>speed=+v,
   view:()=>{ look(!View.walking); back=false; }, turn:v=>{ const y=View.eye?View.eye[2]:0; View.turn(+v?v*Math.PI/4:-Math.atan2(Math.sin(y),Math.cos(y))); }, use:()=>{ if(near){ tapped=true; try{ doHit(near); }finally{ tapped=false; } } },
@@ -435,7 +450,7 @@ function steer(){ let x=0,y=0; for(const k of held){ x+=MOVE[k][0]; y+=MOVE[k][1
 addEventListener('keyup',e=>{ if(cast&&(e.code==='Space'||e.code==='KeyE'||e.code==='KeyF')) pull(false); if(held.delete(e.code)) steer(); if(e.code==='ShiftLeft') View.keys.run=false; }); addEventListener('blur',()=>{ held.clear(); steer(); View.keys.run=false; });
 { const st=$('stick'),kn=st.firstChild,mv=e=>{ const r=st.getBoundingClientRect(); let x=(e.clientX-r.x-58)/42,y=(e.clientY-r.y-58)/42; const n=Math.max(1,Math.hypot(x,y)); x/=n; y/=n; View.keys.x=x; View.keys.y=-y; View.keys.run=Math.hypot(x,y)>.95; kn.style.transform=`translate(${x*36}px,${y*36}px)`; };
   st.onpointerdown=e=>{ st.setPointerCapture(e.pointerId); mv(e); }; st.onpointermove=e=>{ if(st.hasPointerCapture(e.pointerId)) mv(e); }; st.onpointerup=st.onpointercancel=()=>{ View.keys.x=View.keys.y=0; View.keys.run=false; kn.style.transform=''; }; }
-function label(h){ if(h.water) return '낚시하기';
+function label(h){ if(h.water) return '낚시하기'; if(h.folk){ const a=F.folkAsk(G,h.folk); return F.FOLK[h.folk].name+(a&&a.done?'에게 부탁 끝났다고 알리기':'에게 말 걸기'); }
   if(h.pet){ const P=F.PET[h.pet],s=G.pet[h.pet]||{},l=F.petLock(G,h.pet),food=`${F.RES[P.eat][0]} ${P.n}개 주기`; return F.tamed(G,h.pet)?`${P.name} ${s.lv}단계, ${!l?food:P.ride?(G.ride===h.pet?'내리기':'타기'):l}`:`${P.name} 길들이기 ${s.b||0}/3, ${l||food}`; }
   if(h.sign!==undefined) return '안내판 읽기, '+F.SIGN[h.sign][2];
   if(h.node!==undefined){ const n=World.nodes[h.node],K=F.NODE[n.kind],l=F.nodeLock(G,h.node); return K.name+(l?', '+l:K.en?`, 기력 ${K.en}`:''); }
@@ -446,7 +461,7 @@ function label(h){ if(h.water) return '낚시하기';
   return !t.crop?`빈 밭, ${soil}`:t.g>=1?`${F.CROPS[t.crop].name} 거두기`:F.grows(G,h.tile)?`${F.CROPS[t.crop].name} 자라는 중 ${Math.floor(t.g*100)}%, ${eta(h.tile)}, ${soil}`:`${F.CROPS[t.crop].name} ${Math.floor(t.g*100)}%에서 멈춤. ${stallFix()}`; }
 const warm=()=>G.era>5?'dome':G.era>4?'green':'hotbed', stallFix=()=>{ const b=warm(); return (F.season(G)===3?'겨울이라 자라지 않아요. ':'제철이 아니라 자라지 않아요. ')+`밭 곁에 ${F.josa(F.BUILD[b].name,'을','를')} 지으면 자라요.`; };
 const eta=i=>{ const t=G.tiles[i], a=F.growth(G,i), sec=(1-t.g)/(a.grow*(F.CROPS[t.crop].seasons.includes(F.season(G))?1:a.winter)*(.4+.6*t.soil/100)/F.CROPS[t.crop].sec); return sec<60?`약 ${Math.ceil(sec/5)*5}초 뒤 거둠`:`약 ${Math.ceil(sec/60)}분 뒤 거둠`; };
-function doHit(h){ if(h.water) return startCast(h.water); if(h.poi!==undefined) return;
+function doHit(h){ if(h.water) return startCast(h.water); if(h.poi!==undefined) return; if(h.folk) return tell(F.talk(G,h.folk));
   if(h.pet){ const l=F.petLock(G,h.pet); if(l&&F.tamed(G,h.pet)&&F.PET[h.pet].ride) return tell(F.mount(G,h.pet)); return did(F.befriend(G,h.pet),'eat'); }
   if(h.sign!==undefined) return F.readSign(G,h.sign);
   if(h.node!==undefined){ const m=F.gatherNode(G,h.node); if(!m){ View.struck(h); View.swingArm(); } return tell(m); }
@@ -466,7 +481,7 @@ const on={
 // 처음 만난 것은 한 번만 어떻게 하는지 알려 준다
 const FIRST={fish:'물가예요. 낚시하기를 누르면 찌를 던져요. 찌가 물면 바로 누르고, 그 뒤에는 눌렀다 떼며 초록 칸을 지키세요.', rod:'물가예요. 제작 탭에서 낚싯대를 만들면 여기서 낚시를 할 수 있어요.', pet:'길들일 수 있는 동물이에요. 좋아하는 먹이를 세 번 주면 따라와요. 한 번 주면 잠시 뒤에 또 줄 수 있어요.'};
 function once(h){ const k=h&&h.water?'fish':h&&h.pet&&!F.tamed(G,h.pet)?'pet':!h&&View.walking&&!mode&&!G.tools.rod&&View.shore()?'rod':''; if(k&&!G.done['tip_'+k]){ G.done['tip_'+k]=1; toast(FIRST[k]); } }
-function tip(){ near=View.walking&&!mode&&!cast?View.near():null; if(!near){ const w=water(); if(w) near={water:w}; } once(near); $('halt').style.display=View.auto&&View.walking?'block':'none'; $('prompt').style.visibility=cast?'hidden':''; const pr=$('prompt'); pr.style.display=near?'block':'none'; if(near) put(pr,`<b>E</b>${label(near)}`);
+function tip(){ sayTick(); near=View.walking&&!mode&&!cast?View.near():null; if(!near){ const w=water(); if(w) near={water:w}; } once(near); $('halt').style.display=View.auto&&View.walking?'block':'none'; $('prompt').style.visibility=cast?'hidden':''; const pr=$('prompt'); pr.style.display=near?'block':'none'; if(near) put(pr,`<b>E</b>${label(near)}`);
   const h=(hov&&View.hit(hov[0],hov[1],!!mode))||(spot!==null?{tile:spot}:null), t=$('tip'); View.mark(h); View.aura(auraKind()&&h&&h.tile!==undefined&&h.tile!==from?h.tile:null); $('c').style.cursor=h?'pointer':'grab'; t.style.display=h&&hov?'block':'none'; if(h&&hov){ t.textContent=label(h); t.style.left=Math.min(hov[0]+16,innerWidth-250)+'px'; t.style.top=hov[1]+18+'px'; } }
 const snap=()=>JSON.stringify({...G,ev:[]});
 const save=()=>{ G.at=Date.now(); try{ localStorage.setItem(KEY,snap()); kept=true; }catch{ kept=false; } };
