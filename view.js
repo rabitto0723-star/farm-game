@@ -1096,8 +1096,10 @@ function plan(x,z,bad=[]){ const p=me.position,find=World.pathing([p.x,p.z,p.y],
 function seek(){ const t=performance.now(); let r; do r=route.find.next(); while(!r.done&&performance.now()-t<9); if(!r.done) return; if(r.value) Object.assign(route,r.value,{find:null}); else leave('none'); }
 function leave(why){ if(!route) return; const r=route; route=null; stuck=0; if(r.then){ if(why==='done') goal=r.then; return; } on.route&&on.route(why,r.full,Math.hypot(r.x-me.position.x,r.z-me.position.z)); }
 const parked=()=>!!Farm.RIDE[G.ride]&&inCave(), stride=()=>afloat()?(G.tools.ship?1.7:1.05)*Farm.pace(G,true):Farm.pace(G,false,parked()); // 수레와 차는 동굴 밖에 세워 둔다
-function jump(){ if(!walking||!me||air>0||vy||afloat()) return false; vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
-function fly(dt){ if(!vy&&!air) return; const p=me.position; vy-=14*dt; top+=vy*dt; if(vy>0&&inCave()&&top+1.5>World.ceilY(p.x,p.z)) vy=0; if(top<=p.y||afloat()){ air=vy=0; on.jump&&on.jump(false); } else air=top-p.y; }
+// ask: 공중에서 누른 점프를 .15초 기억해 두었다가 땅에 닿자마자 뛴다. 연달아 넘을 때 누름이 씹히지 않는다
+let ask=0;
+function jump(){ if(!walking||!me||afloat()) return false; if(air>0||vy){ ask=.15; return false; } vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
+function fly(dt){ if(!vy&&!air) return; const p=me.position; vy-=14*dt; top+=vy*dt; if(vy>0&&inCave()&&top+1.5>World.ceilY(p.x,p.z)) vy=0; ask-=dt; if(top<=p.y||afloat()){ air=vy=0; on.jump&&on.jump(false); if(ask>0) jump(); ask=0; } else air=top-p.y; }
 function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(x,y),sp=0;
   if(n>.05){ goal=null; leave('hand'); n=Math.max(1,n); dx=(x*Math.cos(L.yaw)-y*Math.sin(L.yaw))/n; dz=(-x*Math.sin(L.yaw)-y*Math.cos(L.yaw))/n; sp=(keys.run?5.2:3.3)*(G.tools.boots?1.2:1)*(G.perk.walk?1.12:1)*stride(); L.yaw-=x/n*dt*.75; if(stuck>1.5) scr=true; if(scr) sp=Math.min(sp,1.5); }
   else if(goal){ dx=goal.x-p.x; dz=goal.z-p.z; const d=Math.hypot(dx,dz); if(d>=goal.reach+1&&stuck>.6){ const g=goal; goal=null; stuck=0; if(!g.tried){ g.tried=1; route=plan(g.x,g.z); route.then=g; } return; } // 막혔으면 돌아가는 길을 찾고, 그래도 못 가면 멈춘다
@@ -1126,10 +1128,14 @@ function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(
   const kind=wet?(G.tools.ship?'boat':'raft'):null; if(kind!==boatKind){ if(boat) gone(boat); boatKind=kind; boat=kind?model(kind,ART[kind]):null; if(boat) scene.add(boat); } if(boat){ boat.position.set(p.x,p.y-(sit?.08:.34),p.z); boat.rotation.set(Math.sin(tick*1.3)*.03,me.rotation.y,Math.sin(tick*1.7)*.04+(sit?-Math.min(.06,m*.012):0)); } if(wet||TRAIL.length) wash(dt,p.x,p.z,me.rotation.y,wet?m:0);
   const hv=G.tools.hover&&!wet&&!steed; if(hv&&!hoverDisc) scene.add(hoverDisc=model('hover',[['cyl','#e8f2f2',0,.0,0,.8,.06,.8],['cyl','*#8ff5e0',0,-.05,0,.62,.04,.62]])); if(hoverDisc){ hoverDisc.visible=!!hv; hoverDisc.position.set(p.x,p.y+air+.06,p.z); if(hv) me.position.y+=0; } if(armed>0){ armed-=dt; if(l){ l[3].rotation.x=-1.7+Math.sin(armed*18)*.7; low[3].rotation.x=-.45; } } }
 // 고개를 숙이면 카메라가 위로, 들면 낮은 자리에서 하늘을 올려다본다
+let camK=1;
 function placeWalk(snap,dt){ const p=me.position, k=1-Math.exp(-dt*12), t=new T.Vector3(p.x,p.y+.8+lift*.8+air*.45,p.z); if(snap) eye.copy(t); else eye.lerp(t,k);
   const q=Math.max(L.pitch,.1), up=Math.min(0,L.pitch-.1), cv=inCave(), dirx=Math.sin(L.yaw)*Math.cos(q),diry=Math.sin(q),dirz=Math.cos(L.yaw)*Math.cos(q); let d=L.d*(1+up*.35)*(steed&&steed.userData.car?1.35:1);
   if(cv) for(let s=.5;s<=d;s+=.3){ const x=eye.x+dirx*s,z=eye.z+dirz*s,y=eye.y+diry*s,c=World.cave(x,z); if(c>-.1&&World.surf(x,z)>y||y>World.ceilY(x,z,c)-.25&&c<1.3){ d=Math.max(.9,s-.35); break; } }
-  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g; }
+  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g;
+    // 언덕 마루나 벼랑 턱이 주인공과 카메라 사이를 막으면 그 앞까지(2.4보다 가깝게는 말고) 당겨 와 비탈 위에서 내려다본다. 당길 때는 빨리, 풀 때는 천천히
+    const cx=cam.position.x-eye.x,cy=cam.position.y-eye.y,cz=cam.position.z-eye.z,len=Math.hypot(cx,cy,cz); let f=1; for(let s=.6;s<len-.2;s+=.35){ const r=s/len,y=eye.y+cy*r; if(foot(eye.x+cx*r,eye.z+cz*r,y)>y+.05){ f=Math.min(1,Math.max(2.4,s-.45)/len); break; } }
+    camK=snap?f:lerp(camK,f,1-Math.exp(-dt*(f<camK?16:2.5))); if(camK<.999){ cam.position.set(eye.x+cx*camK,eye.y+cy*camK,eye.z+cz*camK); const g2=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.45; if(cam.position.y<g2) cam.position.y=g2; } }
   const v=new T.Vector3(eye.x,eye.y+.35,eye.z).sub(cam.position).normalize(); if(up<0){ const h=Math.hypot(v.x,v.z),a=Math.min(1.5,Math.atan2(v.y,h)-up*1.35); v.set(v.x/h*Math.cos(a),Math.sin(a),v.z/h*Math.cos(a)); } cam.lookAt(cam.position.x+v.x,cam.position.y+v.y,cam.position.z+v.z); }
 function place(){ const k=ss(12,33,C.d), pitch=lerp(.72,.34,k); cam.position.set(C.x+Math.sin(C.yaw)*Math.cos(pitch)*C.d,Math.sin(pitch)*C.d+1,C.z+Math.cos(C.yaw)*Math.cos(pitch)*C.d);
   const g=height(cam.position.x,cam.position.z)+2.5; if(cam.position.y<g) cam.position.y=g; cam.lookAt(C.x,1+k*3.2,C.z); }
