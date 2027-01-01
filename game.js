@@ -15,18 +15,18 @@ const RES = { // [이름, 아이콘 모양, 색, 음식 힘]
   plank:['들보','log','#c08a52'], potion:['약','drop','#58b07a',30], jerky:['절인 생선','leaf','#a8785a',24], glass:['유리','chip','#a8dce0'], powder:['발파약','cloth','#8a7a3a'], coldwire:['초전도선','ingot','#7ac8f0'], relic:['옛 조각','chip','#b88a5a'],
 };
 const EAT = ['berry','mush','milk','bean','fish','carrot','cabbage','cooked','tomato','cactus','pumpkin','bread','melon','jerky','lumen'];
-const SEASONS = ['봄','여름','가을','겨울'], SEASON_SEC = 240, DAY = 240; // 한 철에 하루가 한 번 지난다
-const CROPS = {
-  wheat:{name:'밀', era:0, sec:80, seasons:[0,1,2], soil:-16, out:4, tip:'땅의 힘을 씁니다'},
-  bean:{name:'콩', era:1, sec:84, seasons:[0,1,2], soil:18, out:4, tip:'땅의 힘을 되살립니다'},
-  cotton:{name:'목화', era:3, sec:96, seasons:[1,2], soil:-22, out:4, tip:'땅의 힘을 많이 씁니다'},
-  lumen:{name:'빛열매', era:6, sec:110, seasons:[0,1,2,3], soil:-6, out:3, cost:{cell:1}, tip:'사철 자라고 전지가 듭니다'},
+const SEASONS = ['봄','여름','가을','겨울'], SEASON_SEC = 450, DAY = 225; // 한 해가 30분, 한 철에 하루가 두 번 지난다
+const CROPS = { // sec: 다 자라는 데 걸리는 시간. 한 해 30분에 맞춰 한 철에 서너 번 거둔다
+  wheat:{name:'밀', era:0, sec:120, seasons:[0,1,2], soil:-16, out:4, tip:'땅의 힘을 씁니다'},
+  bean:{name:'콩', era:1, sec:126, seasons:[0,1,2], soil:18, out:4, tip:'땅의 힘을 되살립니다'},
+  cotton:{name:'목화', era:3, sec:144, seasons:[1,2], soil:-22, out:4, tip:'땅의 힘을 많이 씁니다'},
+  lumen:{name:'빛열매', era:6, sec:165, seasons:[0,1,2,3], soil:-6, out:3, cost:{cell:1}, tip:'사철 자라고 전지가 듭니다'},
   // 그 지역에서만 찾는 작물(wild). 씨앗 대신 한 포기를 심는다
-  carrot:{name:'당근', era:1, sec:70, seasons:[0,2], soil:-10, out:4, wild:'plain', tip:'바람누리 평원에서만 찾습니다. 들말이 좋아합니다'},
-  pumpkin:{name:'호박', era:2, sec:120, seasons:[1,2], soil:-14, out:3, wild:'valley', tip:'깊은숨 골짜기에서만 찾습니다. 든든한 먹을거리'},
-  cabbage:{name:'배추', era:3, sec:90, seasons:[2,3,0], soil:-12, out:4, wild:'lake', tip:'달그릇 호수에서만 찾습니다. 겨울에도 자랍니다'},
-  melon:{name:'수박', era:4, sec:110, seasons:[1], soil:-18, out:3, wild:'waste', tip:'붉은결 협곡에서만 찾습니다. 여름에만 자랍니다'},
-  tomato:{name:'토마토', era:4, sec:85, seasons:[0,1], soil:-12, out:5, wild:'isle', tip:'흩은별 섬들에서만 찾습니다. 많이 열립니다'},
+  carrot:{name:'당근', era:1, sec:105, seasons:[0,2], soil:-10, out:4, wild:'plain', tip:'바람누리 평원에서만 찾습니다. 들말이 좋아합니다'},
+  pumpkin:{name:'호박', era:2, sec:180, seasons:[1,2], soil:-14, out:3, wild:'valley', tip:'깊은숨 골짜기에서만 찾습니다. 든든한 먹을거리'},
+  cabbage:{name:'배추', era:3, sec:135, seasons:[2,3,0], soil:-12, out:4, wild:'lake', tip:'달그릇 호수에서만 찾습니다. 겨울에도 자랍니다'},
+  melon:{name:'수박', era:4, sec:165, seasons:[1], soil:-18, out:3, wild:'waste', tip:'붉은결 협곡에서만 찾습니다. 여름에만 자랍니다'},
+  tomato:{name:'토마토', era:4, sec:128, seasons:[0,1], soil:-12, out:5, wild:'isle', tip:'흩은별 섬들에서만 찾습니다. 많이 열립니다'},
 };
 const WILD = {}; for(const c in CROPS) if(CROPS[c].wild) WILD[CROPS[c].wild]=c; // 지역 -> 그곳의 작물
 // 길들이는 생물. r 사는 지역, eat 좋아하는 먹이와 한 번에 주는 양 n, ride 타고 달리는 빠르기, swim 물 위 빠르기, out 1분마다 물어 오는 것
@@ -42,8 +42,8 @@ const PET = {
 const PETGROW = [0,4,10]; // 집에서 먹이를 준 횟수가 이만큼이면 2단계, 3단계
 // 살아 있는 것들: K 땅이 버티는 수, r 늘어나는 빠르기, winter 겨울 빠르기
 const ECO = {
-  tree:{name:'나무', K:26, r:.035, winter:.3}, grass:{name:'풀', K:14, r:.07, winter:.25}, berry:{name:'열매 덤불', K:10, r:.06, winter:0},
-  fish:{name:'물고기', K:8, r:.035, winter:.6}, rabbit:{name:'토끼', K:10, r:.035, winter:.4}, deer:{name:'사슴', K:12, r:.02, winter:.5}, wolf:{name:'늑대', K:5},
+  tree:{name:'나무', K:26, r:.046, winter:.3}, grass:{name:'풀', K:14, r:.09, winter:.25}, berry:{name:'열매 덤불', K:10, r:.08, winter:0},
+  fish:{name:'물고기', K:8, r:.046, winter:.6}, rabbit:{name:'토끼', K:10, r:.046, winter:.4}, deer:{name:'사슴', K:12, r:.025, winter:.5}, wolf:{name:'늑대', K:5},
 };
 const JOBS = {
   wood:{name:'나무 베기', eco:'tree', en:2}, fiber:{name:'풀 뜯기', eco:'grass', en:1, out:{fiber:2}}, berry:{name:'열매 따기', eco:'berry', en:1, out:{berry:3}},
@@ -97,6 +97,7 @@ const BUILD = {
   pen:{name:'가축 우리', era:1, cost:{wood:15,fiber:15,wheat:10,meat:4}, auto:{sec:8,out:{milk:1}}, aura:{soil:.5}, tip:'젖을 얻고, 거름이 둘레 밭을 살립니다'},
   well:{name:'우물', era:1, cost:{stone:20,clay:8}, aura:{grow:.4}, tip:'둘레 밭이 40% 빨리 자랍니다'},
   scare:{name:'허수아비', era:1, cost:{wood:8,fiber:12,hide:2}, max:1, tip:'늘어난 사슴이 밭을 망치지 못합니다'},
+  hotbed:{name:'짚 온상', era:0, cost:{wood:14,fiber:24}, aura:{winter:.5}, tip:'둘레 밭이 겨울에도 절반 빠르기로 자랍니다'},
   forge:{name:'대장간', era:2, cost:{brick:12,stone:20,copper:5}, max:1, tip:'구리를 청동으로 녹입니다'},
   mill:{name:'방앗간', era:2, cost:{wood:25,stone:25,wheat:15}, max:1, tip:'밀로 빵을 굽습니다'},
   nursery:{name:'나무 모판', era:2, cost:{wood:15,seed:15,bean:8}, max:1, tip:'숲이 두 배 빨리 되살아납니다'},
@@ -133,7 +134,7 @@ const ERAS = [
   {name:'미래 시대', need:{fusion:1,drone:1,dome:1}, tools:[], pay:{lumen:250,alloy:300,chip:300,cell:600}, story:'작은 별을 가두어 밭을 비춥니다. 이제 하늘에도 씨를 뿌릴 차례입니다.'},
 ];
 // ---- 넓은 세상 ----
-const EASY={cd:420};
+const EASY={cd:300};
 const NODE = { // 들에 놓인 것들. cd초가 지나면 다시 생긴다
   bushw:{name:'산딸기 따기', en:1, out:{berry:5}}, deerw:{name:'들사슴 사냥', era:1, en:4, tool:'bow', out:{meat:6,hide:3}, live:1}, herb:{name:'약초 캐기', en:1, out:{herb:3}}, rockw:{name:'바위 깨기', en:3, tool:'pick1', out:{stone:8}},
   woolly:{name:'들양 털 깎기', era:1, en:2, out:{wool:4}, live:1}, rabbitw:{name:'들토끼 사냥', en:3, tool:'spear', out:{meat:3,hide:2}, live:1}, copperw:{name:'구리 바위 캐기', era:1, en:3, tool:'pick1', out:{copper:6}},
@@ -228,13 +229,14 @@ const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2
 
 function create(){
   const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
-    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, evt:null, evNext:260, boost:0, slow:0};
+    seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0};
   G.tiles[ORDER[0]] = {b:'hut', acc:0};
   explore(G,0,0,26); return G;
 }
 function load(o){ // 저장본이 깨졌으면 null
   if(!o || o.v!==1 || !Array.isArray(o.tiles) || o.tiles.length!==COLS*ROWS || !ERAS[o.era]) return null;
   const G = {...create(), ...o, ev:[]};
+  if(o.cal===undefined) G.cal=(+o.t||0)/240*SEASON_SEC-(+o.t||0); // 한 철이 240초이던 때의 기록: 지금 철과 해, 철이 흐른 정도를 그대로 잇는다
   G.eco = {...create().eco, ...o.eco};
   if(!Array.isArray(G.seen)||G.seen.length!==200) G.seen=create().seen;
   if(!G.pet||typeof G.pet!=='object') G.pet={}; if(!G.cart||typeof G.cart!=='object') G.cart={}; if(!owns(G,G.ride)) G.ride=null;
@@ -245,8 +247,10 @@ const josa = (w,a,b) => w+((w.charCodeAt(w.length-1)-0xAC00)%28?a:b);
 const has = (G,k) => G.res[k]||0;
 const keep = k => CROPS[k]&&CROPS[k].wild?4:0; // 다시 심을 몫은 먹지 않고 남긴다
 const tamed = (G,k) => !!(G.pet[k]&&G.pet[k].lv);
-const season = G => Math.floor(G.t/SEASON_SEC)%4;
-const year = G => Math.floor(G.t/SEASON_SEC/4)+1;
+const cal = G => G.t+(G.cal||0); // 달력의 시각. cal은 철 길이가 달랐던 옛 저장본의 철과 해를 그대로 잇는 보정값
+const season = G => Math.floor(cal(G)/SEASON_SEC)%4;
+const year = G => Math.floor(cal(G)/SEASON_SEC/4)+1;
+const seasonLeft = G => SEASON_SEC-cal(G)%SEASON_SEC;
 const maxEn = G => 60+15*G.era+(G.perk.lungs?30:0);
 const count = (G,b) => G.tiles.reduce((n,t)=>n+(t&&t.b===b),0);
 const open = G => ORDER.slice(0,LAND[G.era]);
@@ -446,7 +450,7 @@ function choose(G,i){ const e=G.evt; if(!e) return '이미 지나간 일이에�
   else { const [,c,k,n]=E.opt[i]; if(c.en){ const m=spend(G,c.en); if(m) return m; } else { const q=lack(G,{[c.res]:c.n}); if(q.length) return lackMsg(G,q); pay(G,{[c.res]:c.n}); } if(k==='boost'){ G.boost=G.t+240; say(G,'흥이 올라 한동안 작물과 일손이 빨라집니다','good'); } else { gain(G,k,n,'ui'); say(G,E.t+'. 잘 넘겼어요','good'); } }
   inc(G,'event'); G.evt=null; return null; }
 function happen(G,id){ const E=EVENT[id],e={id,until:G.t+E.sec};
-  if(E.go){ const L=World.nodes.filter(n=>!['mount','lake'].includes(n.r)&&n.kind!=='stag'&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)); if(L.length<3) return false; const p=G.pos||[0,10],n=L.map(n=>[Math.hypot(n.x-p[0],n.z-p[1])+Math.random()*60,n]).filter(q=>q[0]>30).sort((a,b)=>a[0]-b[0])[0]; if(!n) return false; e.x=n[1].x; e.z=n[1].z; }
+  if(E.go){ const L=World.nodes.filter(n=>!['mount','lake'].includes(n.r)&&n.kind!=='stag'&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)&&World.surf(n.x,n.z)>World.SEA+.4); if(L.length<3) return false; const p=G.pos||[0,10],n=L.map(n=>[Math.hypot(n.x-p[0],n.z-p[1])+Math.random()*60,n]).filter(q=>q[0]>30).sort((a,b)=>a[0]-b[0])[0]; if(!n) return false; e.x=n[1].x; e.z=n[1].z; }
   if(E.trade){ const T=[['wood','stone','fiber','berry'],['clay','brick','copper','hide'],['bronze','hard','bread','iron'],['ironbar','cloth','coal','pearl'],['steel','crystal','oil','salt'],['plastic','glass','cell','obsid'],['chip','alloy','frost','star']], own=Object.keys(G.res).filter(k=>k!=='relic'&&has(G,k)>=16).sort(()=>Math.random()-.5); if(own.length<2) return false; e.offers=[...own.slice(0,3)].map((k,i)=>{ const q=T[G.era][Math.floor(Math.random()*4)]; return [k,12+i*2,q===k?'seed':q,6]; }); if(has(G,own[0])>=40) e.offers.push([own[0],40,'relic',1]); }
   G.evt=e; G.ev.push({event:id}); return true; }
 function advance(G){
@@ -457,15 +461,15 @@ function advance(G){
   G.en=maxEn(G); G.ev.push({era:G.era,won:G.won}); return null;
 }
 function growth(G,i){ // 둘레 건물이 밭에 주는 힘
-  let grow=(G.perk.green?1.2:1)*(G.boost>G.t?1.5:1)*(G.wx==='rain'?1.35:1), winter=false, soil=0; const base=grow; let near1=1;
-  for(const n of near(i)){ const a=G.tiles[n]&&BUILD[G.tiles[n].b].aura; if(a){ near1=Math.max(near1,1+(a.grow||0)); winter=winter||!!a.winter; soil=Math.max(soil,a.soil||0); } }
+  let grow=(G.perk.green?1.2:1)*(G.boost>G.t?1.5:1)*(G.wx==='rain'?1.35:1), winter=0, soil=0; const base=grow; let near1=1; // winter: 제철이 아닐 때 자라는 빠르기 (0이면 멈춤)
+  for(const n of near(i)){ const a=G.tiles[n]&&BUILD[G.tiles[n].b].aura; if(a){ near1=Math.max(near1,1+(a.grow||0)); winter=Math.max(winter,a.winter||0); soil=Math.max(soil,a.soil||0); } }
   return {grow:base*near1,winter,soil};
 }
-function grows(G,i){ const t=G.tiles[i]; return CROPS[t.crop].seasons.includes(season(G))||growth(G,i).winter; }
+function grows(G,i){ const t=G.tiles[i]; return CROPS[t.crop].seasons.includes(season(G))||growth(G,i).winter>0; }
 
 function tick(G,dt){
   const was=season(G); G.t+=dt; const s=season(G), cold=s===3;
-  if(s!==was) say(G,['봄이 왔어요. 짐승이 새끼를 치고 씨 뿌리기 좋은 때예요','여름이에요. 모든 작물이 자라요','가을이에요. 겨울이 오기 전에 거두세요','겨울이에요. 밭이 멈추고 열매도 열리지 않아요'][s],'season');
+  if(s!==was) say(G,['봄이 왔어요. 짐승이 새끼를 치고 씨 뿌리기 좋은 때예요','여름이에요. 모든 작물이 자라요','가을이에요. 겨울이 오기 전에 거두세요','겨울이에요. 밭이 멈추고 열매도 열리지 않아요. 짚 온상 곁의 밭은 천천히 자라요'][s],'season');
   G.en=Math.min(maxEn(G),G.en+dt*(G.perk.sleep?1.4:1)*(1.5+.25*G.era)*(cold&&!count(G,'fire')?.4:1));
   // 자연: 수가 많을수록 빨리 늘다가 땅의 한계에서 멈춘다. 늑대는 사슴을 먹고, 사슴이 없으면 굶는다
   const e=G.eco;
@@ -487,7 +491,7 @@ function tick(G,dt){
   G.tiles.forEach((t,i)=>{ if(!t) return;
     if(t.b==='plot'){ const a=growth(G,i);
       t.soil=Math.min(100,t.soil+dt*(compost+a.soil+(t.crop?0:.6)));
-      if(t.crop&&t.g<1&&grows(G,i)) t.g=Math.min(1,t.g+dt/CROPS[t.crop].sec*a.grow*(.4+.6*t.soil/100));
+      if(t.crop&&t.g<1&&grows(G,i)) t.g=Math.min(1,t.g+dt/CROPS[t.crop].sec*a.grow*(CROPS[t.crop].seasons.includes(s)?1:a.winter)*(.4+.6*t.soil/100));
     } else if(BUILD[t.b].auto){ const A=BUILD[t.b].auto; t.acc+=dt; while(t.acc>=A.sec){ t.acc-=A.sec; for(const k in A.out) gain(G,k,A.out[k]); } }
   });
   if(e.deer>9.5&&!count(G,'scare')&&(G.nib+=dt)>12){ G.nib=0;
@@ -502,7 +506,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
