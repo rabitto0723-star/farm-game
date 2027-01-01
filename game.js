@@ -167,7 +167,7 @@ const SITE = {
 };
 const toward=(k,d)=>{ const [x,z]=World.SITES[k],l=Math.hypot(x,z-10); return [Math.round((x-x/l*d)*10)/10,Math.round((z-(z-10)/l*d)*10)/10]; };
 const SIGN = [ // 곳곳의 안내판 [x, z, 이름, 글]
-  [4.6,13.2,'농장 어귀','나무와 돌로 도구를 만들고 밭을 일구세요. 막히면 과업 탭의 찾아가기를 누르세요. 빛기둥이 길을 알려 줍니다.'],
+  [4.6,15.2,'농장 어귀','나무와 돌로 도구를 만들고 밭을 일구세요. 막히면 과업 탭의 찾아가기를 누르세요. 빛기둥이 길을 알려 줍니다.'],
   [6.5,-21,'강가 낚시터','낚싯대를 만들면 물가에서 낚시합니다. 물었을 때 누르고, 초록 칸 안에 물고기를 붙잡으세요.'],
   [...toward('field',9),'느린볕 들','산딸기와 약초, 큰 바위가 흩어져 있습니다. 야영지를 세우면 지도에서 눌러 바로 올 수 있어요.'],
   [...toward('bridge',8),'달강 나루','다리를 놓으면 강 건너 평원으로 갑니다. 평원에는 들말이 살고 야생 당근이 납니다.'],
@@ -225,10 +225,13 @@ const EVENT = {
   cart:{t:'엎어진 수레', m:'짐수레가 길에서 엎어졌습니다. 지도에 표시된 곳으로 가서 도와주세요.', sec:300, go:1, out:G=>({[['wood','brick','bronze','ironbar','steel','glass','chip'][G.era]]:14,seed:10}), miss:()=>'수레 주인이 혼자 짐을 꾸려 떠났어요'},
   herd:{t:'큰 짐승 떼', m:'짐승 떼가 들을 지나갑니다. 지도에 표시된 곳에서 사냥할 수 있어요.', sec:240, go:1, era:1, out:()=>({meat:24,hide:12}), miss:()=>'짐승 떼가 멀리 사라졌어요'},
 };
-const LAND = [16,22,28,34,40,48,48], COLS = 8, ROWS = 6;
-// 움막에서 가까운 칸부터 열린다
-const ORDER = [...Array(COLS*ROWS).keys()].sort((a,b) => dist(a)-dist(b) || a-b);
-function dist(i){ return Math.hypot((i%COLS)-3.5, Math.floor(i/COLS)-2.5); }
+// 마을 땅은 가로 12칸, 세로 8칸. 시대마다 BASE칸은 저절로 열리고, 나머지는 LAND칸까지 재료를 들여 원하는 칸부터 일군다
+const BASE = [16,22,28,34,40,48,56], LAND = [16,30,42,54,68,82,96], COLS = 12, ROWS = 8, OC = 8, OR = 6;
+// 땅이 가로 8칸, 세로 6칸이던 때의 칸 번호를 지금 번호로. 옛 땅은 한가운데에 그대로 놓인다
+const fromOld = i => (Math.floor(i/OC)+(ROWS-OR)/2)*COLS + i%OC+(COLS-OC)/2, INNER = [...Array(OC*OR).keys()].map(fromOld), OUTER = [...Array(COLS*ROWS).keys()].filter(i=>!INNER.includes(i));
+// 움막에서 가까운 칸부터 열린다. 옛 땅 48칸은 예전에 열리던 차례 그대로 (이미 열린 칸이 닫히지 않게), 그 바깥은 가까운 순서
+const ORDER = [...[...Array(OC*OR).keys()].sort((a,b) => Math.hypot(a%OC-3.5,Math.floor(a/OC)-2.5)-Math.hypot(b%OC-3.5,Math.floor(b/OC)-2.5) || a-b).map(fromOld), ...OUTER.slice().sort((a,b) => dist(a)-dist(b) || a-b)];
+function dist(i){ return Math.hypot((i%COLS)-(COLS-1)/2, Math.floor(i/COLS)-(ROWS-1)/2); }
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
 // ---- 도감: 처음 만난 것을 지역별로 모은다. key는 j:둘레의 일, n:들의 것, p:길들인 동물, c:작물, f:물고기 ----
@@ -309,14 +312,16 @@ function folkCome(G){ if(G.t<(G.folkT||0)) return; const id=Object.keys(FOLK).fi
   if(id){ G.folk[id]={f:0}; G.ev.push({folk:id}); G.folkT=G.t+FOLKGAP; } else G.folkT=G.t+15; } // 밀린 이웃도 한꺼번에 오지 않고 차례로 온다
 
 function create(){
-  const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, vein:veins(), tiles:Array(COLS*ROWS).fill(null), work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
+  const G = {v:1, era:0, won:false, t:0, en:60, res:{seed:3}, tools:{}, eco:{tree:24,grass:12,berry:9,fish:7,rabbit:8,deer:7,wolf:2}, vein:veins(), tiles:Array(COLS*ROWS).fill(null), dug:[], work:{}, acc:{}, nib:0, hungry:false, crop:'wheat', ev:[],
     seen:Array(200).fill(0), pet:{}, cart:{}, ride:null, pos:null, poi:{}, took:{}, site:{}, sacc:0, st:{}, done:{}, perk:{}, fish:{}, sky:{}, wx:'clear', wxT:150, cal:0, evt:null, evNext:260, boost:0, slow:0, dex:{}, news:NEWS, folk:{}, folkT:120};
   G.tiles[ORDER[0]] = {b:'hut', acc:0};
   explore(G,0,0,26); return G;
 }
 function load(o){ // 저장본이 깨졌으면 null
-  if(!o || o.v!==1 || !Array.isArray(o.tiles) || o.tiles.length!==COLS*ROWS || !ERAS[o.era]) return null;
+  if(!o || o.v!==1 || !Array.isArray(o.tiles) || (o.tiles.length!==COLS*ROWS && o.tiles.length!==OC*OR) || !ERAS[o.era]) return null;
   const G = {...create(), ...o, ev:[]};
+  if(o.tiles.length===OC*OR){ const T=Array(COLS*ROWS).fill(null); o.tiles.forEach((t,i)=>T[fromOld(i)]=t); if(Array.isArray(o.out)) OUTER.forEach((k,i)=>T[k]=o.out[i]||null); G.tiles=T; } delete G.out; // 저장본은 옛 땅 48칸(tiles)과 바깥 칸(out)으로 나뉘어 있다
+  G.dug = Array.isArray(o.dug) ? [...new Set(o.dug)].filter(i=>Number.isInteger(i)&&i>=0&&i<COLS*ROWS) : [];
   if(o.cal===undefined) G.cal=(+o.t||0)/240*SEASON_SEC-(+o.t||0); // 한 철이 240초이던 때의 기록: 지금 철과 해, 철이 흐른 정도를 그대로 잇는다
   G.eco = {...create().eco, ...o.eco}; { const V=veins(); for(const k in V){ const v=o.vein&&o.vein[k]; if(v&&Array.isArray(v.r)) V[k]=v; } G.vein=V; } // 옛 기록에는 돌무더기가 새로 놓인다
   if(!Array.isArray(G.seen)||G.seen.length!==200) G.seen=create().seen;
@@ -337,7 +342,21 @@ const year = G => Math.floor(cal(G)/SEASON_SEC/4)+1;
 const seasonLeft = G => SEASON_SEC-cal(G)%SEASON_SEC;
 const maxEn = G => 60+15*G.era+(G.perk.lungs?30:0);
 const count = (G,b) => G.tiles.reduce((n,t)=>n+(t&&t.b===b),0);
-const open = G => ORDER.slice(0,LAND[G.era]);
+const open = G => ORDER.filter(i=>!G.dug.includes(i)).slice(0,BASE[G.era]).concat(G.dug);
+// 저장할 모양: 옛 땅 48칸은 예전 그대로 tiles에, 바깥 칸은 out에 담는다. 옛 판이 이 기록을 읽어도 가운데 땅은 그대로 이어지고 바깥 칸도 잃지 않는다
+const pack = G => ({...G, tiles:INNER.map(i=>G.tiles[i]), out:OUTER.map(i=>G.tiles[i])});
+// 땅 일구기: 열린 땅과 맞닿은 칸을 나무, 돌, 기력을 들여 연다. 일굴수록 비싸진다
+const digCost = G => ({wood:6+2*G.dug.length, stone:4+2*G.dug.length}), DIG_EN = 8;
+const digs = G => { const O=open(G), S=new Set(O); if(O.length>=LAND[G.era]) return []; return [...Array(COLS*ROWS).keys()].filter(i=>!S.has(i)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{ const x=i%COLS+a, y=Math.floor(i/COLS)+b; return x>=0&&y>=0&&x<COLS&&y<ROWS&&S.has(y*COLS+x); })); };
+function dig(G,i){
+  const O=open(G); if(O.includes(i)) return '이미 열린 땅이에요';
+  if(O.length>=COLS*ROWS) return '더 넓힐 땅이 없어요';
+  if(O.length>=LAND[G.era]) return G.era<ERAS.length-1 ? `이 시대에는 ${LAND[G.era]}칸까지예요. 다음 시대에 더 넓힐 수 있어요` : '더 넓힐 땅이 없어요';
+  if(!digs(G).includes(i)) return '열린 땅과 맞닿은 칸부터 일굴 수 있어요';
+  const c=digCost(G), k=lack(G,c); if(k.length) return lackMsg(G,k);
+  const m=spend(G,DIG_EN); if(m) return m;
+  pay(G,c); G.dug.push(i); return null;
+}
 const hands = G => G.tiles.reduce((n,t)=>n+(t&&BUILD[t.b].hands||0),0)+Object.keys(G.site).reduce((n,k)=>n+(SITE[k].big?0:G.site[k]*2),0);
 const robots = G => G.tiles.reduce((n,t)=>n+(t&&BUILD[t.b].robot?BUILD[t.b].hands:0),0);
 const busy = G => Object.values(G.work).reduce((a,b)=>a+b,0);
@@ -602,7 +621,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,COLS,ROWS,ORDER,create,load,has,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,BASE,COLS,ROWS,ORDER,fromOld,pack,dig,digs,digCost,DIG_EN,create,load,has,cap,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   DEX,dexInfo,dexClaim,NEWS,FOLK,FOLKLV,FOLKNAME,FOLKGAP,folkLv,folkAsk,talk,giftOf,present,WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
