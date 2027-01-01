@@ -105,6 +105,20 @@ function play(k,{g=1,pan=0,at=0,gap=.04}={}){ if(!ctx||!vol||ctx.state!=='runnin
   const s=ctx.createBufferSource(),a=ctx.createGain(); s.buffer=buffer(k,Math.floor(Math.random()*(S[k][2]||1))); if(S[k][2]>1) s.playbackRate.value=.94+Math.random()*.12; a.gain.value=S[k][1]*g; s.connect(a); let e=a; if(pan&&ctx.createStereoPanner){ const p=ctx.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,pan)); a.connect(p); e=p; } e.connect(out); s.start(now); }
 // 되풀이하는 소리의 세기를 정한다. 0이면 서서히 잦아든다
 function bed(k,g,soft=1.2){ if(!ctx||ctx.state!=='running') return; let l=loops[k]; if(!l){ if(g<.01||!vol) return; const s=ctx.createBufferSource(),a=ctx.createGain(); s.buffer=buffer(k,0); s.loop=true; a.gain.value=0; s.connect(a); a.connect(out); s.start(0,Math.random()*s.buffer.duration); l=loops[k]={s,a,g:-1}; } if(Math.abs(l.g-g)>.005){ l.g=g; l.a.gain.setTargetAtTime(S[k][1]*g,ctx.currentTime,soft/3); } }
-return {S,FOR,CRY,FILES,SR,render,wake,play,bed,hush(h){ if(ctx) (h?ctx.suspend():ctx.resume()).catch(()=>{}); }, get vol(){ return vol; }, set vol(v){ vol=v; session(); if(out) out.gain.setTargetAtTime(v,ctx.currentTime,.05); }, get on(){ return !!ctx&&ctx.state==='running'; }, get beds(){ return Object.fromEntries(Object.keys(loops).map(k=>[k,+loops[k].g.toFixed(2)])); }};
+// ---- 배경음악: 시대마다 으뜸음과 음계, 빠르기, 악기가 다르다. 마디마다 정해진 씨앗에서 가락을 지어 조용히 튕긴다 (같은 시대, 같은 마디는 늘 같은 가락) ----
+const TUNE=[ // [으뜸음, 다섯 음, 한 박(초), 악기, 쉬는 정도]
+  [57,[0,3,5,7,10],.66,'kal',.55],[60,[0,2,4,7,9],.56,'kal',.45],[62,[0,2,5,7,9],.52,'kal',.4],[55,[0,2,4,7,9],.5,'bell',.45],
+  [58,[0,2,3,7,9],.46,'kal',.35],[60,[0,2,4,7,11],.44,'bell',.4],[64,[0,2,6,7,11],.54,'bell',.5]];
+function bar(era,n){ const [root,sc,,ins,rest]=TUNE[era]; let s=(era*7919+n*104729+1)>>>0; const r=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; for(let i=0;i<4;i++) r();
+  const deg=d=>root+sc[((d%5)+5)%5]+12*Math.floor(d/5), home=[0,3,2,4][n%4], out=[[0,deg(home)-12,.8,'low']]; if(n%2===0) out.push([4,deg(home+2)-12,.5,'low']); if(n%8===7) return out; // 여덟 마디마다 한 마디는 숨을 고른다
+  let d=home+(r()<.5?2:4); for(let b=0;b<8;b++){ if(b&&r()<rest) continue; d=Math.max(0,Math.min(9,d+Math.round((r()-.5)*3.4))); out.push([b,deg(d),b%4?.55:.9,ins]); } return out; } // [박, 음높이, 세기, 악기]
+const note=(ins,n)=>{ const a=ins==='bell'?bell(n,.9):kal(n,ins==='low'?1:.6); let m=0; for(const x of a) m=Math.max(m,Math.abs(x)); for(let i=0;i<a.length;i++) a[i]*=.9/m; return a; };
+let mus=null, musOn=true, barN=0, barAt=0, barEra=-1; const notes={};
+// 조금 뒤에 울릴 마디를 미리 잡아 둔다. 처음 쓰는 음은 한 번에 둘씩만 만들어 화면이 멈칫하지 않게 한다
+function tune(era,level=1){ if(!ctx||ctx.state!=='running') return; if(!mus){ mus=ctx.createGain(); mus.gain.value=0; mus.connect(out); } const now=ctx.currentTime; mus.gain.setTargetAtTime(musOn&&vol?.11*level:0,now,.6); if(!musOn||!vol) return;
+  if(era!==barEra||barAt<now-.05){ barEra=era; barN=0; barAt=now+1.6; } if(barAt-now>1.3) return; const T=TUNE[era]||TUNE[0], L=bar(TUNE[era]?era:0,barN); let fresh=0;
+  for(const [,n,,ins] of L) if(!notes[ins+n]){ if(fresh++>1) return; const a=note(ins,n), b=ctx.createBuffer(1,a.length,SR); b.copyToChannel(a,0); notes[ins+n]=b; }
+  for(const [b,n,g,ins] of L){ const s=ctx.createBufferSource(), a=ctx.createGain(); s.buffer=notes[ins+n]; a.gain.value=g; s.connect(a); a.connect(mus); s.start(barAt+b*T[2]); } barAt+=8*T[2]; barN++; }
+return {S,FOR,CRY,FILES,SR,TUNE,bar,note,tune,render,wake,play,bed, get music(){ return musOn; }, set music(v){ musOn=!!v; },hush(h){ if(ctx) (h?ctx.suspend():ctx.resume()).catch(()=>{}); }, get vol(){ return vol; }, set vol(v){ vol=v; session(); if(out) out.gain.setTargetAtTime(v,ctx.currentTime,.05); }, get on(){ return !!ctx&&ctx.state==='running'; }, get beds(){ return Object.fromEntries(Object.keys(loops).map(k=>[k,+loops[k].g.toFixed(2)])); }};
 })();
 if(typeof module!=='undefined') module.exports=Sfx;
