@@ -16,6 +16,7 @@ const RES = { // [이름, 아이콘 모양, 색, 음식 힘]
   kelp:['다시마','leaf','#3f8f6a'], nodule:['검은 구슬돌','rock','#3b3550'], gpearl:['빛진주','round','#9fe8ff'],
   redsoil:['붉은 흙','rock','#c8603c'], dryice:['마른 얼음','round','#e8f4ff'], firegem:['노을 수정','round','#ff9a5c'],
   oldstone:['옛 돌','rock','#b9b2a0'], ember:['불씨돌','round','#ffb04a'], glowcap:['빛버섯','leaf','#7fe8d8'],
+  cloudsilk:['구름솜','round','#f4f0ff'], windgem:['바람수정','rock','#9fe8ff'], skyseed:['하늘씨앗','leaf','#ffd86a'],
   regolith:['달흙','rock','#b8b4c8'], ice:['그늘 얼음','round','#bfe8ff'], helium:['달빛 가스','round','#ffe9a0'],
   plank:['들보','log','#c08a52'], potion:['약','drop','#58b07a',30], jerky:['절인 생선','leaf','#a8785a',24], glass:['유리','chip','#a8dce0'], powder:['발파약','cloth','#8a7a3a'], coldwire:['초전도선','ingot','#7ac8f0'], relic:['옛 조각','chip','#b88a5a'],
 };
@@ -131,6 +132,7 @@ const BUILD = {
   tower:{name:'고층 주택', era:5, cost:{steel:30,plastic:10,bread:30}, hands:14, tip:'일손 14명'},
   fusion:{name:'핵융합로', era:6, cost:{alloy:30,chip:20,coldwire:20}, max:1, auto:{sec:5,out:{cell:6}}, tip:'전지가 쏟아집니다'},
   drone:{name:'드론 기지', era:6, cost:{chip:25,plastic:25,cell:20}, max:2, hands:20, robot:true, tip:'먹지 않는 일손 20'},
+  cloudwell:{name:'구름 물뿌리개', era:3, cost:{cloudsilk:30,windgem:10,brick:30}, max:2, aura:{grow:.8}, tip:'하늘섬의 구름솜이 이슬을 모아 뿌려, 둘레 밭이 80% 빨리 자랍니다'},
   emberbed:{name:'불씨돌 온돌밭', era:3, cost:{ember:20,oldstone:30,brick:20}, max:2, aura:{winter:1,grow:.6}, tip:'땅속 옛 도시의 불씨돌이 땅을 덥혀, 둘레 밭이 겨울에도 자라고 60% 빨리 자랍니다'},
   starbed:{name:'별빛 모판', era:7, cost:{sprout:40,dust:20,hull:10}, max:2, aura:{winter:1,grow:1.6,soil:1.5}, tip:'정거장에서 가져온 별새싹이 둘레 밭을 사철 훨씬 빨리 키웁니다'},
   redhouse:{name:'붉은 흙 온실', era:10, cost:{redsoil:80,glass:100,dryice:20}, max:2, auto:{sec:6,out:{tomato:2,pumpkin:2}}, tip:'화성에서 온 붉은 흙이 기름져서 겨울에도 토마토와 호박이 열립니다'},
@@ -280,7 +282,7 @@ function dist(i){ return Math.hypot((i%COLS)-(COLS-1)/2, Math.floor(i/COLS)-(ROW
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
 // ---- 도감: 처음 만난 것을 지역별로 모은다. key는 j:둘레의 일, n:들의 것, p:길들인 동물, c:작물, f:물고기 ----
-const NEWS = 10; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
+const NEWS = 11; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
 const DEXN = {bushw:'산딸기',deerw:'들사슴',herb:'약초',rockw:'바위',woolly:'들양',rabbitw:'들토끼',copperw:'구리 바위',hard:'아름드리나무',boar:'멧돼지',mush:'숲버섯',stag:'흰사슴',pearl:'진주조개',duck:'물새',ironw:'철 바위',coalw:'석탄 바위',goat:'산양',crystal:'수정',fossil:'화석',cactus:'선인장',sandw:'규석 바위',oilw:'기름 웅덩이',gazelle:'영양',palm:'고무나무',salt:'소금밭',crab:'게',turtle:'바다거북',sulfur:'유황',obsid:'흑요석',lizard:'불도마뱀',frost:'서리꽃',star:'별조각',reindeer:'순록',wolfw:'눈늑대'};
 const DEX = (() => { const L=[['home','움막 들판',['wood','fiber','berry','stone','rabbit','clay','deer','wolf','copper','iron','coal','oil','sand'].map(j=>'j:'+j)],['crop','밭 작물',Object.keys(CROPS).map(c=>'c:'+c)]];
   for(const r of ['field','plain','valley','lake','mount','waste','isle','ember','snow']) L.push([r,World.REGIONS[r][0],[...new Set(World.nodes.filter(n=>n.r===r).map(n=>'n:'+n.kind)),...Object.keys(PET).filter(p=>PET[p].r===r).map(p=>'p:'+p)]]);
@@ -344,7 +346,7 @@ const FOLKFAR={
   nuri:{orb:'정거장이라니! 제 설계도 보셨죠? 다음은 먼 길 나루예요. 더 멀리 가야죠!', sea:'압력 계산은 제가 했어요. 돔 유리는 절대 안 깨져요. 아마도요!', moon:'달빛 가스로 발전소가 돌아요! 달에서 온 불로 마을이 밝다니, 발명가로서 눈물이 나요.', mars:'수레 바퀴는 여섯 개가 정답이에요. 붉은 별의 움막이라니, 처음과 끝이 이어지네요.'},
 };
 for(const [id,q] of Object.entries({dalle:['res','sprout',6,7], gomchi:['res','kelp',10,8], sori:['res','regolith',10,9], bori:['res','kelp',8,8], miru:['res','gpearl',3,8], soedol:['res','redsoil',12,10], hanui:['res','helium',6,9], nuri:['res','firegem',5,10]})) FOLK[id].ask.push(q);
-const folkFar=(G,id,s)=>['orb','sea','moon','mars','old'].find(k=>G[k]&&FOLKFAR[id]&&FOLKFAR[id][k]&&!(s.far&&s.far[k]));
+const folkFar=(G,id,s)=>['orb','sea','moon','mars','old','aer'].find(k=>G[k]&&FOLKFAR[id]&&FOLKFAR[id][k]&&!(s.far&&s.far[k]));
 const folkLv=f=>FOLKLV.filter(v=>(f||0)>=v).length-1, today=G=>Math.floor(G.t/DAY);
 const askStat=(G,k,a)=>k==='dex'?Object.keys(G.dex).filter(x=>x[0]!=='!'&&x.startsWith(a)).length:k==='fish'?G.st[a?'f_'+a:'fishing']||0:k==='node'?G.st['n_'+a]||0:k==='crop'?G.st['h_'+a]||0:k==='poi'?Object.keys(G.poi).length:k==='sky'?Object.keys(G.sky).length:k==='pet'?Object.keys(PET).filter(p=>tamed(G,p)).length:has(G,a);
 const askMax=(G,k,a)=>k==='dex'?[...DEXALL].filter(x=>x.startsWith(a)).length:k==='poi'?World.pois.length:k==='sky'?Object.keys(SKY).length:k==='pet'?Object.keys(PET).filter(p=>(PET[p].era||0)<=G.era).length:1e9;
@@ -391,7 +393,7 @@ function load(o){ // 저장본이 깨졌으면 null
   if(o.won&&o.era===7){ G.won=false; G.era=8; } // 우주 시대가 끝이던 때의 기록은 바닷속 시대로
   if(o.won&&o.era===9){ G.won=false; G.era=10; } // 달 시대가 끝이던 때의 기록은 화성 시대로
   if(o.won&&o.era===8){ G.won=false; G.era=9; } // 바닷속 시대가 끝이던 때의 기록은 달 시대로
-  for(const p in PL){ const P=PL[p]; if(G[p]&&(typeof G[p]!=='object'||!G[p].m||!G[p].r)) delete G[p]; if(!G[p]) delete G[P.flag]; } if(G.up&&G.dn) delete G.dn; if((G.up||G.dn)&&G.lu) delete G.lu; if(G.sea&&!G.sea.n) G.sea.n={}; if(G.moon&&!G.moon.n) G.moon.n={}; if((G.up||G.dn||G.lu)&&G.ma) delete G.ma; if(G.mars&&!G.mars.n) G.mars.n={}; if(G.old&&!G.old.n) G.old.n={}; if(here({...G,ug:false})&&G.ug) delete G.ug;
+  for(const p in PL){ const P=PL[p]; if(G[p]&&(typeof G[p]!=='object'||!G[p].m||!G[p].r)) delete G[p]; if(!G[p]) delete G[P.flag]; } if(G.up&&G.dn) delete G.dn; if((G.up||G.dn)&&G.lu) delete G.lu; if(G.sea&&!G.sea.n) G.sea.n={}; if(G.moon&&!G.moon.n) G.moon.n={}; if((G.up||G.dn||G.lu)&&G.ma) delete G.ma; if(G.mars&&!G.mars.n) G.mars.n={}; if(G.old&&!G.old.n) G.old.n={}; if(here({...G,ug:false})&&G.ug) delete G.ug; if(G.aer&&!G.aer.n) G.aer.n={}; if(here({...G,sk:false})&&G.sk) delete G.sk;
   if(!(o.news>=NEWS)){ G.ev.push({news:+o.news||0}); G.news=NEWS; } // 새로 생긴 것은 한 번만 알린다
   return G;
 }
@@ -688,6 +690,7 @@ const MOONMOD = {
 };
 const MARSMOD = {
   core:{name:'화성 중심 돔', pw:2, air:2, tip:'붉은별 배가 내려앉은 첫 돔. 땅으로 돌아가는 문이 있습니다'},
+  kite:{name:'바람수정 연', era:9, cost:{windgem:40,cloudsilk:30,hull:10}, pw:3, max:2, tip:'하늘섬의 바람수정을 단 연이 높은 바람을 잡아 전기 3을 만듭니다'},
   wind:{name:'모래바람 물레', cost:{hull:20,steel:100,chip:40}, pw:4, auto:{sec:6,out:{cell:2}}, tip:'붉은 모래바람으로 전기 4를 만들고 전지가 찹니다'},
   moss:{name:'이끼 돔', cost:{hull:25,kelp:60,ice:40}, pw:-1, air:4, tip:'다시마와 달 얼음으로 이끼를 길러 공기 4를 만듭니다. 둘레의 붉은 땅이 푸르게 번집니다'},
   garage:{name:'수레 차고', cost:{hull:30,rubber:100,helium:20}, pw:-1, max:2, tip:'화성 수레가 더 빨라집니다. 너른 벌판을 금방 오갑니다'},
@@ -715,6 +718,26 @@ const oldS=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v);
 const OLDNODE=(()=>{ const o=[]; let sd=20270106; const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
   for(let i=0;i<40;i++){ const ring=Math.floor(i/10), a=i%10/10*Math.PI*2+ring*.6+rnd()*.4, d=38+ring*13+rnd()*6, k=i%10===9?'chest':i%3===1?'vein':i%3===2?'caps':'rubble'; { const x=+(Math.cos(a)*d).toFixed(1), z=+(Math.sin(a)*d).toFixed(1); o.push({x, z, k, ring, h:+oldH(Math.hypot(x,z)).toFixed(2)}); } } return o; })();
 const OLDPICK={rubble:{name:'무너진 돌더미',out:{oldstone:8},cd:100}, vein:{name:'불씨돌 맥',out:{ember:4},cd:150}, caps:{name:'빛버섯 밭',out:{glowcap:4},cd:140}, chest:{name:'옛 궤',out:{relic:1,ember:3},cd:600}};
+// ---- 하늘섬: 땅속 사람들이 올라간 구름 위. 섬마다 높이가 다르고, 오름바람을 타고 날아 건넌다. 떨어져도 바람이 섬으로 데려다준다 ----
+const SKYISLE=[{x:0,z:0,r:47,h:0},{x:0,z:-84,r:22,h:7},{x:82,z:26,r:27,h:12},{x:-78,z:34,r:21,h:-10},{x:34,z:-136,r:27,h:24}];
+const SKYWIND=[{x:41,z:13,top:27},{x:-62,z:27,top:15},{x:9,z:-101,top:41},{x:-40,z:17,top:7}], SKYVOID=-99;
+const skyH=(x,z)=>{ for(const I of SKYISLE){ const d=Math.hypot(x-I.x,z-I.z); if(d<I.r) return I.h; } if(Math.abs(x)<3.2&&z<-45&&z>-64) return 7*oldS(-46,-62,z); return SKYVOID; }; // 북쪽 돌다리는 걸어서 오른다
+const SKYMOD = {
+  core:{name:'덩굴 나루', pw:2, air:2},
+  mill:{name:'바람개비 탑', cost:{cloudsilk:20,plank:30,ironbar:15}, pw:4, auto:{sec:14,out:{windgem:1}}, tip:'높은 바람으로 바람 힘 4를 만들고, 날개 끝에 바람수정이 조금씩 맺힙니다'},
+  dew:{name:'이슬 그물', cost:{cloudsilk:25,cloth:20}, pw:-1, air:4, tip:'구름을 걸러 이슬 4를 모읍니다'},
+  sail:{name:'바람 돛대', cost:{cloudsilk:40,windgem:15,plank:40}, pw:-1, max:3, tip:'돛을 올려 바람길을 엽니다. 더 먼 섬까지 날아갈 수 있습니다'},
+  cfarm:{name:'구름 밭', cost:{cloudsilk:20,skyseed:10,oldstone:20}, pw:-1, air:-1, racks:RACKS, max:4, tip:'이랑 넷에 구름솜을 기릅니다. 철이 없어 늘 자랍니다'},
+  nest:{name:'바람 둥지 집', cost:{cloudsilk:30,plank:30,skyseed:10}, pw:-1, air:-1, max:6, auto:{sec:60,out:{cloth:1}}, tip:'하늘 사람이 돌아와 삽니다. 구름솜으로 짠 천을 조금씩 나눠 줍니다'},
+  loom:{name:'구름 베틀', cost:{cloudsilk:60,windgem:30,ember:20}, pw:-2, max:1, auto:{sec:45,out:{cloth:3}}, tip:'땅속 불씨돌로 덥힌 베틀이 구름솜을 천으로 짭니다'},
+  star:{name:'별 읽는 뜰', poi:36, cost:{oldstone:60,windgem:40,glass:40}, pw:-1, max:1, tip:'옛사람이 별을 읽던 돌판을 다시 세웁니다. 그들은 가뭄을 피해 땅속으로, 물이 마르자 별을 따라 하늘로 올랐습니다'},
+  castle:{name:'하늘 성', poi:44, cost:{oldstone:120,cloudsilk:120,windgem:80,skyseed:60,crystal:40}, pw:-3, air:-2, max:1, tip:'가장 높은 섬에 성을 다시 세웁니다. 떠났던 사람들이 돌아오고, 하늘과 땅속과 땅 위가 다시 한 길로 이어집니다'},
+};
+const SKYNODE=(()=>{ const o=[], put=(I,a,d,k)=>{ const x=+(I.x+Math.cos(a)*d).toFixed(1), z=+(I.z+Math.sin(a)*d).toFixed(1); o.push({x,z,k,ring:SKYISLE.indexOf(I),h:+skyH(x,z).toFixed(2)}); }, K=['tuft','gem','pod'];
+  [0,1.2,1.9,2.6,3.5,5.3].forEach((a,i)=>put(SKYISLE[0],a,42,K[i%3])); for(let i=0;i<9;i++) put(SKYISLE[1],i/9*6.283+.3,i%2?16:9,i===8?'chest':K[(i+1)%3]); for(let i=0;i<10;i++) put(SKYISLE[2],i/10*6.283+.5,i%2?20:11,i===9?'chest':i%3===2?'gem':'tuft');
+  for(let i=0;i<8;i++) put(SKYISLE[3],i/8*6.283+.2,i%2?15:8,i===7?'chest':i%2?'pod':'gem'); for(let i=0;i<7;i++) put(SKYISLE[4],i/7*6.283+.9,i%2?20:12,i===6?'chest':K[i%3]); return o; })();
+const SKYPICK={tuft:{name:'구름솜 뭉치',out:{cloudsilk:6},cd:100}, gem:{name:'바람수정',out:{windgem:4},cd:150}, pod:{name:'하늘씨앗 꼬투리',out:{skyseed:4},cd:140}, chest:{name:'하늘 사람의 궤',out:{relic:2,windgem:3},cd:600}};
+const skyDone=G=>!!G.aer&&mods(G,'castle','aer')>0;
 const poiN=G=>Object.keys(G.poi||{}).length, oldLit=G=>G.old?mods(G,0,'old')-1:0, oldDone=G=>!!G.old&&mods(G,'temple','old')>0;
 // 곳마다 다른 것: st 그 곳에 있다는 표시, site 오가는 거점, trip 갈 때 드는 것, crop 선반에 이것만 기른다, bonus 거둘 때 덤
 const PL = {
@@ -722,9 +745,10 @@ const PL = {
   moon:{MOD:MOONMOD, flag:'lu', site:'moon', trip:{fuel:20}, trips:'mtrip', go:'moonshot', fast:1, none:'먼저 달배를 지어 달에 가세요', pw:'전기가 모자라요. 달 태양판을 먼저 이으세요', air:'공기가 모자라요. 다시마 공기 돔을 먼저 이으세요', fare:'달에 가려면 로켓 연료'},
   mars:{MOD:MARSMOD, flag:'ma', site:'mars', trip:{fuel:30,helium:10}, trips:'rtrip', go:'marsshot', fast:1, none:'먼저 붉은별 배를 지어 화성에 가세요', pw:'전기가 모자라요. 모래바람 물레를 먼저 이으세요', air:'공기가 모자라요. 이끼 돔을 먼저 이으세요', fare:'화성에 가려면 로켓 연료'},
   old:{MOD:OLDMOD, flag:'ug', site:'cave', trip:{wood:10}, trips:'utrip', go:'descend', fast:1, none:'먼저 갱도 깊은 곳의 옛 문을 열고 내려가세요', pw:'불빛이 모자라요. 등불 방을 먼저 되살리세요', air:'맑은 물이 모자라요. 옛 우물을 먼저 되살리세요', fare:'내려가려면 횃불로 쓸 나무'},
+  aer:{MOD:SKYMOD, flag:'sk', site:'cave', trip:{fiber:10}, crop:{name:'구름솜',sec:90,out:4,res:'cloudsilk'}, harv:'kharv', trips:'ktrip', go:'ascend', fast:1, none:'먼저 땅속 폭포 신전을 밝히고, 갱도 곁에 돋은 하늘 덩굴을 타고 오르세요', pw:'바람 힘이 모자라요. 바람개비 탑을 먼저 세우세요', air:'이슬이 모자라요. 이슬 그물을 먼저 세우세요', fare:'오르려면 밧줄로 쓸 풀줄기'},
   sea:{MOD:SEAMOD, flag:'dn', site:'sub', trip:{cell:20}, crop:{name:'다시마',sec:70,out:5,res:'kelp'}, harv:'sharv', trips:'strip', go:'dive', fast:1, none:'먼저 잠수정을 지어 내려가세요', pw:'전기가 모자라요. 물살 물레를 먼저 이으세요', air:'공기가 모자라요. 다시마 숲 돔을 먼저 이으세요', fare:'내려가려면 전지'},
 };
-const here=G=>G.up&&G.orb?'orb':G.dn&&G.sea?'sea':G.lu&&G.moon?'moon':G.ma&&G.mars?'mars':G.ug&&G.old?'old':null;
+const here=G=>G.up&&G.orb?'orb':G.dn&&G.sea?'sea':G.lu&&G.moon?'moon':G.ma&&G.mars?'mars':G.ug&&G.old?'old':G.sk&&G.aer?'aer':null;
 const mods=(G,k,p='orb')=>G[p]?Object.values(G[p].m).filter(m=>!k||m===k).length:0;
 const orbSum=(G,f,p='orb')=>G[p]?Object.values(G[p].m).reduce((n,m)=>n+(PL[p].MOD[m][f]||0),0):0; // 남은 전기나 공기
 const orbNear=c=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[c%OW+a,Math.floor(c/OW)+b]).filter(([x,y])=>x>=0&&y>=0&&x<OW&&y<OH).map(([x,y])=>y*OW+x);
@@ -732,7 +756,7 @@ const orbPorts=(G,p='orb')=>G[p]?[...Array(OW*OH).keys()].filter(c=>!G[p].m[c]&&
 function orbLock(G,c,k,p='orb'){ const P=PL[p],M=P.MOD[k]; if(!G[p]) return P.none; if(!M||!M.cost) return '이을 수 없는 모듈이에요'; if((M.era||0)>G.era) return ERAS[M.era].name+'에 열려요'; if(M.poi&&poiN(G)<M.poi) return `섬에서 옛사람의 자취를 ${M.poi}곳 찾아야 해요 (지금 ${poiN(G)}곳)`; if(G[p].m[c]||!orbPorts(G,p).includes(c)) return '이미 있는 모듈과 맞닿은 자리에만 이을 수 있어요';
   if(M.max&&mods(G,k,p)>=M.max) return '더 이을 수 없어요'; if(M.pw<0&&orbSum(G,'pw',p)+M.pw<0) return P.pw; if(M.air<0&&orbSum(G,'air',p)+M.air<0) return P.air;
   const q=lack(G,M.cost); return q.length?lackMsg(G,q):null; }
-function orbBuild(G,c,k,p='orb'){ const l=orbLock(G,c,k,p); if(l) return l; pay(G,PL[p].MOD[k].cost); G[p].m[c]=k; inc(G,p==='orb'?'mod':p==='sea'?'smod':p==='moon'?'mmod':p==='old'?'umod':'rmod'); G.ev.push({orb:k,p}); return null; }
+function orbBuild(G,c,k,p='orb'){ const l=orbLock(G,c,k,p); if(l) return l; pay(G,PL[p].MOD[k].cost); G[p].m[c]=k; inc(G,p==='orb'?'mod':p==='sea'?'smod':p==='moon'?'mmod':p==='old'?'umod':p==='aer'?'kmod':'rmod'); G.ev.push({orb:k,p}); return null; }
 // 선반 번호는 칸*RACKS+자리. 철도 땅의 힘도 타지 않고 한결같이 자란다
 const rackOk=(G,i,p='orb')=>!!G[p]&&PL[p].MOD[G[p].m[Math.floor(i/RACKS)]||'core'].racks>i%RACKS;
 function orbPlant(G,i,c=G.crop,p='orb'){ const P=PL[p]; if(!rackOk(G,i,p)) return '선반이 아니에요'; if(G[p].r[i]) return '이미 자라고 있어요'; if(P.crop){ G[p].r[i]={c:P.crop.res,g:0}; return null; }
@@ -741,7 +765,7 @@ function orbHarvest(G,i,p='orb'){ const P=PL[p], r=G[p]&&G[p].r[i]; if(!r) retur
   if(P.crop){ gain(G,P.crop.res,P.crop.out,'ui'); return null; } const C=CROPS[r.c];
   gain(G,r.c,Math.max(1,Math.round(C.out*1.5)),'ui'); gain(G,P.bonus,1,'ui'); if(!C.wild) gain(G,'seed',1); inc(G,'harvest'); inc(G,'h_'+r.c); return null; }
 // 거점을 끝까지 지으면 떠난다. 그 뒤로는 거점과 그 곳의 가운데 칸 사이를 오간다 (갈 때만 값이 든다)
-function depart(G,p){ const P=PL[p]; if(p==='old'){ if(!(G.site.cave>0)) return '먼저 하늘지붕 갱도를 세워야 해요'; if(poiN(G)<OLDPOI) return `옛 문이 꿈쩍도 하지 않아요. 섬에서 옛사람의 자취를 ${OLDPOI}곳 찾으면 열려요 (지금 ${poiN(G)}곳)`; } else if((G.site[P.site]||0)<SITE[P.site].cost.length) return p==='orb'?'로켓을 끝까지 조립해야 해요':p==='sea'?'잠수정을 끝까지 지어야 해요':p==='mars'?'붉은별 배를 끝까지 지어야 해요':'달배를 끝까지 지어야 해요'; if(p==='mars'&&!G.moon) return '먼저 달에 다녀와야 해요. 붉은별 배는 달을 거쳐 갑니다'; if(p==='moon'&&!mods(G,'dock')) return '정거장에 먼 길 나루를 먼저 이어야 해요. 달배는 그 나루를 거쳐 갑니다'; if(G[p]) return null; if(here(G)) return '먼저 땅으로 돌아가야 해요';
+function depart(G,p){ const P=PL[p]; if(p==='aer'){ if(!oldDone(G)) return '땅속 옛 도시의 폭포 신전을 먼저 밝혀야 해요. 마지막 돌판이 하늘로 가는 길을 알려 줍니다'; } else if(p==='old'){ if(!(G.site.cave>0)) return '먼저 하늘지붕 갱도를 세워야 해요'; if(poiN(G)<OLDPOI) return `옛 문이 꿈쩍도 하지 않아요. 섬에서 옛사람의 자취를 ${OLDPOI}곳 찾으면 열려요 (지금 ${poiN(G)}곳)`; } else if((G.site[P.site]||0)<SITE[P.site].cost.length) return p==='orb'?'로켓을 끝까지 조립해야 해요':p==='sea'?'잠수정을 끝까지 지어야 해요':p==='mars'?'붉은별 배를 끝까지 지어야 해요':'달배를 끝까지 지어야 해요'; if(p==='mars'&&!G.moon) return '먼저 달에 다녀와야 해요. 붉은별 배는 달을 거쳐 갑니다'; if(p==='moon'&&!mods(G,'dock')) return '정거장에 먼 길 나루를 먼저 이어야 해요. 달배는 그 나루를 거쳐 갑니다'; if(G[p]) return null; if(here(G)) return '먼저 땅으로 돌아가야 해요';
   G[p]={m:{[OCORE]:'core'},r:{}}; if(p!=='orb') G[p].n={}; if(p==='sea') G.sea.o2=seaAirMax(G); G[P.flag]=true; inc(G,P.go); G.ev.push({[P.go]:1}); return null; }
 const launch=G=>depart(G,'orb');
 function shuttle(G,on,p='orb'){ const P=PL[p]; if(!G[p]) return depart(G,p); if(!!G[P.flag]===!!on) return null; if(on){ if(here(G)) return '먼저 땅으로 돌아가야 해요'; const T=tripCost(G,p),q=lack(G,T),k=Object.keys(P.trip)[0]; if(q.length) return lackMsg(G,q)+'. '+P.fare+' '+P.trip[k]+'개가 들어요'; pay(G,T); if(p==='sea') G.sea.o2=seaAirMax(G); }
@@ -781,11 +805,11 @@ function moonLock(G,i){ const n=MOONNODE[i]; if(!G.moon||!n) return '주울 것�
 const MARSNODE=(()=>{ const o=[]; let sd=20270104; const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
   for(let i=0;i<40;i++){ const ring=Math.floor(i/10), a=i%10/10*Math.PI*2+ring*.55+rnd()*.4, d=48+ring*25+rnd()*14, k=i%10===9?'probe':i%3===1?'frost':i%3===2?'gem':'dune'; o.push({x:+(Math.cos(a)*d).toFixed(1), z:+(Math.sin(a)*d).toFixed(1), k, ring, h:0}); } return o; })();
 const MARSPICK={dune:{name:'붉은 흙 언덕',out:{redsoil:8},cd:100}, frost:{name:'마른 얼음',out:{dryice:4},cd:150}, gem:{name:'노을 수정',out:{firegem:4},cd:150}, probe:{name:'멈춘 옛 수레',out:{relic:2,firegem:3},cd:600}};
-const LANDS={moon:{N:MOONNODE,K:MOONPICK,pre:'m_'}, mars:{N:MARSNODE,K:MARSPICK,pre:'r_'}, old:{N:OLDNODE,K:OLDPICK,pre:'u_'}};
+const LANDS={moon:{N:MOONNODE,K:MOONPICK,pre:'m_'}, mars:{N:MARSNODE,K:MARSPICK,pre:'r_'}, old:{N:OLDNODE,K:OLDPICK,pre:'u_'}, aer:{N:SKYNODE,K:SKYPICK,pre:'k_'}};
 const marsSpeed=G=>6.5+2.5*Math.min(2,mods(G,'garage','mars'));
-const landReach=(G,p)=>p==='old'?46+13*mods(G,'stair','old'):p==='mars'?70+35*mods(G,'tower','mars'):moonReach(G), landGreen=(G,p)=>p==='old'?oldLit(G):p==='mars'?(G.mars?mods(G,'moss','mars')+mods(G,'orchard','mars'):0):moonGreen(G);
+const landReach=(G,p)=>p==='aer'?60+36*mods(G,'sail','aer'):p==='old'?46+13*mods(G,'stair','old'):p==='mars'?70+35*mods(G,'tower','mars'):moonReach(G), landGreen=(G,p)=>p==='aer'?(G.aer?mods(G,0,'aer')-1:0):p==='old'?oldLit(G):p==='mars'?(G.mars?mods(G,'moss','mars')+mods(G,'orchard','mars'):0):moonGreen(G);
 const landReady=(G,i,p)=>!!G[p]&&!(G[p].n[i]>G.t);
-function landLock(G,i,p){ if(p==='moon') return moonLock(G,i); const n=LANDS[p].N[i]; if(!G[p]||!n) return '주울 것이 없어요'; if(Math.hypot(n.x,n.z)>landReach(G,p)) return p==='old'?'계단이 끊겨 더 내려갈 수 없어요. 굽은 돌계단을 이으면 더 깊이 갑니다':'등대 빛이 닿지 않아요. 노을 등대를 이으면 더 멀리 나갑니다'; if(!landReady(G,i,p)) return '아직 다시 차지 않았어요'; return null; }
+function landLock(G,i,p){ if(p==='moon') return moonLock(G,i); const n=LANDS[p].N[i]; if(!G[p]||!n) return '주울 것이 없어요'; if(Math.hypot(n.x,n.z)>landReach(G,p)) return p==='aer'?'바람길이 닿지 않아요. 바람 돛대를 세우면 더 먼 섬까지 갑니다':p==='old'?'계단이 끊겨 더 내려갈 수 없어요. 굽은 돌계단을 이으면 더 깊이 갑니다':'등대 빛이 닿지 않아요. 노을 등대를 이으면 더 멀리 나갑니다'; if(!landReady(G,i,p)) return '아직 다시 차지 않았어요'; return null; }
 function landPick(G,i,p){ if(p==='moon') return moonPick(G,i); const l=landLock(G,i,p); if(l) return l; const L=LANDS[p],n=L.N[i],K=L.K[n.k]; for(const k in K.out) gain(G,k,K.out[k],'ui'); G[p].n[i]=G.t+K.cd; inc(G,L.pre+n.k); return null; }
 function moonPick(G,i){ const l=moonLock(G,i); if(l) return l; const n=MOONNODE[i],K=MOONPICK[n.k]; for(const k in K.out) gain(G,k,K.out[k],'ui'); G.moon.n[i]=G.t+K.cd; inc(G,'m_'+n.k); return null; }
 function growth(G,i){ // 둘레 건물이 밭에 주는 힘
@@ -798,7 +822,7 @@ function grows(G,i){ const t=G.tiles[i]; return CROPS[t.crop].seasons.includes(s
 function tick(G,dt){
   const was=season(G); G.t+=dt; const s=season(G), cold=s===3;
   if(s!==was) say(G,['봄이 왔어요. 짐승이 새끼를 치고 씨 뿌리기 좋은 때예요','여름이에요. 모든 작물이 자라요','가을이에요. 겨울이 오기 전에 거두세요','겨울이에요. 밭이 멈추고 열매도 열리지 않아요. 짚 온상 곁의 밭은 천천히 자라요'][s],'season');
-  G.en=Math.min(maxEn(G),G.en+dt*(G.perk.sleep?1.4:1)*(1.5+.25*G.era)*(G.up?(mods(G,'hab')?3:1):cold&&!count(G,'fire')&&!G.dn&&!G.lu&&!G.ma&&!G.ug?.4:1)); if(G.old) orbTick(G,dt,'old'); if(G.orb) orbTick(G,dt); if(G.sea) orbTick(G,dt,'sea'); if(G.moon) orbTick(G,dt,'moon'); if(G.mars) orbTick(G,dt,'mars'); if(G.orb) cargoTick(G,dt);
+  G.en=Math.min(maxEn(G),G.en+dt*(G.perk.sleep?1.4:1)*(1.5+.25*G.era)*(G.up?(mods(G,'hab')?3:1):cold&&!count(G,'fire')&&!G.dn&&!G.lu&&!G.ma&&!G.ug&&!G.sk?.4:1)); if(G.old) orbTick(G,dt,'old'); if(G.aer) orbTick(G,dt,'aer'); if(G.orb) orbTick(G,dt); if(G.sea) orbTick(G,dt,'sea'); if(G.moon) orbTick(G,dt,'moon'); if(G.mars) orbTick(G,dt,'mars'); if(G.orb) cargoTick(G,dt);
   for(const k in VEIN){ const V=G.vein[k]; if(V.r.length<VEIN_MAX&&G.t>=V.t){ sprout(V,k); V.t=G.t+VEIN[k].cd; } }
   // 자연: 수가 많을수록 빨리 늘다가 땅의 한계에서 멈춘다. 늑대는 사슴을 먹고, 사슴이 없으면 굶는다
   const e=G.eco;
@@ -837,7 +861,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,place,oldH,OLDMOD,OLDNODE,OLDPICK,OLDPOI,poiN,oldLit,oldDone,FEST,HARD,hard,again,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,BASE,COLS,ROWS,ORDER,fromOld,pack,dig,digs,digCost,DIG_EN,create,load,has,cap,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,place,SKYISLE,SKYWIND,SKYVOID,skyH,SKYMOD,SKYNODE,SKYPICK,skyDone,oldH,OLDMOD,OLDNODE,OLDPICK,OLDPOI,poiN,oldLit,oldDone,FEST,HARD,hard,again,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,BASE,COLS,ROWS,ORDER,fromOld,pack,dig,digs,digCost,DIG_EN,create,load,has,cap,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   MOD,OW,OH,OCORE,RACKS,TRIP,mods,orbSum,orbPorts,orbLock,orbBuild,rackOk,orbPlant,orbHarvest,launch,shuttle,
   SEAMOD,PL,here,depart,SEANODE,SEAPICK,seaAirMax,seaReach,seaReady,seaLock,seaPick,seaAir,ORBNODE,ORBPICK,ORBREACH,orbReach,tripCost,orbOut,orbReady,orbNodeLock,orbPick,FOLKFAR,CARGO,MARSMOD,MARSNODE,MARSPICK,LANDS,marsSpeed,landReach,landGreen,landReady,landLock,landPick,MOONMOD,moonGreen,MOONNODE,MOONPICK,moonJump,moonReach,moonReady,moonLock,moonPick,
