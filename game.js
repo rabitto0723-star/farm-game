@@ -633,7 +633,7 @@ const OW=9, OH=7, OCORE=Math.floor(OH/2)*OW+Math.floor(OW/2), RACKS=4, TRIP={fue
 const MOD = {
   core:{name:'중심 모듈', pw:2, air:2, tip:'로켓이 실어 온 첫 칸. 땅으로 내려가는 문이 있습니다'},
   solar:{name:'태양 날개', cost:{hull:20,chip:60,glass:60}, pw:4, auto:{sec:6,out:{cell:2}}, tip:'전기 4를 만들고 전지가 찹니다'},
-  farm:{name:'수경 재배칸', cost:{hull:25,glass:80,lumen:20}, pw:-1, air:3, racks:RACKS, tip:'선반 넷에 철 없이 작물을 기르고, 공기 3을 만듭니다'},
+  farm:{name:'수경 재배칸', cost:{hull:25,glass:80,lumen:20}, pw:-1, air:3, racks:RACKS, tip:'선반 넷에 철 없이 작물을 기르고, 공기 3을 만듭니다. 거둘 때마다 별새싹이 1개씩 덤으로 나옵니다'},
   hab:{name:'거주 모듈', cost:{hull:30,cloth:80,bread:120}, pw:-1, air:-2, tip:'정거장에서 기력이 세 배로 돌아옵니다'},
   scoop:{name:'별먼지 포집기', cost:{hull:30,coldwire:30,alloy:40}, pw:-2, auto:{sec:25,out:{dust:1}}, tip:'지나가는 별먼지를 모읍니다'},
   dock:{name:'먼 길 나루', cost:{hull:80,fuel:150,dust:50,sprout:60}, pw:-2, air:-2, max:1, tip:'더 먼 곳으로 떠날 배가 닿을 자리'},

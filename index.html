@@ -4,7 +4,7 @@
 <meta name="claude:search" content="움막 한 채에서 시작해 밭을 일구고 일곱 시대를 거쳐 미래까지 발전하는 3D 오픈월드 농장 게임. 숲, 호수, 동굴, 화산, 설원, 섬을 걸어서 밝히고 거점을 세우며, 낚시와 사냥과 채집을 하고, 지역마다 다른 작물을 찾고 동물을 길들여 타고 시대마다 수레나 증기차 같은 탈것을 만든다. 지도를 찍으면 저절로 걸어간다. 휴대폰에서도 되고 진행은 계정에 저장된다. 낮과 밤, 날씨, 계절이 바뀐다. Open-world farming, exploration and civilization-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="움막에서 미래까지"><meta name="theme-color" content="#f5dca6">
-<link rel="manifest" href="manifest.webmanifest?v=2701022217"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=2701022254"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
 :root{--ink:#2b2a35;--soft:#6a6070;--paper:#fff5dc;--rose:#f5dca6;--line:#ead2a0;--leaf:#3d6b43;--sun:#f4b53f;--bad:#a8323a;--pw:372px}
@@ -158,7 +158,7 @@ html.low{--sb:4px}html.low body.fold #panel{background:var(--paper)}
 <div id="own" role="dialog" aria-label="가진 것"><div><h2>가진 것<small id="ownc"></small></h2><div id="ownl"></div><button id="ownclose">닫기</button></div></div>
 <div id="gph" role="dialog" aria-label="컨트롤러 단추 안내"><div><h2>컨트롤러 단추</h2><dl><dt>왼쪽 스틱</dt><dd>걷기 (끝까지 밀면 달리기), 메뉴가 열리면 단추 고르기</dd><dt>오른쪽 스틱</dt><dd>둘러보기, 탭이 열리면 글 넘기기</dd><dt>○</dt><dd>행동하기, 고른 단추 누르기 (만들기와 캐기는 누르고 있으면 이어서)</dd><dt>✕</dt><dd>닫기, 그만두기 (닫으면 다시 걷기)</dd><dt>□</dt><dd>점프</dd><dt>△</dt><dd>지도</dd><dt>방향키</dt><dd>단추 고르기 (스틱과 같음)</dd><dt>L1 R1</dt><dd>탭 넘기기</dd><dt>OPTIONS</dt><dd>메뉴 (가진 것 보기), 화면의 단추 고르기</dd><dt>L2</dt><dd>내려다보기</dd><dt>L3</dt><dd>지금 할 일로 가기</dd><dt>R3</dt><dd>시점 거리 <span id="gpcam"></span></dd><dt>R2</dt><dd>이 안내 열고 닫기</dd></dl><p>탭이나 메뉴, 창이 열려 있으면 왼쪽 스틱으로 단추를 고르고 ○, ✕로 닫으면 다시 걷습니다. 짓거나 옮길 때는 스틱으로 칸을 고르고 ○. 지도에서는 스틱으로 표시를 옮기고 ○, L1 R1로 줄이고 키우기.</p></div></div>
 <div id="big" role="dialog" aria-modal="true" aria-labelledby="bigt"><div><h2 id="bigt"></h2><p id="bigp"></p><button class="go" id="bigb"></button><span id="bigm"></span></div></div>
-<script src="three.global.js?v=2701022217"></script><script src="places.js?v=2701022217"></script><script src="world.js?v=2701022217"></script><script src="game.js?v=2701022217"></script><script src="hero_data.js?v=2701022217"></script><script src="animal_data.js?v=2701022217"></script><script src="model_data.js?v=2701022217"></script><script src="view.js?v=2701022217"></script><script src="sfx.js?v=2701022217"></script>
+<script src="three.global.js?v=2701022254"></script><script src="places.js?v=2701022254"></script><script src="world.js?v=2701022254"></script><script src="game.js?v=2701022254"></script><script src="hero_data.js?v=2701022254"></script><script src="animal_data.js?v=2701022254"></script><script src="model_data.js?v=2701022254"></script><script src="view.js?v=2701022254"></script><script src="sfx.js?v=2701022254"></script>
 <script>{
 const F=Farm, $=id=>document.getElementById(id), KEY='farm-game-v1';
 const ICON={log:'<rect x="2" y="6" width="14" height="7" rx="3.5"/><circle cx="14" cy="9.5" r="2" fill="#fff8"/>',rock:'<path d="M2 14 4 7l5-3 5 3 2 7z"/>',leaf:'<path d="M2 15C2 6 8 3 16 3c0 8-4 12-11 11z"/>',drop:'<path d="M9 2c4 5 5 7 5 9a5 5 0 0 1-10 0c0-2 1-4 5-9z"/>',round:'<circle cx="9" cy="10" r="6"/><path d="M9 4c0-2 2-3 4-3-0 2-1 3-4 3z" fill="#5b7a3a"/>',cloth:'<path d="M3 4h12l-1 5 1 6H3l1-6z"/>',grain:'<path d="M8 17V8h2v9z"/><path d="M9 1l3 3-3 3-3-3zM5 5l3 3-1 3-3-3zM13 5l-3 3 1 3 3-3z"/>',ingot:'<path d="M5 6h8l3 7H2z"/>',bolt:'<path d="M10 1 3 10h5l-1 7 8-10h-5z"/>',chip:'<path d="M5 5h8v8H5zM7 2h1v3H7zm3 0h1v3h-1zM7 13h1v3H7zm3 0h1v3h-1zM2 7h3v1H2zm0 3h3v1H2zm11-3h3v1h-3zm0 3h3v1h-3z"/>'};
@@ -171,7 +171,7 @@ const costHtml=(c,n=1)=>Object.keys(c).map(k=>`<span class="${F.has(G,k)>=c[k]*n
 // 어떤 자원을 어디서 얻는지 규칙표에서 찾아낸다
 function source(k){
   { const FAR={kelp:'바닷속 도시의 다시마 숲 돔에서 거두기', nodule:'바닷속 돔 밖 모래 바닥의 검은 구슬돌', gpearl:'바닷속 돔 밖의 빛나는 큰 조개', regolith:'달 기지 둘레의 달흙 더미', ice:'달의 높은 바위 위 그늘 얼음', helium:'달의 달빛 가스 샘', redsoil:'화성 벌판의 붉은 흙 언덕', dryice:'화성 벌판의 마른 얼음', firegem:'화성 벌판 먼 곳의 노을 수정', fuel:0, hull:0}; if(FAR[k]) return FAR[k]; }
-  if(k==='dust') return '정거장의 별먼지 포집기, 정거장 밖 떠도는 돌덩이'; if(k==='sprout') return '정거장 수경 재배칸의 선반에서 거두기';
+  if(k==='dust') return '정거장의 별먼지 포집기, 정거장 밖 떠도는 돌덩이'; if(k==='sprout') return '정거장 수경 재배칸 선반에서 아무 작물이나 거둘 때 1개씩 덤으로 나와요 (따로 심지 않아요)';
   if(F.CROPS[k]) return F.CROPS[k].wild?World.REGIONS[F.CROPS[k].wild][0]+'에서 찾아 밭에 심어 불리기':'밭에 심어 거두기';
   const R=F.RECIPES[k]; if(R) return F.BUILD[R.at].name+'에서 만들기 ('+Object.keys(R.in).map(x=>F.RES[x][0]).join(' + ')+')';
   if(k==='wood'||k==='stone') return F.JOBS[k].name; if(k==='seed') return '풀 뜯기';
@@ -204,11 +204,30 @@ function questHint(q){ // 과업 하나를 지금 할 한 가지 일로 풀어 �
   return me+(g&&!H.far?' 과업 탭에서 찾아가기를 누르면 빛기둥이 길을 알려 줍니다.':''); }
 let seenBtn='', H={}, tgt=null, thumbNow='', seedTile=null, pulsed=null, mz=null; // H: 지금 할 일이 가리키는 것 {res 찾을 재료, tab 열 탭, btn 누를 단추, tile 밭 칸}
 const cropsNow=()=>Object.keys(F.CROPS).filter(c=>F.CROPS[c].era<=G.era&&knows(c));
+// 먼 곳에 처음 갔을 때: 할 일을 하나씩 알려 준다. 이미 해 본 것은 건너뛴다
+function farHint(say,short){ const p=F.here(G); if(!p) return; const S=G[p], M=F.PL[p].MOD, has=k=>Object.values(S.m).includes(k), st=k=>G.st[k]||0, R=Object.values(S.r), tab={tab:'trip'};
+  if(p==='orb'||p==='sea'){ const orb=p==='orb', k=orb?'farm':'kelp', nm=M[k].name;
+    if(!has(k)) return short(M[k].cost,nm)||say(`탐험 탭에서 ${F.josa(nm,'을','를')} 고른 다음, 바닥의 빛나는 고리에 다가가 이으세요. 선반 넷에 ${orb?'작물을':'다시마를'} 기릅니다.`,tab);
+    if(!st(F.PL[p].harv)){ if(R.some(r=>r.g>=1)) return say(orb?'다 자란 선반에 다가가 거두세요. 거둘 때마다 별새싹이 1개씩 덤으로 나와요.':'다 자란 다시마에 다가가 거두세요. 다시마는 공기를 만드는 돔과 먼 곳으로 가는 배에 써요.');
+      if(!R.length) return say(orb?`${nm}의 빈 선반에 다가가 작물을 심으세요. 별새싹은 따로 심지 않고, 무엇이든 거둘 때 덤으로 나와요.`:`${nm}의 빈 모래밭에 다가가 다시마를 심으세요.`);
+      return say(orb?'선반의 작물이 자라는 중이에요. 정거장에서는 겨울에도 자라요. 다 자라면 다가가 거두세요.':'다시마가 자라는 중이에요. 그동안 돔 밖으로 헤엄쳐 나가 바닥의 검은 구슬돌을 주워 보세요.'); }
+    if(!orb&&!st('s_nodule')&&!st('s_clam')) return say('돔 밖으로 헤엄쳐 나가 검은 구슬돌과 빛나는 큰 조개를 주워 보세요. 숨이 다하기 전에 돔으로 돌아오세요.');
+    return; }
+  const moon=p==='moon', b=moon?'beacon':'tower';
+  if(!st(moon?'m_heap':'r_dune')) return say(moon?'기지 둘레의 달흙 더미에 다가가 퍼 보세요. 달에서는 몸이 가벼워 높이 뛰어요. 작은 지도의 점이 캘 곳이에요.':'수레를 몰고 벌판의 붉은 흙 언덕에 다가가 퍼 보세요. 작은 지도의 점이 캘 곳이에요.');
+  if(!has(b)) return short(M[b].cost,M[b].name)||say(`탐험 탭에서 ${F.josa(M[b].name,'을','를')} 골라 빛나는 고리에 이으면 더 멀리 나갈 수 있어요.`,tab); }
+// 새 재료를 처음 얻으면 무엇이고 어디에 쓰는지 한 번 알려 준다. 하던 기록이 이미 가진 것은 알리지 않는다
+const NEWRES=['sprout','dust','kelp','nodule','gpearl','regolith','ice','helium','redsoil','dryice','firegem']; let resG=null;
+const usedIn=k=>{ const o=[]; for(const L of [F.BUILD,...Object.values(F.PL).map(P=>P.MOD)]) for(const n in L) if((L[n].cost||{})[k]) o.push(L[n].name); for(const n in F.SITE) if(F.SITE[n].cost.some(c=>c[k])) o.push(F.SITE[n].name); return [...new Set(o)].slice(0,3).join(', '); };
+function newRes(){ if(resG!==G){ resG=G; for(const k of NEWRES) if(F.has(G,k)>0) G.done['res_'+k]=1; return; } for(const k of NEWRES) if(!G.done['res_'+k]&&F.has(G,k)>0){ G.done['res_'+k]=1; const u=usedIn(k); return toast(`새 재료 ${F.RES[k][0]}: ${source(k)}.${u?` 쓰는 곳: ${u} 등.`:''}`,'sign'); }
+  const p=F.here(G); if(p&&!G.done['how_'+p]){ G.done['how_'+p]=1; toast(`${PNAME[p]}에 왔어요. 위쪽 글이 지금 할 일을 알려 줘요. 땅으로 돌아가려면 메뉴의 돌아가기 단추를 누르거나 가운데 ${p==='orb'?'모듈':'돔'}의 문으로 가세요.`,'sign'); return; }
+  if(p&&!G.done['rule_'+p]){ G.done['rule_'+p]=1; toast(RULE[p].split('. ').slice(0,2).join('. ')+'. 탐험 탭에서 다시 볼 수 있어요.','sign'); } }
 function next(){
   const T=G.tools, g=F.goals(G), say=(t,h)=>{ H=h||{}; return t; },
     short=(c,what)=>{ const k=F.lack(G,c||{})[0]; return k&&say(`${what}에 쓸 ${F.RES[k][0]} ${Math.ceil(c[k]-F.has(G,k))}개가 모자라요. 얻는 곳: ${source(k)}.`,{res:k}); }; // 재료가 모자라면 그것부터 알려 준다
   H={};
   if(G.won) return '하늘에도 바다 밑에도 달에도 화성에도 마을이 생겼어요. 이제 마음껏 가꾸세요.';
+  { const f=farHint(say,short); if(f) return f; }
   if(G.en<8) return F.EAT.some(k=>F.has(G,k)>0)?say('기력이 떨어졌어요. 위쪽의 먹기를 누르세요.',{btn:'eat'}):say('기력이 떨어졌어요. 열매 덤불에서 열매를 따서 먹거나 잠시 쉬세요.',{res:'berry'});
   if(G.era===0){ // 첫 농사는 한 번에 한 가지씩
     if(!T.axe1){ if(!F.has(G,'wood')&&!F.has(G,'stone')) return say((matchMedia('(pointer:coarse)').matches?'왼쪽 원판으로 걷고':'WASD나 화살표로 걷고')+' 화면을 끌어 둘러보세요. 노란 표시가 뜬 나무를 눌러 보세요.',{res:'wood'}); return short(F.TOOLS.axe1.cost,'돌도끼')||say('제작 탭에서 돌도끼를 만드세요.',{tab:'make',btn:'tool-axe1'}); }
@@ -487,6 +506,7 @@ const A={
   give:v=>tell(F.finish(G,+v)), aim:v=>{ G.aim=G.aim===+v?undefined:+v; way=null; }, way:v=>{ way=[...World.SITES[v],F.SITE[v].name]; toast('빛기둥이 선 곳으로 가세요'); }, raise:v=>tell(F.raise(G,v)), learn:v=>tell(F.learn(G,v)), music:()=>{ Sfx.music=!Sfx.music; try{ localStorage.setItem('farm-game-music',Sfx.music?1:0); }catch{} Sfx.tune(Math.min(6,G.era)); }, dex:v=>tell(F.dexClaim(G,v)), choose:v=>tell(F.choose(G,+v)),
   sound:()=>{ volI=(volI+1)%3; Sfx.vol=VOL[volI]; try{ localStorage.setItem('farm-game-sound',volI); }catch{} },
   home:()=>{ if(F.here(G)) orbDo({orb:'down'}); },
+  far:v=>{ if(F.here(G)) return; if(!F.lack(G,F.tripCost(G,v)).length&&(v!=='moon'||F.mods(G,'dock'))) A.travel(F.PL[v].site); goUp(v); },
   raze:()=>{ etc=false; setMode('raze'); }, own:()=>{ etc=false; $('own').style.display='grid'; }, dig:()=>{ if(tell(digLock())) setMode('dig'); }, move:()=>{ etc=false; if(!G.tiles.some(Boolean)) return tell('아직 지은 것이 없어요'); setMode('move'); }, cancel:()=>setMode(null), etc:()=>{ etc=!etc; },
   feed:v=>did(F.befriend(G,v),'eat'), ride:v=>tell(F.mount(G,v)), cart:v=>tell(F.makeRide(G,v)), jump:()=>{ if(!cast) View.jump(); }, halt:()=>{ View.halt(); toast('자동 이동을 멈췄어요'); }, pway:v=>{ if(F.shut(G,F.PET[v].r)) return tell('아직 갈 수 없는 곳이에요'); way=[...F.petAt(v),F.PET[v].name]; toast('빛기둥이 선 곳으로 가세요'); },
   code:v=>codeBox(v), info:()=>{ etc=false; codeBox('info'); },
@@ -602,7 +622,13 @@ for(const n of ['pointerdown','keydown']) addEventListener(n,gpOff,true); docume
 // 정거장: 이을 모듈은 탐험 탭에서 고른다
 let omod=null, smod=null, mmod=null, rmod=null;
 const PLN=()=>G.dn?'sea':G.lu?'moon':G.ma?'mars':'orb', PMOD=p=>F.PL[p].MOD, psel=p=>p==='sea'?smod:p==='moon'?mmod:p==='mars'?rmod:omod, PNAME={orb:'궤도 정거장',sea:'바닷속 도시',moon:'달 기지',mars:'화성 기지'}, fare=p=>{ const t=F.PL[p].trip,k=Object.keys(t)[0]; if(!Object.keys(F.tripCost(G,p)).length) return '승강기로 그냥'; return F.RES[k][0]+' '+t[k]+(k==='fuel'?'통':'개'); };
+// 곳마다의 규칙: 처음 갔을 때 한 번 알리고, 탐험 탭에서 언제든 다시 본다
+const RULE={orb:'모듈마다 전기와 공기를 만들거나 씁니다. 모자라면 새 모듈을 이을 수 없으니 태양 날개와 수경 재배칸을 먼저 이으세요. 선반에서 무엇이든 거두면 별새싹이 1개씩 덤으로 나옵니다. 바깥문 모듈을 이으면 밖으로 나가 떠도는 돌덩이를 캡니다.',
+  sea:'돔 밖에서는 숨을 참습니다. 숨이 다하면 가운데 돔으로 돌아옵니다. 물속 집을 이으면 더 오래 참습니다. 전기는 물살 물레가, 공기는 다시마 숲 돔이 만듭니다.',
+  moon:'몸이 가벼워 높이 뜁니다. 땅의 빛나는 테두리가 갈 수 있는 끝이고, 신호탑을 이을수록 넓어집니다. 도약 훈련장을 이으면 높은 바위 위 얼음에 닿습니다. 전기는 달 태양판이, 공기는 다시마 공기 돔이 만듭니다.',
+  mars:'수레를 타고 달립니다. 땅의 빛나는 테두리가 갈 수 있는 끝이고, 노을 등대를 이을수록 넓어집니다. 먼 곳일수록 노을 수정이 많습니다. 전기는 모래바람 물레가, 공기는 이끼 돔이 만듭니다.'};
 const placeHtml=p=>{ const sea=p==='sea',moon=p==='moon',mars=p==='mars',T=PMOD(p),unit=p==='orb'?'모듈':'돔'; return `<h2>${PNAME[p]}</h2>`+(!G[p]?`<p>${sea?'물마루 잠수 나루에서 잠수정을 끝까지 지어 내려가면 열립니다.':moon?'달맞이 조립장에서 달배를 끝까지 짓고, 정거장에 먼 길 나루를 이은 다음 떠나면 열립니다.':mars?'붉은별 조립장에서 붉은별 배를 끝까지 지어 떠나면 열립니다. 달의 얼음과 가스, 바다의 다시마, 하늘의 새싹이 모두 들어갑니다.':'별마루 발사장에서 로켓을 끝까지 조립해 쏘아 올리면 열립니다.'}</p>`:
+  `<div class="row"><div>${F.here(G)===p?'지금 여기에 있어요':F.SITE[F.PL[p].site].name+'에서 떠납니다'}<small>${RULE[p]}</small></div>${F.here(G)===p?act('home','x','땅으로 돌아가기'):act('far',p,'가기',F.here(G)?'먼저 땅으로 돌아가야 해요':0)}</div>`+
   `<p>${unit} ${F.mods(G,0,p)}칸, 남은 전기 ${F.orbSum(G,'pw',p)}, 남은 공기 ${F.orbSum(G,'air',p)}. ${sea?`돔 밖에서 참는 숨 ${F.seaAirMax(G)}초. 이을 돔을 고른 다음, 바닷속에서 빛나는 고리에 다가가 잇습니다. 별먼지 등대를 이으면 더 먼 바다까지 갈 수 있습니다. 내려갈 때마다 ${fare(p)}가 듭니다.`:moon?`뛰는 높이 ${F.moonJump(G).toFixed(1)}. 이을 돔을 고른 다음, 달에서 빛나는 고리에 다가가 잇습니다. 얼음은 높은 바위 위에 있어 뛰어올라야 합니다. 신호탑을 이으면 더 멀리 나갑니다. 갈 때마다 ${fare(p)}이 듭니다.`:mars?`수레 빠르기 ${F.marsSpeed(G).toFixed(1)}. 이을 돔을 고른 다음, 화성에서 빛나는 고리에 다가가 잇습니다. 벌판이 넓어서 수레를 타고 달립니다. 노을 등대를 이으면 더 멀리 나가고, 이끼 돔과 과수원 돔이 늘수록 둘레가 푸르러집니다. 갈 때마다 로켓 연료 30통과 달빛 가스 10개가 듭니다.`:`이을 모듈을 고른 다음, 정거장에서 빛나는 고리에 다가가 잇습니다. 올라갈 때마다 ${fare(p)}이 듭니다.`}</p>`+
   Object.keys(T).filter(k=>T[k].cost&&!(T[k].era>G.era)).map(k=>{ const M=T[k],l=F.orbLock(G,F.orbPorts(G,p)[0],k,p); return `<div class="row"><div>${M.name}<small>${M.tip}</small><small>${M.pw>0?'전기 +'+M.pw:'전기 '+(M.pw||0)}${M.air?', 공기 '+(M.air>0?'+':'')+M.air:''}</small><small>${costHtml(M.cost)}</small></div>${act(sea?'smod':moon?'mmod':mars?'rmod':'omod',k,psel(p)===k?'✓ 고름':'고르기',l)}</div>`; }).join('')); };
 const subDone=()=>(G.site.sub||0)>=F.SITE.sub.cost.length, moonDone=()=>(G.site.moon||0)>=F.SITE.moon.cost.length, marsDone=()=>(G.site.mars||0)>=F.SITE.mars.cost.length; let edgeT=0, o2s='';
@@ -737,7 +763,7 @@ try{
   const loop=now=>{ const dt=Math.max(0,Math.min(.1,(now-last)/1000)); last=now;
     if($('big').style.display!=='grid'&&$('code').style.display!=='grid'&&!mapOpen()) for(let i=0;i<speed;i++) F.tick(G,dt);
     fishing(dt);
-    if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos&&!F.here(G)){ try{ F.visit(G,...View.pos); }catch(e){ console.error(e); } gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); View.sync(); flush(); draw(); tip(); gpShow(); }
+    if((ui+=dt)>.2){ const st=ui; ui=0; if(View.walking&&View.pos&&!F.here(G)){ try{ F.visit(G,...View.pos); }catch(e){ console.error(e); } gz=View.pitch<-.4&&!View.cave?gz+st:0; if(gz>1.2){ F.gaze(G,View.region); gz=0; } } around(st); newRes(); View.sync(); flush(); draw(); tip(); gpShow(); }
     repTick(dt); try{ pad(dt); }catch(e){ gpErr=String(e&&e.message||e).slice(0,80); } View.frame(dt); o2ui(); steps(dt); if(loading){ loading=false; $('load').remove(); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }catch(e){ console.error(e); $('load')&&$('load').remove(); big('화면을 띄우지 못했어요','이 브라우저에서 3D(WebGL)를 켤 수 없습니다. 크롬이나 사파리 최신 버전에서 열어 주세요.','닫기'); }
