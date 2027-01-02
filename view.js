@@ -131,8 +131,10 @@ const ART={
   fab:()=>[['box',WH,0,.5,0,1.7,1,1.4],['box','#9fb4bd',0,1.1,-.2,1.3,.25,.8],['box',NEO,0,.62,.71,1.4,.14,.04],['cyl',IR,.5,1.4,-.3,.2,.5,.2],['cyl',IR,.1,1.4,-.3,.2,.5,.2]],
   green:()=>[['box',WH,0,.08,0,1.7,.16,1.5],['box',GL,0,.5,0,1.5,.75,1.3],['roof','#bfe6e6',0,1.1,0,1.6,.5,1.4],...[-.75,-.25,.25,.75].map(x=>['box',WH,x,.5,.66,.05,.8,.05]),...[-.5,0,.5].map(x=>['sph','#5f9f4a',x,.4,.6,.34,.4,.2])],
   tower:()=>[['box','#8fb3c4',0,1.9,0,1.1,3.8,1.1],['box',WH,-.4,2.1,-.3,.7,4.2,.6],...win([-.35,-.1,.15,.4],[.5,1,1.5,2,2.5,3,3.5],.56,LIT,.15,.22),['cyl',IR,-.4,4.5,-.3,.05,.7,.05]],
+  tidal:()=>[['cyl',WH,0,.15,0,1.9,.3,1.9],['tor','#3b3550',0,.32,0,1.7,1.7,.7,0,0,1.571],['cyl','#6fb7c9',0,1,0,1,1.4,1],...[0,1,2].map(i=>['box','#9fe8ff',0,1.9,0,2.6,.08,.44,i*2.094]),['sph','*#9fe8ff',0,1.95,0,.5,.5,.5],...ring(3,1.3,(x,z)=>['sph','*#9fe8ff',x,.45,z,.26,.26,.26])],
   fusion:()=>[['cyl',WH,0,.15,0,1.8,.3,1.8],['tor','#6fb7c9',0,.8,0,1.5,1.5,4,0,0,1.571],['sph',NEO,0,.8,0,.75,.75,.75],...ring(4,.72,(x,z)=>['box',WH,x,.6,z,.2,1.2,.2])],
   drone:()=>[['cyl',WH,0,.4,0,1.5,.8,1.5],['cyl','#4a5f70',0,.83,0,1.3,.06,1.3],['tor',NEO,0,.88,0,.9,.9,1,0,0,1.571],...ring(3,.5,(x,z,i)=>['box','#e0719a',x,1.3+i*.35,z,.34,.08,.34]),...ring(3,.5,(x,z,i)=>['box',NEO,x,1.36+i*.35,z,.5,.03,.06])],
+  starbed:()=>[['cyl',WH,0,.1,0,1.9,.2,1.9],['cyl','#3a8f6a',0,.22,0,1.6,.06,1.6],...ring(7,.55,(x,z,i)=>['cone','#9ff0c8',x,.5+(i%3)*.08,z,.22,.6+(i%2)*.2,.22]),['cyl',WH,0,.9,0,.1,1.5,.1],['sph','*#c8b8ff',0,1.75,0,.34,.34,.34],['tor',NEO,0,1.75,0,.9,.9,.5,0,0,1.571]],
   dome:()=>[['cyl',WH,0,.1,0,1.9,.2,1.9],['sph','#4f9f5a',-.3,.55,.1,.7,.8,.7],['sph','#7fbf5a',.35,.45,-.1,.6,.6,.6],['sph','#58c9b0',.1,.4,.5,.4,.4,.4],...[0,.785,1.571,2.356].map(a=>['tor',WH,0,.2,0,1.8,2.1,.6,a])],
 };
 // 잎 한 장: 뿌리에서 a 방향으로 t만큼 들려 뻗는다
@@ -541,6 +543,8 @@ const STARS=`vec3 stars(vec3 v,float t){vec2 q=v.xz/(1.2+v.y)*1.;float az=q.x,el
         vec3 sc=mix(vec3(.75,.84,1.),vec3(1.,.86,.72),h(id+13.));float hz=smoothstep(.0,.22,v.y);
         return hz*(sc*st+vec3(.42,.46,.78)*mw*.75+vec3(.65,.38,.55)*mw*mw*.35);}`;
 let dome, water;
+// 바다의 밤낮은 하늘과 따로 둔다 (정거장에서는 하늘만 밤)
+const WN={value:0};
 const SKYU=()=>({t:uni.t,sun:uni.sunAt,moon:uni.moon,night:uni.night,cover:uni.cover,gloom:uni.gloom,haze:uni.haze,dusk:uni.dusk,flash:uni.flash,fogc:uni.fogc,cam:uni.cam});
 function sky(){ // 해, 달, 별, 은하수, 구름. 고개를 들면 하늘 꼭대기까지 보인다
   uni.sunAt={value:new T.Vector3(.8,.5,-.3).normalize()};
@@ -570,7 +574,7 @@ function sky(){ // 해, 달, 별, 은하수, 구름. 고개를 들면 하늘 꼭
 function sea(){
   const n=320,D=new Uint16Array(n*n),st=World.SIZE/n; for(let j=0;j<n;j++) for(let i=0;i<n;i++) D[j*n+i]=T.DataUtils.toHalfFloat(SEA-World.surf(World.X0+(i+.5)*st,World.Z0+(j+.5)*st)); // 물 깊이: 얕은 곳은 옥빛, 물가는 흰 거품
   const dt=new T.DataTexture(D,n,n,T.RedFormat,T.HalfFloatType); dt.minFilter=dt.magFilter=T.LinearFilter; dt.needsUpdate=true;
-  water=new T.Mesh(new T.PlaneGeometry(1600,1600).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{...SKYU(),deep:{value:dt}},
+  water=new T.Mesh(new T.PlaneGeometry(1600,1600).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{...SKYU(),deep:{value:dt},night:WN},
     vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader:`varying vec3 w;uniform sampler2D deep;uniform float t,night,gloom,dusk,flash;uniform vec3 sun,moon,fogc;${NOISE}${STARS}
     void main(){vec3 v=w-cameraPosition;float L=length(v);v/=L;float ch=.8+gloom*1.4;
@@ -1003,7 +1007,116 @@ function tundra(near){ cragMesh(m=>{ let id=7000; for(let z=284;z<412;z+=11) for
   const [px,pz,pr]=World.POND, P=[],C=[]; for(let i=0;i<40;i++){ const a=i/40*6.283,b=(i+1)/40*6.283,R=t=>pr*(.86+.1*Math.sin(t*3)+.05*Math.sin(t*7+1)); P.push(0,0,0,Math.sin(a)*R(a),0,Math.cos(a)*R(a),Math.sin(b)*R(b),0,Math.cos(b)*R(b)); C.push(.62,.82,.92,.8,.92,.98,.8,.92,.98); }
   const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('color',new T.Float32BufferAttribute(C,3)); g.computeVertexNormals(); const ice=new T.Mesh(g,new T.MeshPhongMaterial({vertexColors:true,shininess:90,specular:'#cfe8ff'})); ice.position.set(px,World.surf(px,pz)+.12,pz); ice.receiveShadow=true; scene.add(ice); }
 const TOWERS=[[61,-101,SEA+1],[8,-108,SEA+1],[172,-94,SEA+1],[-101,-84,SEA+1]];
+// ---- 발사장과 로켓: 단계가 오를수록 한 단씩 올라간다. 정거장에 올라가 있는 동안은 로켓이 자리에 없다 ----
+const PADBASE=()=>[['cyl','#9aa3ad',0,.3,0,11,.6,11],['cyl','#6d7681',0,.62,0,5.4,.06,5.4],...(MD&&MD.padtower?[]:[...[-.6,.6].map(z=>['box',IR,-4.4,6,z,.36,11,.36]),...[1.6,3.8,6,8.2,10.4].map(y=>['box',IR,-4.4,y,0,.3,.3,1.5]),['box','#d8452f',-3,10.6,0,2.6,.3,.6],['sph','*#ffd98a',-4.4,11.8,0,.4,.4,.4]]),...ring(8,4.9,(x,z)=>['box','*#ffd98a',x,.66,z,.3,.06,.3])];
+const rocketParts=L=>[['cyl',WH,0,2.9,0,2.6,5.2,2.6],['cyl','#d8452f',0,5.3,0,2.68,.5,2.68],...ring(3,.7,(x,z)=>['cone','#59646f',x,.25,z,1,1.1,1]),...[0,1.571,3.1416,4.712].map(a=>['box','#d8452f',Math.cos(a)*1.6,1.3,-Math.sin(a)*1.6,1.2,2.4,.16,a]),
+  ...(L>2?[['cyl','#f0a03c',0,7.9,0,2.4,4.7,2.4],['cyl',WH,0,10.3,0,2.5,.3,2.5]]:[]),...(L>3?[['tap',WH,0,11.5,0,2.5,2.2,2.5],['cone','#d8452f',0,13.6,0,1.62,2.2,1.62],['sph','#8fd0d8',0,11.5,.95,.9,.9,.4]]:[]),...(L>4?[['tor',NEO,0,5.6,0,2.9,2.9,1.5,0,0,1.571],['sph','*#ffd98a',0,14.8,0,.3,.3,.3]]:[])];
+const FLAME=[['cone','*#ffb04a',0,-2.3,0,3.4,5.4,3.4,0,3.1416],['cone','*#fff0c0',0,-1.3,0,1.9,3.2,1.9,0,3.1416]];
+let fxR=null;
+// 받아 온 로켓: 조립 단계만큼만 아래에서부터 보이게 잘라 낸다 (2 엔진, 3 연료통, 4부터 다 보임)
+const RCUT=[0,0,.4,.72,1,1], RH=11.5, rocketMat={};
+function rocket3(Lv){ const r=new T.Group(), s=stat('rocket'), cut=RCUT[Lv]; let mat=s.mat;
+  if(cut<1){ R.localClippingEnabled=true; const [px,pz]=World.SITES.pad; mat=rocketMat[Lv]||(rocketMat[Lv]=statMat(s)); mat.clippingPlanes=[new T.Plane(new T.Vector3(0,-1,0),siteY('pad')+.6+RH*cut)]; mat.clipShadows=true;
+    r.add(model('rcap'+Lv,[['cyl','#c9d2da',0,RH*cut-.04,0,RH*.47,.1,RH*.47],['tor',IR,0,RH*cut+.25,0,RH*.62,RH*.62,.9,0,0,1.571],...ring(4,RH*.31,(x,z)=>['box',IR,x,RH*cut*.5,z,.14,RH*cut,.14])])); }
+  else if(Lv>4) r.add(model('rtip',[['sph','*#ffd98a',0,RH+.15,0,.34,.34,.34]]));
+  r.add(statObj('rocket',99,RH,mat)); return r; }
+function rise(dt){ const q=fxR; q.t+=dt; q.f.visible=q.t>.8; q.f.scale.setScalar(1+Math.sin(tick*40)*.12); q.r.position.y=.6+(q.t>1.4?Math.pow(q.t-1.4,2.4)*2.4:0); q.r.position.x=q.t>.8&&q.t<2.4?Math.sin(tick*60)*.04:0;
+  const s=q.s.position; cam.position.set(s.x+15,s.y+2.5,s.z+21); cam.lookAt(s.x,s.y+6+q.r.position.y*.8,s.z); if(q.t>5.4){ q.f.visible=false; q.r.position.y=.6; fxR=null; q.done(); } }
+// ---- 궤도 정거장: 섬 위 높은 곳에 떠 있다. 칸마다 둥근 모듈을 놓고 맞닿은 모듈끼리 문으로 잇는다 ----
+const ORB={x:0,z:10,y:600,S:7}, FL={vx:0,vz:0,vy:0,h:.9}, PN=()=>G?(G.up&&G.orb?'orb':G.dn&&G.sea?'sea':''):'', ALOFT=()=>!!(PN()&&walking), DEEP=()=>ALOFT()&&wasUp==='sea', PS=()=>G[wasUp||'orb'], PM=()=>wasUp==='sea'?Farm.SEAMOD:Farm.MOD;
+const orbAt=c=>[ORB.x+(c%Farm.OW-(Farm.OW-1)/2)*ORB.S,ORB.z+(Math.floor(c/Farm.OW)-(Farm.OH-1)/2)*ORB.S];
+const orbCell=(x,z)=>{ const a=Math.round((x-ORB.x)/ORB.S+(Farm.OW-1)/2),b=Math.round((z-ORB.z)/ORB.S+(Farm.OH-1)/2); return a<0||b<0||a>=Farm.OW||b>=Farm.OH?-1:b*Farm.OW+a; };
+function inOrb(x,z){ const c=orbCell(x,z),M=PS().m; if(c<0||!M[c]) return false; const [cx,cz]=orbAt(c),dx=x-cx,dz=z-cz; if(Math.hypot(dx,dz)<2.7) return true;
+  if(Math.abs(dz)<.8){ const n=c+Math.sign(dx); if(Math.floor(n/Farm.OW)===Math.floor(c/Farm.OW)&&M[n]) return true; } return Math.abs(dx)<.8&&!!M[c+Math.sign(dz)*Farm.OW]; }
+const shell=c=>[['cyl','#e9eef2',0,-.12,0,5.8,.24,5.8],['tor',WH,0,.05,0,6.1,6.1,1.7,0,0,1.571],['tor',c,0,.08,0,5,5,1,0,0,1.571]];
+const RACKAT=[[-1.45,-1.25],[1.45,-1.25],[-1.45,1.25],[1.45,1.25]];
+const MODP={
+  core:()=>[...shell(NEO),['cyl','*#8ff5e0',0,.03,0,1.7,.05,1.7],['tor','#d8452f',0,.08,0,2.1,2.1,2,0,0,1.571],['box',IR,1.9,.5,-1.3,.8,1,.5],['box',NEO,1.9,1.04,-1.3,.66,.08,.4],['box',IR,-1.9,.5,-1.3,.8,1,.5],['box','*#ffd98a',-1.9,1.04,-1.3,.66,.08,.4]],
+  solar:()=>[...shell('*#6fa8ff'),['cyl',WH,0,2.6,0,.34,5.2,.34],['box',WH,0,5.1,0,11.6,.14,.2],...[-1,1].flatMap(e=>[['box','#2f5fae',e*3.9,5.1,0,5.2,.08,2.4],['box','#6fa8ff',e*3.9,5.15,0,5,.02,.1],['box','#6fa8ff',e*2.6,5.15,0,.1,.02,2.3],['box','#6fa8ff',e*5.2,5.15,0,.1,.02,2.3]]),['sph','*#6fa8ff',0,5.4,0,.5,.5,.5]],
+  farm:()=>[...shell('*#9ff0c8'),...RACKAT.flatMap(([x,z])=>[['box',WH,x,.5,z,1.5,.14,1],['box','#3a6a4a',x,.58,z,1.36,.04,.86],['box',IR,x-.6,.22,z,.08,.44,.8],['box',IR,x+.6,.22,z,.08,.44,.8]]),['cyl',WH,0,2.2,0,.12,4.4,.12],['box','*#c8ffd8',0,3.6,0,3.4,.06,.2],['box','*#c8ffd8',0,3.6,0,.2,.06,3.4]],
+  hab:()=>[...shell('*#ffd98a'),['box','#e0719a',-1.5,.45,-1.1,1.9,.3,.9],['box',WH,-2.2,.66,-1.1,.5,.16,.7],['box','#7a86b8',1.5,.45,-1.1,1.9,.3,.9],['box',WH,2.2,.66,-1.1,.5,.16,.7],['cyl',WD,0,.5,1.3,1.2,.1,1.2],['cyl',IR,0,.25,1.3,.16,.5,.16],['sph','*#ffd98a',0,3.5,0,.5,.5,.5]],
+  scoop:()=>[...shell('*#c8b8ff'),['cyl',WH,0,1.3,0,.5,2.6,.5],...(MD&&MD.dish?[]:[['cone','#c8b8ff',0,3.9,0,5.2,2.8,5.2,0,3.1416],['cone','#8f7fd0',0,4,0,4.4,2.4,4.4,0,3.1416],['sph','*#c8b8ff',0,4.6,0,.7,.7,.7]]),['box',IR,2,.4,0,.7,.8,.7]],
+  dock:()=>[...shell('*#ffb04a'),['tor',WH,0,2.7,-2.2,5.2,5.2,4],['tor','*#ffb04a',0,2.7,-2.1,4.4,4.4,1.4],...ring(8,2.55,(x,y)=>['sph','*#ffd98a',x,2.7+y,-2.05,.2,.2,.2]),['box',IR,-2.2,.5,-1.6,.5,1,.5],['box',IR,2.2,.5,-1.6,.5,1,.5]],
+};
+MODP.pond=()=>[...shell('*#6fd8ff'),['cyl','#3f8fb8',0,.1,0,3.8,.12,3.8],['cyl','*#8fe0ff',0,.17,0,3.4,.04,3.4],...ring(6,1.25,(x,z,i)=>['cone','#3f8f6a',x,.7+(i%2)*.2,z,.24,1.2+(i%2)*.4,.24]),['sph','*#9fe8ff',0,.45,0,.5,.5,.5],['box',IR,2.1,.4,-1,.6,.8,.6]];
+// 바닷속 돔. 돔마다 유리 지붕을 씌운다
+const SMODP={
+  core:()=>[...shell(NEO),['cyl','*#8ff5e0',0,.03,0,1.7,.05,1.7],['tor','#f0b83c',0,.08,0,2.1,2.1,2,0,0,1.571],['box',IR,1.9,.5,-1.3,.8,1,.5],['box',NEO,1.9,1.04,-1.3,.66,.08,.4],['box',IR,-1.9,.5,-1.3,.8,1,.5],['box','*#ffd98a',-1.9,1.04,-1.3,.66,.08,.4]],
+  tide:()=>[...shell('*#6fd8ff'),['cyl',WH,0,1.2,0,.5,2.4,.5],...[0,1,2].map(i=>['box','#6fd8ff',0,2.5,0,3.6,.1,.5,i*2.094]),['sph','*#6fd8ff',0,2.5,0,.6,.6,.6],['box',IR,2,.4,0,.7,.8,.7]],
+  kelp:()=>[...shell('*#7fe0a8'),...RACKAT.flatMap(([x,z])=>[['cyl','#c9b98a',x,.2,z,1.3,.4,1.3],['cyl','#3a6a4a',x,.42,z,1.1,.04,1.1]])],
+  hab:()=>[...shell('*#ffd98a'),['box','#e0719a',-1.5,.45,-1.1,1.9,.3,.9],['box',WH,-2.2,.66,-1.1,.5,.16,.7],['box','#7a86b8',1.5,.45,-1.1,1.9,.3,.9],['box',WH,2.2,.66,-1.1,.5,.16,.7],['cyl',WD,0,.5,1.3,1.2,.1,1.2],['cyl',IR,0,.25,1.3,.16,.5,.16],['sph','*#ffd98a',0,3.5,0,.5,.5,.5]],
+  lamp:()=>[...shell('*#c8b8ff'),['cyl',WH,0,3,0,.5,6,.34],['sph','*#fff2b0',0,6.5,0,1.5,1.5,1.5],['tor',WH,0,6.5,0,2.1,2.1,.8,0,0,1.571],['cone','#c8b8ff',0,7.6,0,1.7,.8,1.7],...ring(4,1.5,(x,z)=>['sph','*#c8b8ff',x,.5,z,.3,.3,.3])],
+  lab:()=>[...shell('*#ff9fd0'),['box',WH,-1.6,.6,-1.2,1.6,1.2,.8],['box',NEO,-1.6,1.1,-.78,1.2,.5,.04],['cyl',WH,1.5,.5,-1,.9,1,.9],['sph','*#9fe8ff',1.5,1.3,-1,.7,.7,.7],['cyl',WD,0,.5,1.4,1.4,.1,1.4],['cyl',IR,0,.25,1.4,.16,.5,.16]],
+};
+const GLASSY={core:1,farm:1,hab:1,pond:1};
+// 받아 온 모델을 모듈에 덧붙인다: [모델, 너비, 높이, x, y, z, 앞뒤 기울기]
+const DECO={scoop:['dish',5,5,0,2.5,0,-.95],dock:['capsule',3.6,4,0,4.6,0,0],core:['arm',4,4.4,-3.3,-.2,-3.3,0]}; let satO=null;
+let station=null, stKey='', rackO=[], portO=[], wasUp='', globe=null, glassMat=null;
+function makeGlobe(){ const Rg=40000,g=new T.SphereGeometry(Rg,140,44,0,Math.PI*2,0,.24),P=g.attributes.position,C=new Float32Array(P.count*3),c=new T.Color(),d=new T.Color();
+  for(let i=0;i<P.count;i++){ const x=P.getX(i),z=P.getZ(i),r=Math.hypot(x,z),f=World.fbm(x*.00035+5,z*.00035+9),land=ss(.55,.6,f)*ss(2500,3300,r),cl=ss(.5,.72,World.fbm(x*.0006+40,z*.00028+3))*ss(2500,3100,r);
+    c.set('#2b6cb0').lerp(d.set('#1b4a92'),ss(1500,8000,r)); c.lerp(d.set(f>.68?'#d2c190':'#5f9a58'),land); c.lerp(d.set('#ffffff'),cl*.9); C[i*3]=c.r; C[i*3+1]=c.g; C[i*3+2]=c.b; }
+  g.setAttribute('color',new T.BufferAttribute(C,3)); const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false})); m.position.set(ORB.x,SEA-.6-Rg,ORB.z); return m; }
+function buildStation(){ const S0=PS(), sea=wasUp==='sea', M=S0.m, key=wasUp+JSON.stringify(M)+Object.keys(S0.r).map(i=>i+S0.r[i].c).join(); if(key===stKey&&station) return; stKey=key; if(station) gone(station); station=new T.Group(); rackO=[]; portO=[];
+  if(!glassMat) glassMat=new T.MeshLambertMaterial({color:'#cfefff',transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide});
+  satO=null; if(!sea&&MD&&MD.sat){ satO=statObj('sat',7,7); satO.position.set(ORB.x+34,ORB.y+13,ORB.z-30); station.add(satO); }
+  for(const c in M){ const k=M[c],[x,z]=orbAt(+c),o=model((sea?'sm_':'m_')+k,(sea?SMODP:MODP)[k]),dc=!sea&&DECO[k]; o.position.set(x,ORB.y,z); station.add(o);
+    if(dc&&MD&&MD[dc[0]]){ const q=statObj(dc[0],dc[1],dc[2]); q.position.set(x+dc[3],ORB.y+dc[4],z+dc[5]); q.rotation.x=dc[6]; station.add(q); }
+    if(sea||GLASSY[k]){ const d=new T.Mesh(base.dome,glassMat); d.scale.set(5.9,8.8,5.9); d.position.set(x,ORB.y,z); d.renderOrder=3; station.add(d); }
+    for(let j=0;j<(PM()[k].racks||0);j++){ const i=c*Farm.RACKS+j,r=S0.r[i]; if(!r) continue; const q=r.c==='kelp'?kelpObj():model('c'+r.c,cropParts(r.c)),f=model('flag',[['pyr','*#ffe08a',0,.16,0,.26,.32,.26],['pyr','*#ffc94a',0,-.12,0,.26,.24,.26,0,Math.PI]]); q.position.set(x+RACKAT[j][0],ORB.y+.6,z+RACKAT[j][1]); f.position.set(x+RACKAT[j][0],ORB.y+1.7,z+RACKAT[j][1]); f.scale.setScalar(.5); station.add(q,f); rackO.push({i,q,f}); }
+    for(const [n,ry] of [[+c+1,1.571],[+c+Farm.OW,0]]){ if(!M[n]||ry&&n%Farm.OW===0) continue; const [a,b]=orbAt(n),t=model('tube'+ry,[['box','#e9eef2',0,-.12,0,ry?1.8:1.7,.22,ry?1.7:1.8],...[-.75,.75].map(e=>['tor',WH,ry?e:0,1.3,ry?0:e,2.7,2.7,1.3,ry])]); t.position.set((x+a)/2,ORB.y,(z+b)/2); station.add(t); } }
+  for(const c of Farm.orbPorts(G,wasUp)){ const [x,z]=orbAt(c); for(const n of [c-1,c+1,c-Farm.OW,c+Farm.OW]){ if(!M[n]||Math.abs(n%Farm.OW-c%Farm.OW)>1) continue; const [a,b]=orbAt(n),px=a+Math.sign(x-a)*2.25,pz=b+Math.sign(z-b)*2.25,o=model('port',[['tor','*#ffd98a',0,.12,0,.95,.95,1.6,0,0,1.571],['box','*#ffd98a',0,.12,0,.5,.05,.12],['box','*#ffd98a',0,.12,0,.12,.05,.5]]); o.position.set(px,ORB.y,pz); station.add(o); portO.push({c,o}); } }
+  scene.add(station); }
+// ---- 바닷속 ----  모래 바닥, 산호와 다시마, 주울 것, 헤엄치는 물고기, 물방울
+const kelpObj=()=>{ const g=new T.Group(); g.add(MD&&MD.kelpm?statObj('kelpm',1.1,2.3):model('ckelp',[['cone','#3f8f6a',0,.9,0,.3,1.8,.3],['cone','#2f7a58',.2,.6,.1,.24,1.2,.24],['cone','#4fa87a',-.2,.7,-.1,.24,1.4,.24]])); return g; };
+let seaG=null, seaN=[], seaF=[], bub=null, fxD=null, seaEdge=false;
+function buildSea(){ seaG=new T.Group(); seaN=[]; seaF=[]; const Y=ORB.y-.25, at=(o,x,z,y=0)=>{ o.position.set(ORB.x+x,Y+y,ORB.z+z); seaG.add(o); return o; }, own=g=>(g.userData.own=1,g);
+  const bg=own(new T.CircleGeometry(200,48).rotateX(-Math.PI/2)), bp=bg.attributes.position, bc=new Float32Array(bp.count*3), c=new T.Color(), d=new T.Color();
+  for(let i=0;i<bp.count;i++){ c.set('#e8d6a0').lerp(d.set('#b9c9a8'),World.fbm(bp.getX(i)*.05+3,bp.getZ(i)*.05+7)); bc[i*3]=c.r; bc[i*3+1]=c.g; bc[i*3+2]=c.b; } bg.setAttribute('color',new T.BufferAttribute(bc,3));
+  const bed=new T.Mesh(bg,new T.MeshLambertMaterial({vertexColors:true})); bed.receiveShadow=true; at(bed,0,0);
+  for(let i=0;i<90;i++){ const a=hash(i,71)*6.283,r=26+hash(i,72)*80,x=Math.cos(a)*r,z=Math.sin(a)*r; if(Math.abs(x)<32&&Math.abs(z)<25||Farm.SEANODE.some(n=>Math.hypot(n.x-x,n.z-z)<5)) continue;
+    const k=['coralrock','staghorn','seafan','kelpm','kelpm','coralrock'][i%6], w=k==='coralrock'?3+hash(i,73)*3.5:k==='kelpm'?1.6+hash(i,73)*1.2:1.6+hash(i,73)*1.6, o=MD&&MD[k]?statObj(k,w,k==='kelpm'?w*2.6:w*1.3):model('srock',[['rock','#8a7f9a',0,.4,0,1.6,1,1.4],['cone','#e8604a',.5,.9,.2,.3,.9,.3],['cone','#f0b83c',-.4,.8,-.2,.3,.7,.3]]); o.rotation.y=hash(i,74)*6.28; at(o,x,z); if(k==='kelpm') seaF.push({o,sway:1,ph:i}); }
+  Farm.SEANODE.forEach((n,i)=>{ const g=new T.Group(); let glow;
+    if(n.k==='wreck'){ g.add(MD&&MD.wreck?statObj('wreck',12,9):model('swreck',[['box','#6d4a34',0,1,0,7,2,2.4,0,.2],['cyl','#8a5d3b',0,3,0,.3,5,.3,0,.3]])); glow=model('sglow',[['box','#8a5d3b',0,0,0,1,.7,.7],['box','*#ffd98a',0,.38,0,1.04,.1,.74],['sph','*#fff2b0',0,.7,0,.3,.3,.3]]); glow.position.set(2.6,.35,0); }
+    else if(n.k==='clam'){ g.add(MD&&MD.clam?statObj('clam',2.4,2.2):model('sclam',[['sph','#e8d8c8',0,.4,0,1.8,.8,1.4]])); glow=model('spearl',[['sph','*#9fe8ff',0,0,0,.5,.5,.5]]); glow.position.y=.85; }
+    else glow=model('snod',[['sph','#3b3550',0,.3,0,.9,.6,.8],['sph','#4a4266',.6,.22,.3,.6,.44,.6],['sph','#3b3550',-.5,.2,-.4,.5,.4,.5],['sph','*#b8a8ff',.1,.64,0,.16,.16,.16],['sph','*#b8a8ff',.62,.46,.3,.1,.1,.1]]);
+    g.add(glow); g.rotation.y=hash(i,75)*6.28; at(g,n.x,n.z); seaN.push({g,glow,i}); });
+  const swim=(k,w,n,R,y,sp)=>{ if(MD&&MD[k]) for(let j=0;j<n;j++){ const o=statObj(k,w,w); seaG.add(o); seaF.push({o,R:R*(1+hash(j,w*9)*.6),y:y+hash(j,77)*3,sp:sp*(.7+hash(j,78)*.6)*(j%2?1:-1),ph:hash(j,79)*6.28,cx:(hash(j,80+w)-.5)*70,cz:(hash(j,81+w)-.5)*70}); } };
+  swim('clownfish',.8,8,5,1.2,.4); swim('angelfish',1,7,7,2.6,.3); swim('seaturtle',2.6,2,20,5,.1); swim('whale',18,1,62,15,.045);
+  if(MD&&MD.jelly) for(let j=0;j<7;j++){ const o=statObj('jelly',1.5,1.8); at(o,(hash(j,90)-.5)*90,(hash(j,91)-.5)*80); seaF.push({o,bob:1,ph:j*1.7,y0:Y+3+hash(j,92)*5}); }
+  for(let j=0;j<6;j++){ const b=new T.Mesh(own(new T.CylinderGeometry(.3,2.2,70,10,1,true)),new T.MeshBasicMaterial({color:'#c8f4ff',transparent:true,opacity:.03,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide})); at(b,(hash(j,95)-.5)*90,(hash(j,96)-.5)*80,33); b.rotation.z=.22; seaF.push({o:b,ray:1,ph:j}); }
+  const pg=own(new T.BufferGeometry()); pg.setAttribute('position',new T.BufferAttribute(new Float32Array(40*3),3)); const cv=document.createElement('canvas'), cx=cv.getContext('2d'); cv.width=cv.height=32; cx.strokeStyle='#fff'; cx.lineWidth=4; cx.beginPath(); cx.arc(16,16,12,0,7); cx.stroke(); cx.fillStyle='#fff'; cx.beginPath(); cx.arc(11,11,3,0,7); cx.fill();
+  bub=new T.Points(pg,new T.PointsMaterial({color:'#e8f8ff',size:.22,map:new T.CanvasTexture(cv),transparent:true,opacity:.8,depthWrite:false})); bub.frustumCulled=false; seaG.add(bub); scene.add(seaG); }
+function seaTick(){ const p=me.position, B=bub.geometry.attributes.position;
+  for(const n of seaN){ n.glow.visible=Farm.seaReady(G,n.i); if(Farm.SEANODE[n.i].k!=='nodule') n.glow.position.y+=calm?0:Math.sin(tick*2+n.i)*.0015; }
+  for(const f of seaF){ if(f.ray) f.o.material.opacity=.03+Math.sin(tick*.4+f.ph)*.012; else if(calm) continue; else if(f.sway) f.o.rotation.z=Math.sin(tick*.8+f.ph)*.07; else if(f.bob) f.o.position.y=f.y0+Math.sin(tick*.5+f.ph)*1.2;
+    else { const a=f.ph+tick*f.sp; f.o.position.set(ORB.x+f.cx+Math.cos(a)*f.R,ORB.y+f.y+Math.sin(tick*.3+f.ph),ORB.z+f.cz+Math.sin(a)*f.R); f.o.rotation.y=-a+(f.sp>0?Math.PI:0); } }
+  for(let i=0;i<40;i++) B.setXYZ(i,p.x+(hash(i,1)-.5)*16+Math.sin(tick+i)*.15,p.y-2.5+(tick*(.5+hash(i,3)*.7)+hash(i,2)*9)%9,p.z+(hash(i,4)-.5)*16); B.needsUpdate=true; }
+function sink(dt){ const q=fxD; q.t+=dt; q.r.position.y-=dt*(.4+q.t*1.6); q.r.rotation.z=Math.min(.22,q.t*.15); if(q.t>2){ fxD=null; q.done(); if(!PN()){ me.visible=true; q.r.position.y=-2.2; q.r.rotation.z=0; } } }
+// 정거장에서는 머리에 유리 헬멧을 쓴다 (머리뼈가 앞으로 기울어 있어 그만큼 되돌려 붙인다)
+let helmGeo=null, helmMat=null;
+function helm(on){ const b=me&&me.getObjectByName('Head'); if(!b) return; let h=b.getObjectByName('helm'); if(!on){ if(h) b.remove(h); return; } if(h) return;
+  helmGeo=helmGeo||new T.SphereGeometry(.5,20,14); helmMat=helmMat||new T.MeshLambertMaterial({color:'#dff4ff',transparent:true,opacity:.22,depthWrite:false});
+  h=new T.Group(); h.name='helm'; const g=new T.Mesh(helmGeo,helmMat); g.scale.setScalar(1.22); g.renderOrder=5; h.add(g,model('helmring',[['tor',WH,0,-.5,0,.8,.8,1.2,0,0,1.571]])); h.position.set(0,.34,-.19); h.rotation.x=-.5; b.add(h); }
+function drift(dt){ const p=me.position,u=me.userData; let x=keys.x,y=keys.y,n=Math.hypot(x,y),tx=0,tz=0; route=null;
+  if(steed){ gone(steed); steed=null; steedKind=null; } lift=air=vy=0; if(hoverDisc) hoverDisc.visible=false;
+  if(n>.05){ goal=null; n=Math.max(1,n); const s=keys.run?4.2:2.8; tx=(x*Math.cos(L.yaw)-y*Math.sin(L.yaw))/n*s; tz=(-x*Math.sin(L.yaw)-y*Math.cos(L.yaw))/n*s; L.yaw-=x/n*dt*.6; }
+  else if(goal){ const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz); if(d<Math.max(.6,goal.reach)){ const f=goal.done; goal=null; if(f) f(); } else { const s=Math.min(2.8,d*1.2+.4); tx=dx/d*s; tz=dz/d*s; } }
+  // 미는 동안에는 천천히 빨라지고, 손을 떼도 한참 떠간다
+  const k=1-Math.exp(-dt*(n>.05||goal?1.8:.3)); FL.vx=lerp(FL.vx,tx,k); FL.vz=lerp(FL.vz,tz,k);
+  const nx=p.x+FL.vx*dt,nz=p.z+FL.vz*dt,deep=DEEP(); let out=false;
+  if(deep){ const d=Math.hypot(nx-ORB.x,nz-ORB.z),R=Farm.seaReach(G)+3,e=d>R?R/d:1; p.x=ORB.x+(nx-ORB.x)*e; p.z=ORB.z+(nz-ORB.z)*e; if(e<1){ FL.vx*=.4; FL.vz*=.4; } out=!inOrb(p.x,p.z);
+    seaEdge=e<1; if(Farm.seaAir(G,out,dt)){ const [x,z]=orbAt(Farm.OCORE); p.x=x+1.2; p.z=z+1.2; FL.vx=FL.vz=0; goal=null; out=false; } seaTick(); }
+  else if(inOrb(nx,nz)){ p.x=nx; p.z=nz; } else if(inOrb(nx,p.z)){ p.x=nx; FL.vz*=-.45; } else if(inOrb(p.x,nz)){ p.z=nz; FL.vx*=-.45; } else { FL.vx*=-.45; FL.vz*=-.45; }
+  FL.vy+=(.9-FL.h)*.5*dt; FL.vy*=Math.exp(-dt*.5); FL.h+=FL.vy*dt; if(FL.h<.15){ FL.h=.15; FL.vy=Math.abs(FL.vy)*.5; } { const hi=out?5:2.5; if(FL.h>hi){ FL.h=Math.max(hi,FL.h-dt*3); FL.vy=-Math.abs(FL.vy)*.5; } }
+  p.y=ORB.y+FL.h+(calm?0:Math.sin(tick*.9)*.06); const m=Math.hypot(FL.vx,FL.vz); if(m>.15){ let a=Math.atan2(FL.vx,FL.vz)-me.rotation.y; a=Math.atan2(Math.sin(a),Math.cos(a)); me.rotation.y+=a*Math.min(1,dt*4); }
+  if(u.pose){ u.pose(dt,0,'air',armed,chop); u.body.position.set(0,0,0); } u.body.rotation.x=lerp(u.body.rotation.x,Math.min(out?1.35:.95,m*(out?.5:.3)),1-Math.exp(-dt*3)); u.body.rotation.z=calm?0:Math.sin(tick*.6)*.08; if(armed>0) armed-=dt;
+  for(const r of rackO){ const s=PS().r[r.i]; if(!s) continue; r.q.scale.setScalar(.25+.6*s.g); r.f.visible=s.g>=1; r.f.rotation.y=tick; } for(const q of portO) q.o.rotation.y=tick*.8; if(satO){ satO.rotation.y=tick*.12; satO.position.y=ORB.y+13+Math.sin(tick*.2)*1.5; } }
+const SUBP=()=>[['sph','#f0b83c',0,1.5,0,5.6,2.8,2.8],['cyl','#f0b83c',-.3,3,0,1.2,.9,1.2],['cyl',IR,-.3,3.7,0,.16,.8,.16],['sph','*#9fe8ff',1.7,1.7,0,1.5,1.5,2.2],['cone','#d8452f',-3.1,1.5,0,1.6,1.2,1.6,0,1.571],['box','#d8452f',-2.4,2.6,0,.9,.8,.14]];
 function siteModel(k,l){ const g=new T.Group(),lk=k==='lake',il=k==='isle';
+  if(k==='sub'){ const Lv=Math.floor(l), wy=SEA-siteY(k); if(!Lv) return put(g,'sign',0,0,.2,.8),g; const p=[]; for(let i=0;i<20;i++) p.push(['box',i%3?'#a8744a':'#c08a52',0,wy+.75,-2.4-i*.72,2.8,.14,.66,(hash(i,5)-.5)*.03]); for(let i=0;i<5;i++) for(const q of [-1.3,1.3]) p.push(['cyl','#6d4a34',q,wy-1,-3-i*3.3,.3,4.4,.3],['sph',Lv>3?'*#ffd98a':'#c8503c',q,wy+1.45,-3-i*3.3,.3,.26,.3]);
+    g.add(model('subpier'+(Lv>3),p)); put(g,'tent',4.6,1.4,-.5,1.3); g.add(model('bar2',[...barrel(-3.4,.6,0,1.6),...barrel(-4.1,1.2,0,1.4)])); if(MD&&MD.pier){ const d=statObj('pier',7,4); d.position.set(0,wy-.9,-19.5); g.add(d); }
+    if(Lv>1&&l===Lv){ const s0=new T.Group(), s=new T.Group(), b=MD&&MD.sub?statObj('sub',6.4,5.4):model('subm',SUBP); s.position.y=-2.2; s0.add(s); s.add(b); if(Lv>2) s.add(model('subbag',[-1,1].flatMap(e=>[['sph','*#9ff0c8',-.4,2.9,e*3,1.7,1.3,1.3],['box',IR,-.4,2.9,e*2.4,.2,.2,.8]]))); if(Lv>3) s.add(model('sublamp',[['sph','*#fff2b0',3.1,3.3,0,.8,.8,.8],['cyl',IR,2.7,3.3,0,.24,.5,.24,0,1.571]])); s0.position.set(5.4,wy,-14); s0.rotation.y=1.571; s0.userData.bob=1; g.add(s0); g.userData.subm=s; } return g; }
+  if(k==='pad'){ const Lv=Math.floor(l); if(!Lv) return put(g,'sign',0,0,.2,.8),g; g.add(model('padbase',PADBASE)); if(MD&&MD.padtower){ const t=statObj('padtower',13,13); t.position.set(-6.6,.5,0); g.add(t); } if(Lv>1&&l===Lv){ const r=MD&&MD.rocket?rocket3(Lv):model('rocket'+Lv,()=>rocketParts(Lv)),f=model('flame',FLAME); r.position.y=.6; f.visible=false; r.add(f); g.add(r); g.userData.rocket=r; g.userData.flame=f; } return g; }
   if(k==='bridge'){ if(!l) return put(g,'sign',0,0,-1.2,1.1),g; const p=[]; for(let i=0;i<44;i++) p.push(['box',i%3?'#a8744a':'#c08a52',2.6+i*.68,-.02,0,.62,.12,2.7,0,0,(hash(i,3)-.5)*.02]); for(let i=0;i<8;i++) for(const q of [-1.3,1.3]) p.push(['cyl','#6d4a34',3+i*4.1,-1.6,q,.3,5,.3],['box','#8a5d3b',4.9+i*4.1,.78,q,4.2,.1,.1],['sph','#c8503c',3+i*4.1,.98,q,.3,.25,.3]); g.add(model('bridge',p)); return g; }
   if(!l){ put(g,'sign',0,0,.2,.8); if(il){ put(g,'boat',-7,9,.7,1); } return g; }
   if(k==='light'){ put(g,'lighthouse',0,0,0,1.25); put(g,'house',4.5,1,-.6,1.1); return g; } if(k==='obs'){ put(g,'obs',0,0,0,1.5); return g; }
@@ -1036,7 +1149,7 @@ function settle(x,z){
     const c=model('peak',[['cone','*#bfe8ff',0,2,0,1.6,5,1.6],['cone','*#e8f8ff',.9,1.2,.3,.8,2.8,.8,0,-.3],['cone','*#e8f8ff',-.8,1.1,-.2,.8,2.6,.8,0,.35]]); c.position.set(30,World.surf(30,262)+16,262); c.scale.setScalar(1.6); scene.add(c); const b=new T.Mesh(new T.CylinderGeometry(.5,2.2,150,14,1,true),new T.MeshBasicMaterial({color:'#bfe8ff',transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide})); b.position.set(30,World.surf(30,262)+92,262); scene.add(b); }
   World.nodes.forEach((n,i)=>{ const d=Math.hypot(n.x-x,n.z-z),o=wild.get(i),far=n.kind==='hard'?150:85; if(d<far&&!o){ const m=nodeModel(n.kind,i),wet=n.kind==='pearl'||n.kind==='duck'; m.position.set(n.x,(wet?SEA+.02:height(n.x,n.z)),n.z); m.rotation.y=hash(i,4)*6.28; const live=!!BEAST[n.kind]||n.kind==='crab'||n.kind==='duck'; Object.assign(m.userData,{node:i,s:0,on:false,kind:n.kind,job2:n.kind,wait:hash(i,2)*4,ph:hash(i,3)*6,to:[n.x,n.z],wet}); if(live){ const q=n.kind==='stag'?7:4.5; m.userData.box=[n.x-q,n.x+q,n.z-q,n.z+q]; } wild.set(i,add(m)); }
     else if(o&&d>far+15){ gone(o); pick.splice(pick.indexOf(o),1); wild.delete(i); } });
-  for(const k in World.SITES){ const [a,b]=World.SITES[k],key='s'+k,l=G.site[k]||0,o=marks.get(key),d=Math.hypot(a-x,b-z); if(d<230&&(!o||o.userData.l!==l)){ if(o) drop(key); const m=siteModel(k,l); m.position.set(a,k==='bridge'?-.75:siteY(k),b); m.userData.site=k; m.userData.l=l; scene.add(m); marks.set(key,m); } else if(o&&d>250) drop(key); }
+  for(const k in World.SITES){ const [a,b]=World.SITES[k],key='s'+k,l=(G.site[k]||0)+(k==='pad'&&G.up||k==='sub'&&G.dn?.5:0),o=marks.get(key),d=Math.hypot(a-x,b-z); if(d<230&&(!o||o.userData.l!==l)){ if(o) drop(key); const m=siteModel(k,l); m.position.set(a,k==='bridge'?-.75:siteY(k),b); m.userData.site=k; m.userData.l=l; scene.add(m); marks.set(key,m); } else if(o&&d>250) drop(key); }
   World.pois.forEach((p,i)=>{ const key='p'+i,o=marks.get(key),d=Math.hypot(p.x-x,p.z-z); if(d<110&&!o){ const m=model('r'+p.shape,RUIN[p.shape]); m.position.set(p.x,height(p.x,p.z)-.05,p.z); m.rotation.y=hash(i,8)*6.28; m.scale.setScalar(1.15); m.userData.poi=i; scene.add(m); marks.set(key,m); } else if(o&&d>125) drop(key); }); }
 function drop(key){ const o=marks.get(key); o.traverse(a=>{ const q=herd.indexOf(a); if(q>=0) herd.splice(q,1); }); gone(o); marks.delete(key); }
 // ---- 시대별 탈것 ----  앞은 +x, 타는 자리가 x=0. lift 앉거나 서는 높이, stand 서서 몬다
@@ -1060,6 +1173,7 @@ function drive(o,dt,sp){ const u=o.userData,c=u.car,p=me.position,s=Math.sin(me.
 let bob, beacon, boat, boatKind, hoverDisc, lastWarn=0, steed=null, steedKind=null, lift=0;
 
 // ---- 카메라와 조작 ----
+const ERA=()=>Math.min(6,G.era); // 마을과 사람의 모습은 미래 시대까지 있다
 const C={x:0,z:-1,yaw:0,d:36,pad:{r:0,b:0}}; let on={}, held=false, digOn=false, walking=true, me=null, goal=null, stuck=0, phase=0, armed=0;
 const L={yaw:0,pitch:.16,d:4.3}, keys={x:0,y:0,run:false}, eye=new T.Vector3();
 let air=0, vy=0, top=0, route=null, chop=false; // 점프: air 발밑 높이, vy 오르는 빠르기, top 발의 실제 높이 / route 지도에 찍은 곳까지의 길
@@ -1098,7 +1212,7 @@ function leave(why){ if(!route) return; const r=route; route=null; stuck=0; if(r
 const parked=()=>!!Farm.RIDE[G.ride]&&inCave(), stride=()=>afloat()?(G.tools.ship?1.7:1.05)*Farm.pace(G,true):Farm.pace(G,false,parked()); // 수레와 차는 동굴 밖에 세워 둔다
 // ask: 공중에서 누른 점프를 .15초 기억해 두었다가 땅에 닿자마자 뛴다. 연달아 넘을 때 누름이 씹히지 않는다
 let ask=0;
-function jump(){ if(!walking||!me||afloat()) return false; if(air>0||vy){ ask=.15; return false; } vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
+function jump(){ if(ALOFT()){ FL.vy=Math.min(2.4,FL.vy+1.4); on.jump&&on.jump(true); return true; } if(!walking||!me||afloat()) return false; if(air>0||vy){ ask=.15; return false; } vy=5.3; top=me.position.y; on.jump&&on.jump(true); return true; }
 function fly(dt){ if(!vy&&!air) return; const p=me.position; vy-=14*dt; top+=vy*dt; if(vy>0&&inCave()&&top+1.5>World.ceilY(p.x,p.z)) vy=0; ask-=dt; if(top<=p.y||afloat()){ air=vy=0; on.jump&&on.jump(false); if(ask>0) jump(); ask=0; } else air=top-p.y; }
 function stroll(dt){ let x=keys.x,y=keys.y,p=me.position,dx=0,dz=0,n=Math.hypot(x,y),sp=0;
   if(n>.05){ goal=null; leave('hand'); n=Math.max(1,n); dx=(x*Math.cos(L.yaw)-y*Math.sin(L.yaw))/n; dz=(-x*Math.sin(L.yaw)-y*Math.cos(L.yaw))/n; sp=(keys.run?5.2:3.3)*(G.tools.boots?1.2:1)*(G.perk.walk?1.12:1)*stride(); L.yaw-=x/n*dt*.75; if(stuck>1.5) scr=true; if(scr) sp=Math.min(sp,1.5); }
@@ -1132,7 +1246,7 @@ let camK=1;
 function placeWalk(snap,dt){ const p=me.position, k=1-Math.exp(-dt*12), t=new T.Vector3(p.x,p.y+.8+lift*.8+air*.45,p.z); if(snap) eye.copy(t); else eye.lerp(t,k);
   const q=Math.max(L.pitch,.1), up=Math.min(0,L.pitch-.1), cv=inCave(), dirx=Math.sin(L.yaw)*Math.cos(q),diry=Math.sin(q),dirz=Math.cos(L.yaw)*Math.cos(q); let d=L.d*(1+up*.35)*(steed&&steed.userData.car?1.35:1);
   if(cv) for(let s=.5;s<=d;s+=.3){ const x=eye.x+dirx*s,z=eye.z+dirz*s,y=eye.y+diry*s,c=World.cave(x,z); if(c>-.1&&World.surf(x,z)>y||y>World.ceilY(x,z,c)-.25&&c<1.3){ d=Math.max(.9,s-.35); break; } }
-  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g;
+  cam.position.set(eye.x+dirx*d,eye.y+diry*d,eye.z+dirz*d); if(!cv&&!ALOFT()){ const g=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.5; if(cam.position.y<g) cam.position.y=g;
     // 언덕 마루나 벼랑 턱이 주인공과 카메라 사이를 막으면 그 앞까지(2.4보다 가깝게는 말고) 당겨 와 비탈 위에서 내려다본다. 당길 때는 빨리, 풀 때는 천천히
     const cx=cam.position.x-eye.x,cy=cam.position.y-eye.y,cz=cam.position.z-eye.z,len=Math.hypot(cx,cy,cz); let f=1; for(let s=.6;s<len-.2;s+=.35){ const r=s/len,y=eye.y+cy*r; if(foot(eye.x+cx*r,eye.z+cz*r,y)>y+.05){ f=Math.min(1,Math.max(2.4,s-.45)/len); break; } }
     camK=snap?f:lerp(camK,f,1-Math.exp(-dt*(f<camK?16:2.5))); if(camK<.999){ cam.position.set(eye.x+cx*camK,eye.y+cy*camK,eye.z+cz*camK); const g2=Math.max(foot(cam.position.x,cam.position.z,cam.position.y),SEA)+.45; if(cam.position.y<g2) cam.position.y=g2; } }
@@ -1141,7 +1255,7 @@ function place(){ const k=ss(12,33,C.d), pitch=lerp(.72,.34,k); cam.position.set
   const g=height(cam.position.x,cam.position.z)+2.5; if(cam.position.y<g) cam.position.y=g; cam.lookAt(C.x,1+k*3.2,C.z); }
 function size(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.fov=walking?(w<h?66:52):(w<h?62:46); cam.setViewOffset(w,h,C.pad.r/2,C.pad.b/2,w,h); fxSize(); }
 const ray=new T.Raycaster(), P=new T.Vector2(), flat=new T.Plane(new T.Vector3(0,1,0),0);
-function hit(x,y,tilesOnly){
+function hit(x,y,tilesOnly){ if(ALOFT()) return null;
   P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam);
   const objs=tilesOnly?[]:pick.filter(o=>o.visible&&(!walking||Math.hypot(o.position.x-cam.position.x,o.position.z-cam.position.z)<70)).concat([...marks.values()]).concat(tiles.filter(t=>t.o&&t.key[0]!=='p').map(t=>t.o)).concat(people.filter(o=>o.userData.folk&&o.visible));
   const h=ray.intersectObjects(tilesOnly?objs:[...objs,woods],true)[0];
@@ -1200,19 +1314,22 @@ function sync(){
           if(t.crop){ V.crop=model('c'+t.crop,cropParts(t.crop)); V.crop.position.y=.2; V.o.add(V.crop); V.flag=model('flag',[['pyr','*#ffe08a',0,.16,0,.26,.32,.26],['pyr','*#ffc94a',0,-.12,0,.26,.24,.26,0,Math.PI]]); V.flag.scale.setScalar(.6); V.flag.visible=false; V.o.add(V.flag); V.bar=growBar(); V.o.add(V.bar); } }
         else V.o=bld(t.b); if(Farm.BUILD[t.b].hands&&t.b!=='drone') V.o.add(lampFor(t.b)); if(t.b==='pen') for(const [x,z,a] of [[-.2,.3,-.5],[.2,-.35,-2.2]]){ const q=sheep(); q.position.set(x,0,z); q.rotation.y=a; q.scale.setScalar(.85); V.o.add(q); herd.push(q); }
         V.o.position.copy(at(i)); V.o.userData.tile=i; V.pop=0; scene.add(V.o); } }
-    if(V.o&&t&&t.b!=='plot'&&!NOPAD.has(t.b)&&V.padEra!==G.era){ if(V.pad) V.o.remove(V.pad); V.pad=model('pad'+G.era,padParts(G.era)); V.o.add(V.pad); V.padEra=G.era; }
+    if(V.o&&t&&t.b!=='plot'&&!NOPAD.has(t.b)&&V.padEra!==ERA()){ if(V.pad) V.o.remove(V.pad); V.pad=model('pad'+ERA(),padParts(ERA())); V.o.add(V.pad); V.padEra=ERA(); }
     if(t&&t.b==='plot'){ V.soil.children[0].material.color.set('#9a7350').lerp(col.set('#4c3226'),t.soil/100); if(V.crop){ const s=.18+.82*t.g; V.crop.scale.set(.6+.4*t.g,s,.6+.4*t.g); V.ripe=t.g>=1; V.g=t.g; V.stall=!Farm.grows(G,i); } }
   });
-  const ids=Object.keys(G.folk||{}).filter(k=>LOOK[k]), want=Math.min(12,Math.max(Farm.hands(G),ids.length)), key='person'+G.era+ids;
-  if(people.length!==want||people.key!==key){ const old=people.map(p=>p.position.clone()); people.forEach(p=>gone(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const K=LOOK[ids[i]], N3=MD&&MD[ids[i]||'farmer'], o=N3?villager(ids[i]||'farmer',i):person(G.era,false,i,K), ks=N3?o.scale.x:K?K.s:.7, ty=N3?1.85+.2/ks:1.92; o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2,folk:K&&ids[i]}); if(old[i]){ o.position.copy(old[i]); o.userData.to=[old[i].x,old[i].z]; } else for(let n=0;n<30&&solid(o.position.x,o.position.z);n++) o.position.set(Math.random()*24-12,0,Math.random()*16-8); o.scale.setScalar(ks);
+  const ids=Object.keys(G.folk||{}).filter(k=>LOOK[k]), want=Math.min(12,Math.max(Farm.hands(G),ids.length)), key='person'+ERA()+ids;
+  if(people.length!==want||people.key!==key){ const old=people.map(p=>p.position.clone()); people.forEach(p=>gone(p)); people.length=0; people.key=key; for(let i=0;i<want;i++){ const K=LOOK[ids[i]], N3=MD&&MD[ids[i]||'farmer'], o=N3?villager(ids[i]||'farmer',i):person(ERA(),false,i,K), ks=N3?o.scale.x:K?K.s:.7, ty=N3?1.85+.2/ks:1.92; o.position.set(rnd()*12-6,0,rnd()*8-4); Object.assign(o.userData,{to:[0,0],wait:rnd()*2,folk:K&&ids[i]}); if(old[i]){ o.position.copy(old[i]); o.userData.to=[old[i].x,old[i].z]; } else for(let n=0;n<30&&solid(o.position.x,o.position.z);n++) o.position.set(Math.random()*24-12,0,Math.random()*16-8); o.scale.setScalar(ks);
       if(K){ const u=o.userData, n=Farm.FOLK[ids[i]].name; u.tag=tag(n,'#2b2a35','#fff',34+n.length*32); u.tag.position.y=ty; u.tag.scale.multiplyScalar(1/ks); u.bang=tag('!','#f2b632','#2b2a35',56); u.bang.position.y=ty+.44/ks; u.bang.scale.multiplyScalar(1/ks); o.add(u.tag,u.bang); }
       scene.add(o); people.push(o); } }
   if(ZOO.dog&&!dog!==!ids.length){ if(dog){ gone(dog); dog=null; } else { dog=baked('dog'); dog.position.set(2.5,0,8.6); Object.assign(dog.userData,{to:[2.5,8.6],wait:1}); scene.add(dog); } } // 마을 개는 첫 이웃과 함께 온다
-  if(!me||me.era!==G.era){ const old=me; me=HD?hero(G.era):person(G.era,true); me.era=G.era; me.scale.setScalar(.75); if(old){ gone(old); if(heroTex[old.era]){ heroTex[old.era].dispose(); delete heroTex[old.era]; } me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,13.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); if(!old) unstick(); }
-  if(yardEra!==G.era){ yardEra=G.era; dress(G.era); }
-  if(markEra!==G.era){ if(landmark) gone(landmark); markEra=G.era; landmark=model('mark'+G.era,MARK[G.era]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
-  if(G.won&&!orbit){ orbit=model('orbit',ORBIT); orbit.position.set(-6,17,-75); orbit.rotation.y=.3; scene.add(orbit); }
-  if(!G.won&&orbit){ gone(orbit); orbit=null; }
+  if(!me||me.era!==ERA()){ const old=me; me=HD?hero(ERA()):person(ERA(),true); me.era=ERA(); me.scale.setScalar(.75); if(old){ gone(old); if(heroTex[old.era]){ heroTex[old.era].dispose(); delete heroTex[old.era]; } me.position.copy(old.position); me.rotation.y=old.rotation.y; } else { const q=G.pos&&World.inside(...G.pos,6)&&!World.hot(...G.pos)?G.pos:[1.2,13.5]; me.position.set(q[0],foot(q[0],q[1],-50),q[1]); me.rotation.y=Math.PI; placeWalk(true,0); lay(q[0],q[1],true); } scene.add(me); if(!old) unstick(); }
+  if(yardEra!==ERA()){ yardEra=ERA(); dress(ERA()); }
+  if(markEra!==ERA()){ if(landmark) gone(landmark); markEra=ERA(); landmark=model('mark'+ERA(),MARK[ERA()]); landmark.position.set(15,height(15,-31)-.3,-31); landmark.rotation.y=-.3; landmark.scale.setScalar(1.15); scene.add(landmark); }
+  { const pl=PN(); if(pl!==wasUp&&me){ const was=wasUp; wasUp=pl; if(station){ gone(station); station=null; stKey=''; } if(seaG){ gone(seaG); seaG=null; } fxD=null; me.visible=true; goal=route=null; air=vy=0; FL.vx=FL.vz=FL.vy=0; FL.h=.9; const u=me.userData; if(u.body){ u.body.rotation.x=u.body.rotation.z=0; }
+      if(pl){ ORB.y=pl==='sea'?-500:600; const [x,z]=orbAt(Farm.OCORE); me.position.set(x+1.2,ORB.y+.9,z+1.2); if(pl==='sea') buildSea(); else if(!globe){ globe=makeGlobe(); scene.add(globe); } } else { const sea=was==='sea',[x,z]=World.SITES[sea?'sub':'pad'],dz=sea?2:9; me.position.set(x+2,foot(x+2,z+dz,50),z+dz); stand=[1e9,1e9]; lay(me.position.x,me.position.z,true); }
+      if(globe) globe.visible=pl==='orb'; if(walking) placeWalk(true,0); } if(pl&&pl===wasUp) buildStation(); helm(!!pl&&pl===wasUp); }
+  if((G.won||G.era>6)&&!orbit){ orbit=model('orbit',ORBIT); orbit.position.set(-6,17,-75); orbit.rotation.y=.3; scene.add(orbit); }
+  if(!G.won&&G.era<7&&orbit){ gone(orbit); orbit=null; }
 }
 // ---- 마을 사람들: 일손 가운데 앞의 몇이 이름과 제 모습을 가진 이웃이 된다 ----
 let dog=null;
@@ -1244,7 +1361,13 @@ function atmosphere(dt){ const p=walking?me.position:{x:0,y:0,z:0}; if((fresh-=d
   const sn=W8.snow>W8.rain; uni.amt.value=(sn?W8.snow:W8.rain)*open*(walking?1:.6); rain.visible=uni.amt.value>.02; uni.fall.value.set(sn?1.2:2.5+W8.storm*7,sn?1.9:19,sn?.02:.55,sn?.6:0);
   lightning(dt,W8.storm>.6&&D<.5);
   torch.position.set(p.x+.3,p.y+1.5,p.z+.2); torch.intensity=(G.tools.torch?16:3)*D*(1-dq*.62)*(.93+Math.sin(tick*13)*.05+Math.sin(tick*29)*.03)+(1-day)*open*(G.tools.torch?6:1.5)*(walking?1:0); let nd=1e9; spark.intensity=0; const ht=walking?ss(17,3,World.lavaD(p.x,p.z)):0; glowMat.opacity=lerp(.08,.24,1-day)*(1+Math.sin(tick*1.3)*.08); if(homeMat){ const n=ss(.45,.95,1-day); homeMat.visible=doorMat.visible=n>.01; homeMat.opacity=n*.5*(1+Math.sin(tick*2.1)*.05); doorMat.opacity=n*.9; } spark.color.set(ht>0?'#ff6a20':'#7fd8ff'); if(ht>0){ let b=1e9; for(const f of [[208,75],[219,75],[213,87],...World.FLOW]){ const q=Math.hypot(f[0]-p.x,f[1]-p.z); if(q<b){ b=q; spark.position.set(lerp(p.x,f[0],Math.min(1,4/q)),p.y+.6,lerp(p.z,f[1],Math.min(1,4/q))); } } spark.intensity=ht*(9+Math.sin(tick*5)*1.2); } else if(dq>.3){ for(const [a,b] of clumps){ const q=Math.hypot(a-p.x,b-p.z); if(q<nd){ nd=q; const k=Math.min(1,1.6/Math.max(.1,q)); spark.position.set(lerp(a,p.x,k),p.y+1.3,lerp(b,p.z,k)); } } spark.color.set('#5ff0e0'); spark.intensity=11*dq; } else if(D>.2) for(const [i,o] of wild) if(o.userData.kind==='crystal'&&o.userData.on){ const q=o.position.distanceToSquared(me.position); if(q<nd){ nd=q; spark.position.copy(o.position).y+=1; spark.intensity=9*D; } }
-  floats.forEach((o,i)=>{ o.position.y=SEA+.25+Math.sin(tick*.8+i*2)*.12; o.rotation.z=Math.sin(tick*.6+i)*.025; }); dome.position.copy(cam.position); water.position.x=cam.position.x; water.position.z=cam.position.z; }
+  if(DEEP()){ // 바닷속: 위에서 내려오는 옅은 빛, 등대를 이을수록 멀리 보인다
+    uni.night.value=.12; uni.dusk.value=uni.cover.value=uni.gloom.value=uni.haze.value=0; sun.color.set('#d8f6ff'); sun.intensity=1.7; uni.sun.value.set(.25,.93,.2).normalize(); uni.rim.value.copy(sun.color).multiplyScalar(.5); hemi.color.set('#a8e8ff'); hemi.groundColor.set('#e8dca0'); hemi.intensity=1.5;
+    FC.set('#2a86a8'); scene.fog.color.copy(FC); uni.fogc.value.copy(FC).convertLinearToSRGB(); scene.fog.near=5; scene.fog.far=Farm.seaReach(G)+16; rain.visible=false; uni.amt.value=0; torch.intensity=spark.intensity=0; }
+  else if(ALOFT()){ // 정거장: 별이 뜬 까만 하늘, 센 햇빛, 발아래에서 올라오는 푸른 빛
+    uni.night.value=1; uni.dusk.value=uni.cover.value=uni.gloom.value=uni.haze.value=0; sun.color.set('#fff6e8'); sun.intensity=3.3; uni.sun.value.set(.45,.75,.35).normalize(); uni.rim.value.copy(sun.color).multiplyScalar(1); hemi.color.set('#b8c8ff'); hemi.groundColor.set('#4f86d8'); hemi.intensity=1.25;
+    FC.set('#2b6cb0'); scene.fog.color.copy(FC); uni.fogc.value.copy(FC).convertLinearToSRGB(); scene.fog.near=4000; scene.fog.far=20000; rain.visible=false; uni.amt.value=0; torch.intensity=spark.intensity=0; }
+  floats.forEach((o,i)=>{ o.position.y=SEA+.25+Math.sin(tick*.8+i*2)*.12; o.rotation.z=Math.sin(tick*.6+i)*.025; }); dome.position.copy(cam.position); dome.visible=water.visible=!DEEP(); scene.background=DEEP()?FC:null; water.position.x=cam.position.x; water.position.z=cam.position.z; WN.value=ALOFT()?0:uni.night.value; water.scale.setScalar(ALOFT()?2.2:1); }
 // ---- 안내: 찾을 것의 작은 그림과 그 위에 띄우는 표시 ----
 // 작은 그림은 게임 속 물건을 화면 한구석에 잠깐 그려서 뜬다. 같은 frame의 본 그림이 그 자리를 덮으므로 눈에 보이지 않는다
 const shots={}, shotKind={}, shotQ=[], wants=[]; let kid, shotScene, shotCam, shotCan, shotDark, shotS=-1, wantList=[];
@@ -1288,7 +1411,7 @@ function frame(dt){
     if(bed){ const h=tiles.find(t=>t.o&&Farm.BUILD[t.key]&&Farm.BUILD[t.key].hands); if(h){ u.to=[h.o.position.x+1,h.o.position.z+.9]; if(Math.hypot(u.to[0]-q.x,u.to[1]-q.z)<.3) u.wait=1; } }
     else if(yard&&d<9){ if(d>1.7){ u.to=[m.x,m.z]; u.wait=0; } else u.wait=Math.max(u.wait,.5); }
     const x=q.x, z=q.z; walk(dog,[-12.8,12.8,-8.3,8.1],run?2.7:1.1,dt); pose(dog,dt,Math.hypot(q.x-x,q.z-z)>1e-5?(run?1.6:.6):0); }
-  if(walking) stroll(dt);
+  if(fxD) sink(dt); else if(fxR) rise(dt); else if(walking) (ALOFT()?drift:stroll)(dt);
   feel(dt);
   if(!calm) for(const q of herd) pose(q,dt,0);
   if(orbit&&!calm) orbit.rotation.z+=dt*.05;
@@ -1296,12 +1419,12 @@ function frame(dt){
   puffs.forEach((p,i)=>{ const src=smoke[i%Math.max(1,smoke.length)]; p.m.visible=!calm&&!!src; if(!src) return; p.a+=dt*.28; if(p.a>1) p.a-=1; const q=MD&&PUFF[src.key]; p.m.position.copy(src.o.position); if(q){ p.m.position.x+=q[0]; p.m.position.z+=q[2]; } p.m.position.y=(q?q[1]:1.4+(src.key==='factory'?1.4:src.key==='fire'?-.5:.5))+p.a*2.6; p.m.position.x+=Math.sin(p.a*4+i)*.25+p.a*.7; p.m.scale.setScalar(.25+p.a*.75); p.m.material.opacity=.26*(1-p.a); });
   if(ghost) ghost.position.y=.1+(calm?0:Math.sin(tick*5)*.05);
   R.shadowMap.needsUpdate=(++beat%2===0); // 그림자는 두 장에 한 번만 다시 그려 가볍게
-  me.visible=true; if(walking) placeWalk(false,dt); else place();
+  me.visible=!fxR; if(fxR); else if(walking) placeWalk(false,dt); else place();
   const fx=walking?me.position.x-Math.sin(L.yaw)*13:C.x,fz=walking?me.position.z-Math.cos(L.yaw)*13:C.z-6; uni.focus.value.set(fx,fz); uni.span.value=walking?42:66; uni.me.value.set(me.position.x,me.position.z);
   const e=walking?19:32,sx=Math.round((walking?fx+Math.sin(L.yaw)*4:0)/2)*2,sz=Math.round((walking?fz+Math.cos(L.yaw)*4:0)/2)*2,sc=sun.shadow.camera; sun.target.position.set(sx,0,sz); sun.position.copy(uni.sun.value).multiplyScalar(45).add(sun.target.position); if(sc.right!==e){ sc.left=sc.bottom=-e; sc.right=sc.top=e; sc.updateProjectionMatrix(); }
   for(const f of flowers) f.visible=uni.snow.value<.5&&['home','field','plain','valley','lake'].includes(place_);
   for(const g of flies){ const u=g.userData,a=calm?u.p:u.p+tick*.35,w=calm?.4:Math.sin(tick*16+u.p)*.9; g.visible=uni.snow.value<.3&&uni.night.value<.5&&W8.rain<.2&&['home','field','plain','valley','lake'].includes(place_); const x=(walking?me.position.x:C.x)+Math.sin(a*.9+u.p)*(3+u.p%4),z=(walking?me.position.z-2:C.z)+Math.cos(a*.7+u.p*2)*(3+u.p%3); g.position.set(x,Math.max(height(x,z),SEA)+.75+Math.sin(a*2.3)*.3,z); g.rotation.y=a; u.a.rotation.z=w; u.b.rotation.z=-w; }
-  const birdy=place_==='waste'?'#3a2c2a':place_==='isle'||place_==='sea'||place_==='lake'?'#ffffff':null, hall=W8.dark>.3; for(const g of birds){ const u=g.userData,a=u.p+tick*(.22+u.i*.012),R1=hall?2.5+u.i*.35:10+u.i*2.4,w=calm?.2:Math.sin(tick*(hall?13:7)+u.p)*.7; g.visible=walking&&W8.storm<.5&&(hall||uni.night.value<.6); const bx=hall?16:me.position.x,bz=hall?234:me.position.z-6; g.position.set(bx+Math.cos(a)*R1,(hall?4.2+(u.i%4)*.5:Math.max(me.position.y,0)+9+u.i*1.1)+Math.sin(a*2)*.5,bz+Math.sin(a)*R1); g.rotation.y=-a+Math.PI; g.scale.setScalar(hall?.42:.8); u.a.rotation.z=w; u.b.rotation.z=-w; u.mt.color.set(birdy&&!hall?birdy:['#e8604a','#4fb8a8','#8fc94a','#f0b83c'][u.i%4]); }
+  const birdy=place_==='waste'?'#3a2c2a':place_==='isle'||place_==='sea'||place_==='lake'?'#ffffff':null, hall=W8.dark>.3; for(const g of birds){ const u=g.userData,a=u.p+tick*(.22+u.i*.012),R1=hall?2.5+u.i*.35:10+u.i*2.4,w=calm?.2:Math.sin(tick*(hall?13:7)+u.p)*.7; g.visible=walking&&!PN()&&W8.storm<.5&&(hall||uni.night.value<.6); const bx=hall?16:me.position.x,bz=hall?234:me.position.z-6; g.position.set(bx+Math.cos(a)*R1,(hall?4.2+(u.i%4)*.5:Math.max(me.position.y,0)+9+u.i*1.1)+Math.sin(a*2)*.5,bz+Math.sin(a)*R1); g.rotation.y=-a+Math.PI; g.scale.setScalar(hall?.42:.8); u.a.rotation.z=w; u.b.rotation.z=-w; u.mt.color.set(birdy&&!hall?birdy:['#e8604a','#4fb8a8','#8fc94a','#f0b83c'][u.i%4]); }
   if(bob&&bob.visible) bob.children[0].position.y=SEA+(bob.userData.bite?-.12+Math.sin(tick*22)*.07:Math.sin(tick*2)*.03);
   if(beat%3===0) lay(walking?me.position.x-Math.sin(L.yaw)*8:0,walking?me.position.z-Math.cos(L.yaw)*8:0,false); plantTrees(walking?me.position.x:0,walking?me.position.z:0);
   for(const m of marks.values()){ const u=m.userData; if(u.pet&&!calm){ const v=u.rig?.5:.25; walk(m,u.box,v,dt); if(u.rig) pose(m,dt,u.wait<=0?v:0); } for(const o of m.children) if(o.userData.heart){ o.position.y+=Math.sin(tick*3+m.position.x)*.004; o.rotation.y=tick*1.5; } }
@@ -1312,23 +1435,28 @@ function frame(dt){
       const p=w.o?w.o.position:w.at?spot(w.at):at(w.tile), u=w.o&&w.o.userData; if(u&&u.top===undefined){ const s=w.o.scale.x||1; u.top=clamp((new T.Box3().setFromObject(w.o).max.y-p.y)/s*(u.full||1),.7,2.6); }
       const q=Math.hypot(p.x-me.position.x,p.z-me.position.z), k=clamp(q/9,1,2.4); m.visible=true; m.position.copy(p); m.children[0].scale.setScalar((w.o?(u.job==='rabbit'?.6:1):1.1)*(1+Math.sin(tick*5)*.08)); m.children[1].position.y=(u?u.top:w.at?1:.45)+.45*k+(calm?0:Math.sin(tick*4)*.12); m.children[1].scale.setScalar(k); m.children[1].rotation.y=tick*2; } }
   { const w=walking&&wantList.find(w=>w.kid); if(w&&!kid){ kid=MD&&MD.sori?villager('sori',0,.82):person(0,false,1); if(!MD||!MD.sori) kid.scale.setScalar(.5); scene.add(kid); } if(kid){ kid.visible=!!w; if(w){ kid.position.copy(spot(w.at)); kid.rotation.y=Math.atan2(me.position.x-w.at[0],me.position.z-w.at[1]); } } } // 길 잃은 아이는 그 자리에 서서 이쪽을 본다
-  cam.near=walking?.12:.5; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(scene,cam); fxDraw();
+  { const up=ALOFT(); cam.near=up?.3:walking?.12:.5; cam.far=up?9000:900; if(orbit){ if(up) orbit.position.set(ORB.x-34,ORB.y+9,ORB.z-30); else orbit.position.set(-6,17,-75); } } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(scene,cam); fxDraw();
 }
 const waterAt=(x,z)=>World.lakeQ(x,z)<78?'lake':(x>60&&x<140&&z>-30&&z<100)||(x<-55&&z>25)&&World.region(x,z)!=='sea'?'river':'sea';
 return { blocks, init, frame, sync, hit, at, zoom, pan, screen,
-  bind(g,h){ if(G!==g&&me){ gone(me); me=null; route=null; air=vy=0; } G=g; on=h; markEra=-1; }, get pos(){ return me&&[me.position.x,me.position.z]; }, get yaw(){ return L.yaw; }, get heading(){ return me?me.rotation.y:0; }, get eye(){ return walking?null:[C.x,C.z,C.yaw]; }, get pitch(){ return L.pitch; }, get region(){ return place_; }, get cave(){ return W8.dark>.4; }, get afloat(){ return !!boatKind; }, get air(){ return air; }, jump, get auto(){ return route; }, travel(x,z){ goal=null; stuck=0; route=plan(x,z); }, halt(){ route=null; },
-  look(y,p){ L.yaw=y; L.pitch=p; }, teleport(x,z){ me.position.set(x,foot(x,z,-50),z); goal=route=null; air=vy=0; stand=[1e9,1e9]; lay(x,z,true); placeWalk(true,0); sync(); },
+  bind(g,h){ if(G!==g&&me){ gone(me); me=null; route=null; air=vy=0; wasUp=false; if(station){ gone(station); station=null; stKey=''; } if(globe) globe.visible=false; fxR=null; } G=g; on=h; markEra=-1; }, get pos(){ return me&&[me.position.x,me.position.z]; }, get yaw(){ return L.yaw; }, get heading(){ return me?me.rotation.y:0; }, get eye(){ return walking?null:[C.x,C.z,C.yaw]; }, get pitch(){ return L.pitch; }, get region(){ return place_; }, get cave(){ return W8.dark>.4; }, get afloat(){ return !!boatKind; }, get air(){ return air; }, jump, get auto(){ return route; }, travel(x,z){ if(ALOFT()) return; goal=null; stuck=0; route=plan(x,z); }, halt(){ route=null; },
+  look(y,p){ L.yaw=y; L.pitch=p; }, teleport(x,z){ if(ALOFT()) return; me.position.set(x,foot(x,z,-50),z); goal=route=null; air=vy=0; stand=[1e9,1e9]; lay(x,z,true); placeWalk(true,0); sync(); },
   near5(){ return !walking||!me||Math.hypot(me.position.x,me.position.z)<40; },
   cast(on){ if(!bob){ bob=new T.Group(); bob.add(model('bob',[['sph','#e2483c',0,.06,0,.22,.22,.22],['cyl','#fff4dc',0,.2,0,.05,.22,.05]]),new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#fff8e8'})),model('rod',[['tap','#8a5d3b',0,.7,0,.05,1.5,.05]])); scene.add(bob); } bob.visible=!!on; bob.userData.bite=on==='bite'; if(!on||on==='bite') return; const a=me.rotation.y,p=me.position,s=Math.sin(a),c=Math.cos(a); let d=2.5; while(d<8&&height(p.x+s*d,p.z+c*d)>SEA-.3) d+=.5; d+=1;
     const A=new T.Vector3(p.x+s*.25,p.y+.5,p.z+c*.25),R=bob.children[2]; R.position.copy(A); R.rotation.set(.7,a,0,'YXZ'); bob.children[0].position.set(p.x+s*d,SEA,p.z+c*d); const tip=new T.Vector3(0,1.45,0).applyEuler(R.rotation).add(A),e=bob.children[0].position,L1=[]; for(let i=0;i<=12;i++){ const k=i/12; L1.push(new T.Vector3(lerp(tip.x,e.x,k),lerp(tip.y,e.y+.2,k)-Math.sin(k*3.14)*.35,lerp(tip.z,e.z,k))); } bob.children[1].geometry.setFromPoints(L1); },
   shore(){ if(!me) return null; const p=me.position; for(const d of [1,3,5]){ const x=p.x+Math.sin(me.rotation.y)*d,z=p.z+Math.cos(me.rotation.y)*d; if(height(x,z)<SEA-.55&&!(bridge()&&World.deck(x,z)&&d<2)) return waterAt(x,z); } return null; }, waterAt, get stride(){ return phase; }, get herd(){ return herd; },
   keys, get walking(){ return walking; }, walk(v){ walking=v; goal=route=null; air=vy=0; keys.x=keys.y=0; if(!v&&me){ C.x=clamp(me.position.x*.5,-6,6); C.z=-1; } unstick(); size(); if(v&&me) placeWalk(true,0); }, unstick,
-  go(h,done){ route=null; const p=h.far||(h.o?h.o.position:at(h.tile)), r=h.site?4.5:h.pet?2.4:h.sign!==undefined?2.6:h.poi!==undefined?3:h.job==='fish'?9:h.tile!==undefined?1.5:1.6; if(h.job==='fish'&&me.position.z>-20) goal={x:3,z:-24,reach:1.5,done}; else goal={x:p.x,z:p.z,reach:r,done}; stuck=0; },
-  stroll(x,y){ P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam); const o=ray.ray.origin,d=ray.ray.direction; for(let t=1;t<90;t+=.35){ const X=o.x+d.x*t,Z=o.z+d.z*t,Y=o.y+d.y*t; if(Y<foot(X,Z,me.position.y)){ goal={x:X,z:Z,reach:.2}; route=null; stuck=0; return; } } },
-  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9; for(const o of people) if(o.userData.folk&&o.visible){ const dx=o.position.x-p.x,dz=o.position.z-p.z,q=Math.hypot(dx,dz); if(q<2.2&&(dx*Math.sin(me.rotation.y)+dz*Math.cos(me.rotation.y))>q*.3) return {folk:o.userData.folk,o}; } // 바라보고 선 이웃이 먼저
+  go(h,done){ if(ALOFT()&&!h.orb&&h.sea===undefined) return; route=null; const p=h.far||(h.o?h.o.position:at(h.tile)), r=h.site?4.5:h.pet?2.4:h.sign!==undefined?2.6:h.poi!==undefined?3:h.job==='fish'?9:h.tile!==undefined?1.5:1.6; if(h.job==='fish'&&me.position.z>-20) goal={x:3,z:-24,reach:1.5,done}; else goal={x:p.x,z:p.z,reach:r,done}; stuck=0; },
+  liftoff(done){ const s=marks.get('spad'),r=s&&s.userData.rocket; if(!r||calm) return done(); goal=route=null; fxR={t:0,r,f:s.userData.flame,s,done}; }, get up(){ return ALOFT(); }, get deep(){ return DEEP(); }, get edge(){ return DEEP()&&seaEdge; }, get out(){ return DEEP()&&!inOrb(me.position.x,me.position.z); }, dive(done){ const s=marks.get('ssub'),r=s&&s.userData.subm; if(!r||calm) return done(); goal=route=null; me.visible=false; fxD={t:0,r,done}; },
+  stroll(x,y){ P.set(x/innerWidth*2-1,1-y/innerHeight*2); ray.setFromCamera(P,cam); const o=ray.ray.origin,d=ray.ray.direction; if(ALOFT()){ const t=(ORB.y+.9-o.y)/d.y; if(t>0&&t<60){ goal={x:o.x+d.x*t,z:o.z+d.z*t,reach:.6}; } return; } for(let t=1;t<90;t+=.35){ const X=o.x+d.x*t,Z=o.z+d.z*t,Y=o.y+d.y*t; if(Y<foot(X,Z,me.position.y)){ goal={x:X,z:Z,reach:.2}; route=null; stuck=0; return; } } },
+  near(){ if(!me) return null; const p=me.position; let b=null,d=1.9;
+    if(ALOFT()){ const at=(x,z)=>({position:new T.Vector3(x,ORB.y,z),userData:{}}); let best=null,bd=1.5; for(const r of portO){ const q=Math.hypot(r.o.position.x-p.x,r.o.position.z-p.z); if(q<bd){ bd=q; best={orb:'port',c:r.c,o:r.o}; } }
+      if(DEEP()) for(const n of seaN){ const q=Math.hypot(n.g.position.x-p.x,n.g.position.z-p.z)-(Farm.SEANODE[n.i].k==='wreck'?3:.8); if(q<bd&&n.glow.visible){ bd=q; best={sea:n.i,o:n.g}; } }
+      for(const c in PS().m){ const [x,z]=orbAt(+c); for(let j=0;j<(PM()[PS().m[c]].racks||0);j++){ const q=Math.hypot(x+RACKAT[j][0]-p.x,z+RACKAT[j][1]-p.z); if(q<bd){ bd=q; best={orb:'rack',i:c*Farm.RACKS+j,o:at(x+RACKAT[j][0],z+RACKAT[j][1])}; } } }
+      if(!best){ const [x,z]=orbAt(Farm.OCORE); if(Math.hypot(x-p.x,z-p.z)<1.1) best={orb:'down',o:at(x,z)}; } return best; } for(const o of people) if(o.userData.folk&&o.visible){ const dx=o.position.x-p.x,dz=o.position.z-p.z,q=Math.hypot(dx,dz); if(q<2.2&&(dx*Math.sin(me.rotation.y)+dz*Math.cos(me.rotation.y))>q*.3) return {folk:o.userData.folk,o}; } // 바라보고 선 이웃이 먼저
     for(const o of pick) if(o.userData.on){ const q=Math.hypot(o.position.x-p.x,o.position.z-p.z)-(o.userData.spot!==undefined?.5:0); if(q<d){ d=q; b=o; } }
     for(const k of [0,.9,1.5]){ const a=Math.round((p.x+Math.sin(me.rotation.y)*k)/W+CX),c=Math.round((p.z+Math.cos(me.rotation.y)*k)/W+CZ); if(a>=0&&c>=0&&a<Farm.COLS&&c<Farm.ROWS&&G.tiles[c*Farm.COLS+a]) return {tile:c*Farm.COLS+a}; }
-    if(b) return b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}; for(const o of marks.values()) if((o.userData.pet||o.userData.sign!==undefined)&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<3.2) return o.userData.pet?{pet:o.userData.pet,o}:{sign:o.userData.sign,o}; for(const o of marks.values()) if(o.userData.site&&(G.site[o.userData.site]||0)<Farm.SITE[o.userData.site].cost.length&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<6) return {site:o.userData.site,o}; return null; },
+    if(b) return b.userData.node!==undefined?{node:b.userData.node,o:b}:{job:b.userData.job,o:b}; for(const k of ['pad','sub']){ const o=marks.get('s'+k); if(o&&(G.site[k]||0)>=Farm.SITE[k].cost.length&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<7) return {site:k,o}; } for(const o of marks.values()) if((o.userData.pet||o.userData.sign!==undefined)&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<3.2) return o.userData.pet?{pet:o.userData.pet,o}:{sign:o.userData.sign,o}; for(const o of marks.values()) if(o.userData.site&&(G.site[o.userData.site]||0)<Farm.SITE[o.userData.site].cost.length&&Math.hypot(o.position.x-p.x,o.position.z-p.z)<6) return {site:o.userData.site,o}; return null; },
   swingArm(job){ armed=.45; chop=job==='wood'; }, head(){ return screen(me.position,1.35); }, pad(r,b){ C.pad={r,b}; size(); },
   turn(a){ C.spin=(C.spin||0)+a; },
   digs(v){ digOn=!!v; sync(); }, // 땅을 일구는 중인지
