@@ -105,6 +105,12 @@ const BUILD = {
   pen:{name:'가축 우리', era:1, cost:{wood:15,fiber:15,wheat:10,meat:4}, auto:{sec:8,out:{milk:1}}, aura:{soil:.5}, tip:'젖을 얻고, 거름이 둘레 밭을 살립니다'},
   well:{name:'우물', era:1, cost:{stone:20,clay:8}, aura:{grow:.4}, tip:'둘레 밭이 40% 빨리 자랍니다'},
   scare:{name:'허수아비', era:1, cost:{wood:8,fiber:12,hide:2}, max:1, tip:'늘어난 사슴이 밭을 망치지 못합니다'},
+  // 꾸밈: 하는 일은 없고 마을을 꾸민다. hit은 몸이 막히는 반쪽 너비 [가로,세로], 없으면 밟고 지나간다
+  flowers:{name:'꽃길', era:0, cost:{fiber:6,seed:2}, deco:1, tip:'꾸밈. 꽃이 핀 디딤돌 길. 밟고 지나갈 수 있습니다'},
+  fence:{name:'울타리 (가로)', era:0, cost:{wood:6}, deco:1, hit:[1,.16], tip:'꾸밈. 옆 칸의 울타리와 이어집니다'},
+  fence2:{name:'울타리 (세로)', era:0, cost:{wood:6}, deco:1, hit:[.16,1], tip:'꾸밈. 위아래 칸의 울타리와 이어집니다'},
+  bench:{name:'벤치', era:1, cost:{wood:12,fiber:4}, deco:1, hit:[.62,.26], tip:'꾸밈. 쉬어 가는 나무 의자'},
+  lamp:{name:'가로등', era:1, cost:{wood:8,clay:4}, deco:1, hit:[.16,.16], tip:'꾸밈. 밤에 불이 켜집니다'},
   hotbed:{name:'짚 온상', era:0, cost:{wood:14,fiber:24}, aura:{winter:.5}, tip:'둘레 밭이 겨울에도 절반 빠르기로 자랍니다'},
   forge:{name:'대장간', era:2, cost:{brick:12,stone:20,copper:5}, max:1, tip:'구리를 청동으로 녹입니다'},
   mill:{name:'방앗간', era:2, cost:{wood:25,stone:25,wheat:15}, max:1, tip:'밀로 빵을 굽습니다'},
@@ -244,7 +250,13 @@ const QUEST = [
   [site('mars'), site('mars',2), site('mars',4), did('marsshot',1,'붉은별 배를 타고 화성에 내리기'), {t:'화성 기지 3칸 잇기',c:G=>[mods(G,0,'mars'),3]}, {t:'붉은 흙 언덕 12번 푸기',c:G=>[G.st.r_dune||0,12]}, {t:'마른 얼음 8번 줍기',c:G=>[G.st.r_frost||0,8]}, {t:'노을 수정 8번 캐기',c:G=>[G.st.r_gem||0,8]}, {t:'멈춘 옛 수레 찾기',c:G=>[G.st.r_probe||0,1]}, {t:'화성 기지 6칸 잇기',c:G=>[mods(G,0,'mars'),6]}, {t:'수레 차고 잇기',c:G=>[mods(G,'garage','mars'),1]}, {t:'노을 등대 2개 세우기',c:G=>[mods(G,'tower','mars'),2]}, {t:'화성 과수원 돔 2개 가꾸기',c:G=>[mods(G,'orchard','mars'),2]}, give('firegem',20,'달 마을에 노을 수정 나눠 주기'), {t:'화성과 땅을 5번 오가기',c:G=>[G.st.rtrip||0,5]}, {t:'화성에 움막 짓고 불 켜기',c:G=>[mods(G,'hut','mars'),1]}, site('calm'), site('memorial')],
 ];
 // 찾아온 일. go가 있으면 지도에 표시된 곳으로 가야 하고, 아니면 고른다. 늦으면 miss
+// 철마다의 축제: 마을 앞마당에 이웃이 모인다. 한 해에 둘(이태에 네 가지가 한 번씩)만 열려 잦지 않다. 놓쳐도 잃는 것이 없다
+const FEST = [8,15];
 const EVENT = {
+  fest0:{t:'봄 꽃놀이', m:'이웃들이 마을 앞마당에 꽃을 걸었습니다. 지도에 표시된 앞마당으로 가서 함께 놀아요.', sec:240, go:1, at:FEST, fest:1, out:()=>({seed:10,berry:12}), miss:()=>'꽃놀이가 끝났어요. 꽃놀이는 이태에 한 번 봄에 열려요'},
+  fest1:{t:'여름 낚시 대회', m:'이웃들이 앞마당에 잡은 물고기를 내걸었습니다. 지금까지 낚아 본 물고기 가짓수가 많을수록 상이 커요. 지도에 표시된 앞마당으로 가세요.', sec:240, go:1, at:FEST, fest:1, out:G=>({fish:8+3*Object.keys(G.fish).length}), miss:()=>'낚시 대회가 끝났어요. 이태에 한 번 여름에 열려요'},
+  fest2:{t:'가을 추수제', m:'이웃들이 거둔 것을 앞마당에 쌓아 놓고 기다립니다. 지도에 표시된 앞마당으로 가서 함께 나눠요.', sec:240, go:1, at:FEST, fest:1, out:G=>({[G.era>1?'bread':'berry']:14,seed:12}), miss:()=>'추수제가 끝났어요. 이태에 한 번 가을에 열려요'},
+  fest3:{t:'겨울 등불 축제', m:'이웃들이 앞마당에 등불을 걸고 모닥불을 피웠습니다. 지도에 표시된 앞마당으로 가서 몸을 녹여요.', sec:240, go:1, at:FEST, fest:1, out:()=>({cooked:10,relic:1}), miss:()=>'등불 축제가 끝났어요. 이태에 한 번 겨울에 열려요'},
   trader:{t:'떠돌이 상인', m:'짐을 잔뜩 진 상인이 들판에 쉬어 갑니다.', sec:120, trade:1},
   wolves:{t:'늑대 떼', m:'굶주린 늑대들이 우리를 맴돕니다.', sec:60, opt:[['횃불을 휘둘러 쫓기, 기력 15',{en:15},'hide',4],['고기 던져 주기',{res:'meat',n:6},'hide',1]], miss:G=>{ G.res.meat=Math.floor(has(G,'meat')*.6); return '늑대들이 고기를 훔쳐 갔어요'; }},
   drought:{t:'마른 땅', m:'비가 오지 않아 잎이 말라 갑니다.', sec:75, era:1, opt:[['강물 길어 나르기, 기력 25',{en:25},'seed',12]], miss:G=>{ G.tiles.forEach(t=>t&&t.crop&&(t.g*=.5)); return '작물이 절반쯤 시들었어요'; }},
@@ -266,7 +278,7 @@ function dist(i){ return Math.hypot((i%COLS)-(COLS-1)/2, Math.floor(i/COLS)-(ROW
 const near = i => { const x=i%COLS, y=Math.floor(i/COLS), o=[]; for(let a=-1;a<2;a++) for(let b=-1;b<2;b++){ const X=x+a,Y=y+b; if((a||b)&&X>=0&&Y>=0&&X<COLS&&Y<ROWS) o.push(Y*COLS+X); } return o; };
 
 // ---- 도감: 처음 만난 것을 지역별로 모은다. key는 j:둘레의 일, n:들의 것, p:길들인 동물, c:작물, f:물고기 ----
-const NEWS = 8; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
+const NEWS = 9; // 새로 생긴 것을 옛 기록에 한 번 알릴 때 올리는 번호
 const DEXN = {bushw:'산딸기',deerw:'들사슴',herb:'약초',rockw:'바위',woolly:'들양',rabbitw:'들토끼',copperw:'구리 바위',hard:'아름드리나무',boar:'멧돼지',mush:'숲버섯',stag:'흰사슴',pearl:'진주조개',duck:'물새',ironw:'철 바위',coalw:'석탄 바위',goat:'산양',crystal:'수정',fossil:'화석',cactus:'선인장',sandw:'규석 바위',oilw:'기름 웅덩이',gazelle:'영양',palm:'고무나무',salt:'소금밭',crab:'게',turtle:'바다거북',sulfur:'유황',obsid:'흑요석',lizard:'불도마뱀',frost:'서리꽃',star:'별조각',reindeer:'순록',wolfw:'눈늑대'};
 const DEX = (() => { const L=[['home','움막 들판',['wood','fiber','berry','stone','rabbit','clay','deer','wolf','copper','iron','coal','oil','sand'].map(j=>'j:'+j)],['crop','밭 작물',Object.keys(CROPS).map(c=>'c:'+c)]];
   for(const r of ['field','plain','valley','lake','mount','waste','isle','ember','snow']) L.push([r,World.REGIONS[r][0],[...new Set(World.nodes.filter(n=>n.r===r).map(n=>'n:'+n.kind)),...Object.keys(PET).filter(p=>PET[p].r===r).map(p=>'p:'+p)]]);
@@ -386,10 +398,15 @@ const has = (G,k) => G.res[k]||0;
 const keep = k => CROPS[k]&&CROPS[k].wild?4:0; // 다시 심을 몫은 먹지 않고 남긴다
 const tamed = (G,k) => !!(G.pet[k]&&G.pet[k].lv);
 const cal = G => G.t+(G.cal||0); // 달력의 시각. cal은 철 길이가 달랐던 옛 저장본의 철과 해를 그대로 잇는 보정값
-const season = G => Math.floor(cal(G)/SEASON_SEC)%4;
+// 두 번째 여정: 끝을 본 뒤 도감은 가지고 더 어려운 조건으로 움막부터 다시. G.ng={n:몇 번째, hard:{조건:1}}. 첫 여정에는 G.ng가 없어 아무것도 달라지지 않는다
+const HARD = {scarce:['귀한 자원','숲과 풀, 짐승이 절반 빠르기로 되살아나고 창고에 쌓이는 만큼이 줄어듭니다'], winter:['긴 겨울','한 해의 다섯 중 둘이 겨울입니다. 봄, 여름, 가을이 짧아집니다'], weary:['고된 몸','기력이 4분의 3만 찹니다']};
+const hard = (G,k) => !!(G.ng&&G.ng.hard&&G.ng.hard[k]);
+function again(G,h){ if(!G.won) return null; const N=create(); N.dex={...G.dex}; N.fish={...G.fish}; N.sky={...G.sky}; N.ng={n:((G.ng&&G.ng.n)||1)+1, hard:Object.fromEntries(Object.keys(HARD).filter(k=>h&&h[k]).map(k=>[k,1]))}; N.en=maxEn(N); return N; }
+const slen = G => hard(G,'winter')?SEASON_SEC*.8:SEASON_SEC, sidx = G => Math.floor(cal(G)/slen(G))%(hard(G,'winter')?5:4); // 긴 겨울: 한 해를 다섯으로 나눠 뒤의 둘이 겨울
+const season = G => Math.min(3,sidx(G));
 const year = G => Math.floor(cal(G)/SEASON_SEC/4)+1;
-const seasonLeft = G => SEASON_SEC-cal(G)%SEASON_SEC;
-const maxEn = G => 60+15*G.era+(G.perk.lungs?30:0);
+const seasonLeft = G => slen(G)-cal(G)%slen(G)+(sidx(G)===3&&hard(G,'winter')?slen(G):0);
+const maxEn = G => Math.round((60+15*G.era+(G.perk.lungs?30:0))*(hard(G,'weary')?.75:1));
 const count = (G,b) => G.tiles.reduce((n,t)=>n+(t&&t.b===b),0);
 const open = G => ORDER.filter(i=>!G.dug.includes(i)).slice(0,BASE[G.era]).concat(G.dug);
 // 저장할 모양: 옛 땅 48칸은 예전 그대로 tiles에, 바깥 칸은 out에 담는다. 옛 판이 이 기록을 읽어도 가운데 땅은 그대로 이어지고 바깥 칸도 잃지 않는다
@@ -411,7 +428,7 @@ const robots = G => G.tiles.reduce((n,t)=>n+(t&&BUILD[t.b].robot?BUILD[t.b].hand
 const busy = G => Object.values(G.work).reduce((a,b)=>a+b,0);
 const lack = (G,cost,n=1) => Object.keys(cost).filter(k=>has(G,k)<cost[k]*n);
 const pay = (G,cost,n=1) => { for(const k in cost) G.res[k]=has(G,k)-cost[k]*n; };
-const cap = G => 200+150*G.era; // 창고 한 칸에 쌓이는 만큼. 그 위로는 저절로 모이지 않는다
+const cap = G => Math.round((200+150*G.era)*(hard(G,'scarce')?.7:1)); // 창고 한 칸에 쌓이는 만큼. 그 위로는 저절로 모이지 않는다
 const gain = (G,k,n,at) => { if(n<=0) return; if(at===undefined&&has(G,k)>=cap(G)) return; G.res[k]=has(G,k)+n; if(at!==undefined) G.ev.push({gain:k,n,at}); };
 const say = (G,msg,kind) => G.ev.push({msg,kind});
 const lackMsg = (G,ks) => ks.map(k=>RES[k][0]).join(', ')+' 부족';
@@ -555,7 +572,7 @@ function visit(G,x,z){ // 걷는 동안 부른다
   World.pois.forEach((p,i)=>{ if(!G.poi[i]&&Math.hypot(p.x-x,p.z-z)<4.5) discover(G,i); });
   LANDMARK.forEach((p,i)=>{ if(!G.done['lm'+i]&&Math.hypot(p.x-x,p.z-z)<7){ G.done['lm'+i]=1; gain(G,'relic',2,'ui'); say(G,p.n+'. 옛 조각 2개를 찾았어요','good'); } });
   SIGN.forEach((p,i)=>{ if(!G.done['sg'+i]&&Math.hypot(p[0]-x,p[1]-z)<4) readSign(G,i); });
-  if(G.evt&&G.evt.x!==undefined&&Math.hypot(G.evt.x-x,G.evt.z-z)<5){ const E=EVENT[G.evt.id],o=E.out(G); for(const k in o) gain(G,k,o[k],'ui'); inc(G,'event'); say(G,E.t+'. 잘 찾아왔어요','good'); G.evt=null; } }
+  if(G.evt&&G.evt.x!==undefined&&Math.hypot(G.evt.x-x,G.evt.z-z)<5){ const E=EVENT[G.evt.id],o=E.out(G); for(const k in o) gain(G,k,o[k],'ui'); inc(G,'event'); if(E.fest){ inc(G,'fest'); G.boost=G.t+240; say(G,E.t+'. 이웃들과 어울려 흥이 올랐어요. 한동안 작물과 일손이 빨라집니다','good'); } else say(G,E.t+'. 잘 찾아왔어요','good'); G.evt=null; } }
 // 바다 위 볼거리: 처음 찾아가면 옛 조각을 얻는다 (한 번만, G.done 에 적는다)
 const LANDMARK=[{k:'wreck',x:123,z:-143,n:'모래톱에 얹힌 옛 배'},{k:'fort',x:288,z:-73,n:'바다 지킴 요새'},{k:'chest',x:-70,z:-143,n:'보물섬의 궤짝'}];
 function discover(G,i){ const p=World.pois[i],e=G.era; G.poi[i]=1; gain(G,'relic',1,'ui'); const k=[['seed','fiber','wheat'],['herb','copper','hide'],['bronze','bean','hard'],['ironbar','cloth','bread'],['steel','cactus','coal'],['cell','glass','steel'],['chip','alloy','lumen']][Math.min(e,6)][i%3]; gain(G,k,6+e*2,'ui'); G.ev.push({found:i}); }
@@ -617,7 +634,7 @@ function choose(G,i){ const e=G.evt; if(!e) return '이미 지나간 일이에�
   else { const [,c,k,n]=E.opt[i]; if(c.en){ const m=spend(G,c.en); if(m) return m; } else { const q=lack(G,{[c.res]:c.n}); if(q.length) return lackMsg(G,q); pay(G,{[c.res]:c.n}); } if(k==='boost'){ G.boost=G.t+240; say(G,'흥이 올라 한동안 작물과 일손이 빨라집니다','good'); } else { gain(G,k,n,'ui'); say(G,E.t+'. 잘 넘겼어요','good'); } }
   inc(G,'event'); G.evt=null; return null; }
 function happen(G,id){ const E=EVENT[id],e={id,until:G.t+E.sec};
-  if(E.go){ const L=World.nodes.filter(n=>!['mount','lake'].includes(n.r)&&n.kind!=='stag'&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)&&World.surf(n.x,n.z)>World.SEA+.4); if(L.length<3) return false; const p=G.pos||[0,10],n=L.map(n=>[Math.hypot(n.x-p[0],n.z-p[1])+Math.random()*60,n]).filter(q=>q[0]>30).sort((a,b)=>a[0]-b[0])[0]; if(!n) return false; e.x=n[1].x; e.z=n[1].z; }
+  if(E.at){ e.x=E.at[0]; e.z=E.at[1]; } else if(E.go){ const L=World.nodes.filter(n=>!['mount','lake'].includes(n.r)&&n.kind!=='stag'&&isSeen(G,cellAt(n.x,n.z))&&!shut(G,n.r)&&World.surf(n.x,n.z)>World.SEA+.4); if(L.length<3) return false; const p=G.pos||[0,10],n=L.map(n=>[Math.hypot(n.x-p[0],n.z-p[1])+Math.random()*60,n]).filter(q=>q[0]>30).sort((a,b)=>a[0]-b[0])[0]; if(!n) return false; e.x=n[1].x; e.z=n[1].z; }
   if(E.trade){ const T=[['wood','stone','fiber','berry'],['clay','brick','copper','hide'],['bronze','hard','bread','iron'],['ironbar','cloth','coal','pearl'],['steel','crystal','oil','salt'],['plastic','glass','cell','obsid'],['chip','alloy','frost','star'],['alloy','coldwire','star','lumen'],['hull','fuel','star','lumen'],['hull','fuel','kelp','lumen'],['hull','fuel','kelp','lumen']], own=Object.keys(G.res).filter(k=>k!=='relic'&&has(G,k)>=16).sort(()=>Math.random()-.5); if(own.length<2) return false; e.offers=[...own.slice(0,3)].map((k,i)=>{ const q=T[G.era][Math.floor(Math.random()*4)]; return [k,12+i*2,q===k?'seed':q,6]; }); if(has(G,own[0])>=40) e.offers.push([own[0],40,'relic',1]); }
   G.evt=e; G.ev.push({event:id}); return true; }
 function advance(G){
@@ -762,7 +779,7 @@ function tick(G,dt){
   // 자연: 수가 많을수록 빨리 늘다가 땅의 한계에서 멈춘다. 늑대는 사슴을 먹고, 사슴이 없으면 굶는다
   const e=G.eco;
   for(const k in ECO){ const E=ECO[k]; if(!E.r) continue;
-    let d=e[k]*E.r*(1-e[k]/E.K)*(cold?E.winter:1)*(k==='tree'&&count(G,'nursery')?2:1)+(cold&&!E.winter?0:.004);
+    let d=e[k]*E.r*(1-e[k]/E.K)*(cold?E.winter:1)*(k==='tree'&&count(G,'nursery')?2:1)*(hard(G,'scarce')?.5:1)+(cold&&!E.winter?0:.004);
     if(k==='deer') d-=.0035*e.wolf*e.deer;
     e[k]=Math.max(0,Math.min(E.K,e[k]+d*dt));
   }
@@ -771,7 +788,8 @@ function tick(G,dt){
   if((G.wxT-=dt)<=0){ const p=WXPOOL[s],k=p[Math.floor(Math.random()*p.length)]; if(k!==G.wx){ G.wx=k; G.ev.push({wx:k}); } G.wxT=80+Math.random()*110; }
   // 찾아온 일
   if(G.evt&&G.t>G.evt.until){ const E=EVENT[G.evt.id]; G.evt=null; say(G,E.miss?E.miss(G):'상인이 길을 떠났어요','bad'); }
-  if(!G.evt&&!G.won&&G.t>G.evNext){ const L=Object.keys(EVENT).filter(k=>(EVENT[k].era||0)<=G.era&&(k!=='wolves'||count(G,'pen')||has(G,'meat')>5)&&(k!=='sick'||busy(G)>2)); happen(G,L[Math.floor(Math.random()*L.length)]); G.evNext=G.t+260+Math.random()*160; }
+  if(!G.evt&&!G.won&&G.t>G.evNext){ const L=Object.keys(EVENT).filter(k=>!EVENT[k].fest&&(EVENT[k].era||0)<=G.era&&(k!=='wolves'||count(G,'pen')||has(G,'meat')>5)&&(k!=='sick'||busy(G)>2)); happen(G,L[Math.floor(Math.random()*L.length)]); G.evNext=G.t+260+Math.random()*160; }
+  { const key=year(G)*4+s; if(!G.evt&&G.fest!==key&&(year(G)+s)%2===0&&!here(G)&&Object.keys(G.folk).length){ G.fest=key; happen(G,'fest'+s); } }
   // 거점에서 모인 것
   if((G.sacc+=dt)>=60){ G.sacc-=60; for(const k in G.site){ const o=siteOut(G,k); for(const q in o) gain(G,q,o[q]); } for(const k in G.pet){ const o=petOut(G,k); for(const q in o) gain(G,q,o[q]); } }
   if(Math.floor(G.t)!==Math.floor(G.t-dt)){ quests(G).forEach(q=>{ if(!q.done&&!q.give&&q.have>=q.need) finish(G,q.i); }); for(const i in G.took) if(G.took[i]<=G.t) delete G.took[i]; }
@@ -795,7 +813,7 @@ function tick(G,dt){
   for(const id in G.work) if(G.work[id]){ let a=(G.acc[id]||0)+dt*G.work[id]*sp;
     while(a>=1){ a--; if(JOBS[id]?gather(G,id,'hand'):craft(G,id,1,true)){ a=0; break; } } G.acc[id]=a; }
 }
-return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,BASE,COLS,ROWS,ORDER,fromOld,pack,dig,digs,digCost,DIG_EN,create,load,has,cap,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
+return {josa,FEST,HARD,hard,again,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUILD,RECIPES,ERAS,LAND,BASE,COLS,ROWS,ORDER,fromOld,pack,dig,digs,digCost,DIG_EN,create,load,has,cap,season,year,seasonLeft,maxEn,count,open,hands,busy,lack,gather,cropLock,plant,harvest,buildLock,build,demolish,move,near,makeTool,recipeLock,craft,assign,eat,goals,advance,growth,grows,tick,near,
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   MOD,OW,OH,OCORE,RACKS,TRIP,mods,orbSum,orbPorts,orbLock,orbBuild,rackOk,orbPlant,orbHarvest,launch,shuttle,
   SEAMOD,PL,here,depart,SEANODE,SEAPICK,seaAirMax,seaReach,seaReady,seaLock,seaPick,seaAir,ORBNODE,ORBPICK,ORBREACH,orbReach,tripCost,orbOut,orbReady,orbNodeLock,orbPick,FOLKFAR,CARGO,MARSMOD,MARSNODE,MARSPICK,LANDS,marsSpeed,landReach,landGreen,landReady,landLock,landPick,MOONMOD,moonGreen,MOONNODE,MOONPICK,moonJump,moonReach,moonReady,moonLock,moonPick,
