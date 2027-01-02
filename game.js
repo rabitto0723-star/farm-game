@@ -549,6 +549,7 @@ function explore(G,x,z,R=G.perk.eye?34:26){ // 둘레를 밝히고, 새로 들�
   for(let a=-n;a<=n;a++) for(let b=-n;b<=n;b++){ const X=x+a*World.CELL,Z=z+b*World.CELL,c=cellAt(X,Z); if(c<0||Math.hypot(a,b)*World.CELL>R||isSeen(G,c)) continue; if(pctFor===G){ const k=World.cells[c]; pctOf[k]=(pctOf[k]||0)+1; } G.seen[c>>5]|=1<<(c&31); fresh++; }
   return fresh; }
 function visit(G,x,z){ // 걷는 동안 부른다
+  if(here(G)) return; // 먼 곳의 자리는 땅의 자리와 겹친다: 땅의 자취나 볼거리를 찾은 것으로 치지 않는다
   explore(G,x,z); G.pos=[Math.round(x*10)/10,Math.round(z*10)/10];
   const c=cellAt(x,z),r=c<0?'sea':World.cells[c]; if(r!=='sea'&&!G.done['in_'+r]){ G.done['in_'+r]=1; if(r!=='home') G.ev.push({place:r}); }
   World.pois.forEach((p,i)=>{ if(!G.poi[i]&&Math.hypot(p.x-x,p.z-z)<4.5) discover(G,i); });
@@ -557,7 +558,7 @@ function visit(G,x,z){ // 걷는 동안 부른다
   if(G.evt&&G.evt.x!==undefined&&Math.hypot(G.evt.x-x,G.evt.z-z)<5){ const E=EVENT[G.evt.id],o=E.out(G); for(const k in o) gain(G,k,o[k],'ui'); inc(G,'event'); say(G,E.t+'. 잘 찾아왔어요','good'); G.evt=null; } }
 // 바다 위 볼거리: 처음 찾아가면 옛 조각을 얻는다 (한 번만, G.done 에 적는다)
 const LANDMARK=[{k:'wreck',x:123,z:-143,n:'모래톱에 얹힌 옛 배'},{k:'fort',x:288,z:-73,n:'바다 지킴 요새'},{k:'chest',x:-70,z:-143,n:'보물섬의 궤짝'}];
-function discover(G,i){ const p=World.pois[i],e=G.era; G.poi[i]=1; gain(G,'relic',1,'ui'); const k=[['seed','fiber','wheat'],['herb','copper','hide'],['bronze','bean','hard'],['ironbar','cloth','bread'],['steel','cactus','coal'],['cell','glass','steel'],['chip','alloy','lumen']][e][i%3]; gain(G,k,6+e*2,'ui'); G.ev.push({found:i}); }
+function discover(G,i){ const p=World.pois[i],e=G.era; G.poi[i]=1; gain(G,'relic',1,'ui'); const k=[['seed','fiber','wheat'],['herb','copper','hide'],['bronze','bean','hard'],['ironbar','cloth','bread'],['steel','cactus','coal'],['cell','glass','steel'],['chip','alloy','lumen']][Math.min(e,6)][i%3]; gain(G,k,6+e*2,'ui'); G.ev.push({found:i}); }
 const cool=(G,i)=>Math.max(0,(G.took[i]||0)-G.t);
 function nodeLock(G,i){ const n=World.nodes[i],K=NODE[n.kind]; if((K.era||0)>G.era) return ERAS[K.era].name+'부터 할 수 있어요'; if(K.tool&&!G.tools[K.tool]) return josa(TOOLS[K.tool].name,'이','가')+' 필요해요'; if(cool(G,i)) return '아직 다시 자라지 않았어요'; return null; }
 function gatherNode(G,i){ const n=World.nodes[i],K=NODE[n.kind],l=nodeLock(G,i); if(l) return l; const m=spend(G,K.en); if(m) return m;
