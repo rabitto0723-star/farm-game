@@ -552,8 +552,11 @@ function visit(G,x,z){ // 걷는 동안 부른다
   explore(G,x,z); G.pos=[Math.round(x*10)/10,Math.round(z*10)/10];
   const c=cellAt(x,z),r=c<0?'sea':World.cells[c]; if(r!=='sea'&&!G.done['in_'+r]){ G.done['in_'+r]=1; if(r!=='home') G.ev.push({place:r}); }
   World.pois.forEach((p,i)=>{ if(!G.poi[i]&&Math.hypot(p.x-x,p.z-z)<4.5) discover(G,i); });
+  LANDMARK.forEach((p,i)=>{ if(!G.done['lm'+i]&&Math.hypot(p.x-x,p.z-z)<7){ G.done['lm'+i]=1; gain(G,'relic',2,'ui'); say(G,p.n+'. 옛 조각 2개를 찾았어요','good'); } });
   SIGN.forEach((p,i)=>{ if(!G.done['sg'+i]&&Math.hypot(p[0]-x,p[1]-z)<4) readSign(G,i); });
   if(G.evt&&G.evt.x!==undefined&&Math.hypot(G.evt.x-x,G.evt.z-z)<5){ const E=EVENT[G.evt.id],o=E.out(G); for(const k in o) gain(G,k,o[k],'ui'); inc(G,'event'); say(G,E.t+'. 잘 찾아왔어요','good'); G.evt=null; } }
+// 바다 위 볼거리: 처음 찾아가면 옛 조각을 얻는다 (한 번만, G.done 에 적는다)
+const LANDMARK=[{k:'wreck',x:123,z:-143,n:'모래톱에 얹힌 옛 배'},{k:'fort',x:288,z:-73,n:'바다 지킴 요새'},{k:'chest',x:-70,z:-143,n:'보물섬의 궤짝'}];
 function discover(G,i){ const p=World.pois[i],e=G.era; G.poi[i]=1; gain(G,'relic',1,'ui'); const k=[['seed','fiber','wheat'],['herb','copper','hide'],['bronze','bean','hard'],['ironbar','cloth','bread'],['steel','cactus','coal'],['cell','glass','steel'],['chip','alloy','lumen']][e][i%3]; gain(G,k,6+e*2,'ui'); G.ev.push({found:i}); }
 const cool=(G,i)=>Math.max(0,(G.took[i]||0)-G.t);
 function nodeLock(G,i){ const n=World.nodes[i],K=NODE[n.kind]; if((K.era||0)>G.era) return ERAS[K.era].name+'부터 할 수 있어요'; if(K.tool&&!G.tools[K.tool]) return josa(TOOLS[K.tool].name,'이','가')+' 필요해요'; if(cool(G,i)) return '아직 다시 자라지 않았어요'; return null; }
@@ -795,6 +798,6 @@ return {josa,RES,EAT,SEASONS,SEASON_SEC,CROPS,ECO,VEIN,VEIN_SPOTS,JOBS,TOOLS,BUI
   DAY,NODE,SITE,FISH,WX,PERK,SKY,QUEST,EVENT,cellAt,isSeen,seenPct,explore,visit,cool,nodeLock,gatherNode,siteLock,raise,siteOut,learn,hour,night,wxAt,gaze,bite,land,quests,finish,target,choose,happen,lackMsg,shut,cap,
   MOD,OW,OH,OCORE,RACKS,TRIP,mods,orbSum,orbPorts,orbLock,orbBuild,rackOk,orbPlant,orbHarvest,launch,shuttle,
   SEAMOD,PL,here,depart,SEANODE,SEAPICK,seaAirMax,seaReach,seaReady,seaLock,seaPick,seaAir,ORBNODE,ORBPICK,ORBREACH,orbReach,tripCost,orbOut,orbReady,orbNodeLock,orbPick,FOLKFAR,CARGO,MARSMOD,MARSNODE,MARSPICK,LANDS,marsSpeed,landReach,landGreen,landReady,landLock,landPick,MOONMOD,moonGreen,MOONNODE,MOONPICK,moonJump,moonReach,moonReady,moonLock,moonPick,
-  DEX,dexInfo,dexClaim,NEWS,FOLK,FOLKLV,FOLKNAME,FOLKGAP,folkLv,folkAsk,talk,giftOf,present,WILD,PET,PETGROW,SIGN,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
+  DEX,dexInfo,dexClaim,NEWS,FOLK,FOLKLV,FOLKNAME,FOLKGAP,folkLv,folkAsk,talk,giftOf,present,WILD,PET,PETGROW,SIGN,LANDMARK,tamed,petAt,petLock,befriend,RIDE,owns,makeRide,mount,pace,petOut,readSign};
 })();
 if(typeof module!=='undefined') module.exports=Farm;
